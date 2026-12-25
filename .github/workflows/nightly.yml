@@ -1,0 +1,95 @@
+name: Nightly
+
+on:
+  schedule:
+    - cron: "47 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  clients:
+    if: github.event_name == 'workflow_dispatch' || vars.HF_NIGHTLY_ENABLED == 'true'
+    uses: ./.github/workflows/ci.yml
+
+  sim-fuzz-and-scale:
+    if: github.event_name == 'workflow_dispatch' || vars.HF_NIGHTLY_ENABLED == 'true'
+    name: Heavy Sync Fuzzing & Core Scale Checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Prepare disposable build tools
+        env:
+          HF_RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: bash scripts/ci-host.sh
+
+      - name: Verify the Rust toolchain pinned by the repository
+        run: rustup show active-toolchain
+
+      - name: Heavy random-history sync fuzzing (50 runs)
+        env:
+          HOMEFELLOW_SYNC_RANDOM_RUNS: "50"
+        shell: bash
+        run: |
+          cargo test --locked -p homefellow-sim --test all -- random::random_histories_through_the_mailbox_agree --exact --format pretty --color never |
+            tee "$RUNNER_TEMP/random.log"
+          grep -Fx "test random::random_histories_through_the_mailbox_agree ... ok" "$RUNNER_TEMP/random.log"
+
+      - name: Calendar, sync, reader and recovery growth (release build)
+        env:
+          HF_GROWTH_TASKS: "20000"
+        run: scripts/test.sh growth
+
+  cloudflare-workers:
+    if: github.event_name == 'workflow_dispatch' || vars.HF_NIGHTLY_ENABLED == 'true'
+    name: Cloudflare Workers Integration (wrangler dev)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24.18.0'
+      - name: Prepare disposable build tools
+        env:
+          HF_RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: bash scripts/ci-host.sh
+
+      - name: Verify the Rust toolchain pinned by the repository
+        run: |
+          rustup show active-toolchain
+          rustup target add wasm32-unknown-unknown
+
+      - name: Install pinned worker-build 0.8.7 and wrangler
+        run: |
+          test "$(worker-build --version)" = 0.8.7 || cargo install --locked worker-build --version 0.8.7 --root "$RUNNER_TEMP/worker"
+          npm install --prefix "$RUNNER_TEMP/worker" --no-audit --no-fund wrangler@4.158.0
+          echo "$RUNNER_TEMP/worker/bin" >> "$GITHUB_PATH"
+          echo "$RUNNER_TEMP/worker/node_modules/.bin" >> "$GITHUB_PATH"
+          # Both check scripts search user tool directories first. Give them a
+          # clean home so global installs cannot override the pins above.
+          worker_home=$(mktemp -d "$RUNNER_TEMP/worker-home.XXXXXXXX")
+          {
+            echo "CARGO_HOME=${CARGO_HOME:-$HOME/.cargo}"
+            echo "RUSTUP_HOME=${RUSTUP_HOME:-$HOME/.rustup}"
+            echo "HOME=$worker_home"
+          } >> "$GITHUB_ENV"
+
+      - name: Mailbox Worker integration suite (services/mailbox/check.sh)
+        run: services/mailbox/check.sh
+
+      - name: Wake Relay Worker integration suite (services/wake/check.sh)
+        run: services/wake/check.sh

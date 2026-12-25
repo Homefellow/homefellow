@@ -1,0 +1,69 @@
+# The Homefellow home hub (docs/home-node.md, "systemd"). Installed as /etc/systemd/system/homefellow-node.service.
+#
+# Before starting it:
+#   /usr/local/bin/homefellow-node                the binary
+#   /etc/homefellow/node.toml                     from `homefellow-node init --data-dir /var/lib/homefellow
+#                                                 --config /etc/homefellow/node.toml`, readable by all (0644):
+#                                                 it holds no secret, only the console token's salted hash
+#   /etc/homefellow/master.key                    from `homefellow-node gen-master-key`, root only (0600)
+#
+# systemd hands the master key to the hub as the credential `master_key` (in $CREDENTIALS_DIRECTORY, which the
+# hub looks in), so the hub's own user never reads /etc/homefellow/master.key and the key is never in the data
+# folder. The hub runs as a user made for it (DynamicUser), with its data in /var/lib/homefellow.
+#
+# Join from the console (http://127.0.0.1:7420/: paste an invite for a child's device, or show a code to scan).
+# `homefellow-node status` and `homefellow-node backup-now` work as root while it runs.
+
+[Unit]
+Description=Homefellow home hub
+Documentation=https://homefellow.org
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+DynamicUser=yes
+StateDirectory=homefellow
+StateDirectoryMode=0700
+LoadCredential=master_key:/etc/homefellow/master.key
+Environment=HOMEFELLOW_NODE_CONFIG=/etc/homefellow/node.toml
+ExecStart=/usr/local/bin/homefellow-node run
+Restart=on-failure
+RestartSec=10
+# SIGTERM lets it finish what it's doing (a backup, a copy being left) and stop.
+KillSignal=SIGTERM
+TimeoutStopSec=90
+
+# Hardening: it needs the network, its state folder, and nothing else.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+ProcSubset=pid
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RemoveIPC=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+# AF_NETLINK: joining side by side watches the network interfaces for the code's direct addresses.
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+UMask=0077
+# A vault on another disk, with [backup] dir set to it:
+# ReadWritePaths=/mnt/nas/homefellow-backups
+
+[Install]
+WantedBy=multi-user.target

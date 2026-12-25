@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "id": "homefellow-ask-2b-v1",
+  "suite_id": "v1.0",
+  "track": "stock",
+  "model_name": "Homefellow Ask 2B v1",
+  "base_model": "Qwen3.5-2B",
+  "quant": "Q4_K_M",
+  "license": "Apache-2.0",
+  "author": "Homefellow",
+  "model_url": "https://homefellow.org/bench/",
+  "gguf_url": "https://releases.homefellow.org/models/homefellow-ask-2b-v1-q4_k_m.gguf",
+  "gguf_sha256": "ccad7a238fb1caf014793a751d1c6a0ffa0cb9f6edf88f65b6d94a8fcddf1ce7",
+  "size_mb": 1225.7,
+  "hardware_tier": "compact",
+  "thinking": "short",
+  "notes": "Example Stock-track submission. For Hugging Face URLs, always use /resolve/main/file.gguf or a pinned commit SHA (never /blob/). For Open-track experiments, add optional guidance_file / guidance_small_file pointing to .txt files inside bench/submissions/."
+}

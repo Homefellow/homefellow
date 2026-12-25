@@ -1,0 +1,85 @@
+.openFailed {
+  --tap: 44px;
+  --gap: 14px;
+  margin: auto;
+  width: min(27rem, calc(100% - 28px));
+  max-height: calc(100% - 28px);
+  padding: clamp(18px, 4vw, 30px);
+  border: 0;
+  border-radius: 24px;
+  background: var(--sheet);
+  color: var(--ink);
+  font-size: 1.0625rem;
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
+}
+.openFailed::backdrop {
+  background: #09163499;
+}
+.openFailed button {
+  min-height: var(--tap);
+}
+.openFailed h1 {
+  font-size: 1.75em;
+}
+.openFailed small {
+  font-size: 0.9em;
+}
+.removedBackdrop {
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+  background:
+    linear-gradient(#121e3d40, #08142f98),
+    url(/art/paintings/plate-night.jpg) center/cover;
+  display: flex;
+  padding: 20px;
+  overscroll-behavior: contain;
+}
+.removedBackdrop > .removed.card {
+  margin: auto;
+  max-width: 445px;
+  text-align: center;
+  gap: 12px;
+  border-radius: 26px;
+  padding: clamp(18px, 4cqw, 30px);
+  background: var(--sheet);
+}
+.removedBackdrop h1 {
+  font-size: clamp(27px, 7cqw, 36px);
+}
+.removedBackdrop .solid {
+  min-height: 50px;
+}
+.removedBackdrop small {
+  font-size: var(--body);
+}
+.oldHome {
+  height: 100%;
+  max-width: 650px;
+  margin: auto;
+  gap: 0;
+}
+.oldHome header {
+  padding: var(--margin) var(--margin) 0;
+  justify-content: space-between;
+}
+.oldHome header small {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.oldHome header small svg {
+  width: 16px;
+}
+.oldPages.stack {
+  min-height: 0;
+  flex: 1;
+  overflow: auto;
+  padding: var(--margin);
+  gap: 16px;
+  overflow-wrap: anywhere;
+}
+.oldPages .row {
+  text-align: left;
+}

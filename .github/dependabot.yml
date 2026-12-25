@@ -1,0 +1,51 @@
+# Weekly dependency updates across every ecosystem and Cargo workspace in the repository.
+version: 2
+updates:
+  - package-ecosystem: cargo
+    directories:
+      - /
+      - /apps/web
+      - /services/mailbox
+      - /services/wake
+      - /services/relay/check
+    schedule:
+      interval: weekly
+    groups:
+      cargo:
+        update-types: [minor, patch]
+    ignore:
+      # Pinned alpha/exact crates updated deliberately with cross-repo contract checks.
+      - dependency-name: oi-kit-*
+      - dependency-name: worker
+      - dependency-name: iroh
+
+  - package-ecosystem: npm
+    directories:
+      - /apps/web
+    schedule:
+      interval: weekly
+    groups:
+      npm:
+        update-types: [minor, patch]
+
+    # Ask cache files bind to both engine builds. Speech packs pin their runtime.
+    ignore:
+      - dependency-name: "@wllama/wllama"
+      - dependency-name: "@wllama/wllama-compat"
+      - dependency-name: "onnxruntime-web"
+
+  - package-ecosystem: gradle
+    directory: /apps/android
+    schedule:
+      interval: weekly
+    groups:
+      gradle:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]

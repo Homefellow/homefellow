@@ -1,0 +1,372 @@
+/* The Mac switches to a horizontal row of collection names below 820pt. */
+.mac .photoLibrary .newPhotoCollection.chip {
+  background: var(--row);
+  border: 1px solid var(--hair);
+  font-weight: 550;
+}
+.mac .photoLibrary .newPhotoCollection svg {
+  height: 16px;
+  width: 16px;
+  stroke-width: 2.5;
+}
+@container (min-width:820px) {
+  .mac .photoLibrary .newPhotoCollection span {
+    display: none;
+  }
+  .mac .photoLibrary .newPhotoCollection {
+    padding: 0;
+    min-width: 32px;
+    height: 32px;
+    min-height: 32px;
+  }
+}
+@container (max-width:819px) {
+  .mac .photoLibrary .collectionCard .row {
+    min-height: 32px;
+    padding-block: 4px;
+  }
+  .mac .photoLibrary .collectionCard.selected .collectionCount {
+    background: #ffda63;
+    color: #14203a;
+  }
+  .mac .photoLibrary .collectionList .pageHeader {
+    margin-top: 0;
+  }
+  .mac .photoLibrary .libraryDetail {
+    padding: 18px 28px 28px;
+  }
+  .mac .libraryDetail .card.cardBanner .grow {
+    flex-basis: 75%;
+  }
+}
+.mac .photoLibrary .collectionCount {
+  background: var(--hair);
+  border-radius: 14px;
+  padding: 2px 8px;
+  font-size: 12px;
+  min-width: 22px;
+}
+.mac .photoLibrary .collectionGroups .row {
+  border-radius: 8px;
+}
+.mac .photoLibrary .collectionCard.selected .collectionCount {
+  background: var(--sheet);
+  color: var(--ink);
+}
+@container (min-width:820px) {
+  .mac .library.photoLibrary {
+    grid-template-columns: 284px minmax(0, 1fr);
+    gap: 0;
+  }
+  .mac .library.photoLibrary .collectionList {
+    padding: 30px 0 8px;
+    gap: 12px;
+    overflow: hidden;
+  }
+  .mac .collectionList .pageHeader {
+    margin: 0 14px 0 24px;
+    min-height: 54px;
+  }
+  .mac .collectionList .pageHeader h1 {
+    font-size: 26px;
+    line-height: 32px;
+  }
+  .mac .collectionList .pageHeader p {
+    margin-top: 4px;
+    line-height: 18px;
+    font-size: 14px;
+  }
+  .mac .photoLibrary .collectionGroups {
+    border-top: 1px solid var(--hair);
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 1;
+    min-height: 0;
+    gap: 14px;
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding: 10px 12px;
+    scrollbar-width: thin;
+  }
+  .mac .collectionGroups .collectionGroup {
+    gap: 3px;
+  }
+  .mac .photoLibrary .collectionCount {
+    display: none;
+  }
+  .mac .collectionGroups .collectionGroup .sectionTitle {
+    font-size: 12px;
+    font-weight: 575;
+    color: var(--sub);
+    margin: 4px 12px 0;
+  }
+  .mac .photoLibrary .collectionCard {
+    padding: 0 5px 0 12px;
+    min-height: 54px;
+    border-radius: 10px;
+    gap: 4px;
+  }
+  .mac .photoLibrary .cover {
+    width: 40px;
+    height: 40px;
+  }
+  .mac .photoLibrary .collectionCard .row {
+    padding: 5px 0;
+    font-size: 14px;
+    gap: 10px;
+    flex: 1;
+    min-width: 0;
+  }
+  .mac .photoLibrary .collectionCard .row small {
+    font-size: 12px;
+  }
+  .mac .photoLibrary .collectionCard .icon {
+    flex: none;
+  }
+  .mac .photoLibrary .collectionCard .icon svg {
+    width: 15px;
+    height: 15px;
+  }
+  .mac .photoLibrary .libraryDetail {
+    padding: 37px 28px 30px;
+  }
+}
+.mac .photoLibrary .photoCollection {
+  gap: 12px;
+}
+.mac .photoCollection .pageHeader {
+  min-height: 41px;
+  padding-bottom: 12px;
+  margin: 0 0 3px;
+  border-bottom: 1px solid var(--hair);
+}
+.mac .photoLibrary .photoCollection h1 {
+  font-size: 22px;
+}
+.mac .photoLibrary .photoCollection .pageHeader p {
+  font-size: 14px;
+  margin-top: 2px;
+}
+.mac .photoCollection .pageHeader .icon {
+  background: var(--paper);
+  border: 1px solid var(--hair);
+  box-shadow: none;
+}
+.mac .libraryDetail .card.cardBanner {
+  background: color-mix(in srgb, var(--pale) 61%, var(--row));
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+.mac .photoCollection .cardBanner .chip {
+  background: var(--row);
+  color: var(--ink);
+  border: 1px solid var(--hair);
+}
+.mac .photoCollection .photoSort .segments {
+  background: var(--paper);
+}
+.mac .photoCollection .photoSort select {
+  background-color: var(--paper);
+  border-radius: 20px;
+  padding-inline: 12px;
+}
+.mac .photoCollection .vote {
+  min-width: 26px;
+  min-height: 26px;
+}
+.mac .photoCollection .photoCell small {
+  font-size: 12px;
+}
+.mac .photoCollection .thumbnail {
+  border-radius: 11px;
+}
+.photoDrop {
+  justify-content: center;
+  padding: 22px;
+  border: 1px dashed var(--hint);
+  border-radius: 16px;
+}
+.photoDrop small {
+  width: 100%;
+}
+.mac .overlay[data-detail='curate'] .sheet:has(.sampleFolder) {
+  width: min(860px, 96%);
+  max-width: 96%;
+}
+.folderIntro {
+  text-align: center;
+  padding: 18px;
+}
+.folderIntro svg {
+  height: 50px;
+  width: 50px;
+  color: var(--sub);
+}
+.folderIntro p {
+  margin-top: 10px;
+}
+.folderControls {
+  gap: 8px;
+}
+.folderControls .segments {
+  display: flex;
+  flex-wrap: wrap;
+  padding: 3px;
+  background: var(--hair);
+  border-radius: 20px;
+}
+.folderControls button {
+  font-size: 13px;
+  min-height: 30px;
+  padding: 3px 9px;
+  border-radius: 20px;
+}
+.folderControls .segments button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--sheet);
+}
+.folderControls .segments:last-child {
+  margin-left: auto;
+}
+.fileChoices .thumbnail {
+  width: 50px;
+  flex: none;
+}
+.fileChoices .thumbnail svg {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  height: 20px;
+  width: 20px;
+  padding: 3px;
+  background: var(--ink);
+  color: var(--sheet);
+  border-radius: 100%;
+}
+.fileChoices button:disabled,
+.sampleFolder button:disabled {
+  opacity: 0.72;
+}
+.fileChoices .row .grow {
+  overflow-wrap: anywhere;
+}
+.photoGrid.sampleFolder {
+  grid-template-columns: repeat(auto-fill, minmax(min(128px, 43%), 1fr));
+  gap: 14px;
+}
+.photoGrid.sampleFolder .grow {
+  font-size: 14px;
+  display: block;
+  padding-top: 7px;
+  font-weight: 550;
+}
+.photoGrid.sampleFolder small {
+  font-size: 12px;
+  padding-top: 1px;
+}
+
+.mac .photoLibrary .photoSort .row > .grow {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+}
+.mac
+  .device
+  .detailPopover.quickMenu:is(
+    [data-detail='collectionMenu'],
+    [data-detail='photoSources'],
+    [data-detail='bookMenu']
+  )
+  .sheet {
+  width: min(256px, 95%);
+  border-radius: 13px;
+  background: var(--row);
+}
+.mac .detailPopover.quickMenu[data-detail='photoSources'] .sheetBody > small {
+  padding: 8px 14px;
+  border-top: 1px solid var(--hair);
+}
+.mac .detailPopover.quickMenu[data-detail='photoSources'] button.row {
+  border-radius: 9px;
+}
+.overlay:is([data-detail='curate'], [data-detail='sampleFiles']) .actionFooter {
+  border-top: 1px solid var(--hair);
+  padding: 12px 18px;
+  background: var(--sheet);
+  justify-content: flex-end;
+  flex-shrink: 0;
+}
+.overlay:is([data-detail='curate'], [data-detail='sampleFiles']) .actionFooter p {
+  color: var(--sub);
+  font-size: var(--small);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.overlay:is([data-detail='curate'], [data-detail='sampleFiles']) .actionFooter button {
+  flex-shrink: 0;
+}
+.photoCollection[data-drop] {
+  outline: 2px dashed var(--ink);
+  outline-offset: -3px;
+}
+.dropHint {
+  position: sticky;
+  top: 10px;
+  z-index: 4;
+  align-self: center;
+  padding: 8px 14px;
+  border-radius: 20px;
+  color: var(--row);
+  background: var(--ink);
+  pointer-events: none;
+}
+.waitingPhoto {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  padding: 6px;
+  font-size: var(--small);
+  color: var(--sub);
+}
+.photoGrid.pickedPreviews {
+  grid-template-columns: repeat(auto-fill, minmax(min(130px, 47%), 1fr));
+  align-items: start;
+}
+.folderPicker {
+  align-items: center;
+  background: var(--soft);
+  border: 1px dashed var(--sub);
+  border-radius: 18px;
+}
+.folderPicker[data-drop] {
+  outline: 2px solid var(--ink);
+}
+.photoGrid.curatedFolder {
+  align-items: start;
+}
+.curatedFolder .grow {
+  overflow-wrap: anywhere;
+}
+.curatedFolder label.row {
+  flex-direction: column;
+  align-items: stretch;
+}
+.curatedFolder label.row .grow {
+  font-size: var(--small);
+  color: var(--sub);
+}
+.curatedFolder label.row select {
+  max-width: 100%;
+}
+.viewport[data-text] .overlay[data-detail='cardKit'] .sheetBody :is(.solid, .soft) {
+  font-size: min(var(--item), 10cqw);
+  line-height: 1.2;
+  text-wrap: balance;
+}

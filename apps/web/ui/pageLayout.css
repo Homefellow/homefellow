@@ -1,0 +1,267 @@
+/* A page owns its margins. Use the full reading width to choose its
+   columns and let the top and bottom edges cover the moving content. */
+.viewport .scroll:has(> .entityPage) {
+  padding: 0;
+  scroll-padding-top: 74px;
+}
+.entityPage.stack {
+  --pane-inset: 20px;
+  --bar-height: 56px;
+  position: relative;
+  min-height: 100%;
+  container-type: inline-size;
+  width: 100%;
+  align-self: center;
+  gap: 0;
+}
+.entityPage > .entityBar {
+  gap: 8px;
+  padding: 6px max(10px, calc(var(--pane-inset) - 6px));
+  min-height: var(--tap);
+  position: sticky;
+  top: 0;
+  z-index: 3;
+}
+.entityPage[data-scrolled] > .entityBar {
+  background: var(--paper);
+  box-shadow: 0 5px 10px var(--paper);
+}
+.entityBar .barTitle {
+  display: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--heading);
+}
+.entityPage[data-past-title] .barTitle,
+.mac .entityBar .barTitle {
+  display: block;
+}
+.entityBar .entityTools {
+  gap: 0;
+}
+.pageBody {
+  isolation: isolate;
+  flex: 1;
+  align-self: center;
+  width: 100%;
+  --gap: 20px;
+  padding: 0 var(--pane-inset) var(--pane-inset);
+}
+.pageBody .smallGap {
+  gap: 8px;
+}
+.pageHero.stack {
+  position: relative;
+  gap: 12px;
+  padding-top: 12px;
+}
+/* Blur the image itself. Backdrop filters can leave the original photo
+   legible under the title when WebKit composites a masked layer. */
+.pageWash {
+  position: absolute;
+  inset: -20px calc(-1 * var(--pane-inset)) auto;
+  height: 420px;
+  z-index: -1;
+  overflow: hidden;
+  mask-image: linear-gradient(transparent, #000 16%, #000 55%, transparent);
+  pointer-events: none;
+}
+.pageWash > span {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle 420px at 20% 20%, var(--pastel), transparent);
+  opacity: var(--pastel-opacity, 0.7);
+}
+.pageWash > [data-portrait] {
+  background-size: cover;
+  background-position: center;
+  transform: scale(1.7);
+  filter: blur(42px) saturate(var(--wash-saturation, 1));
+  opacity: var(--wash-strength, 0.52);
+}
+.lab.dark {
+  --pastel-opacity: 0.3;
+  --wash-saturation: 0.45;
+  --wash-strength: 0.24;
+}
+@media (prefers-color-scheme: dark) {
+  .lab.system {
+    --pastel-opacity: 0.3;
+    --wash-saturation: 0.45;
+    --wash-strength: 0.24;
+  }
+}
+.entityPage[data-motor] .pageWash {
+  opacity: 0.32;
+}
+.entityPage .profile {
+  text-align: left;
+  align-items: flex-start;
+  gap: 14px;
+  overflow-wrap: anywhere;
+}
+.entityPage .profile > button {
+  padding: 0;
+  margin: 4px;
+  border-radius: 50%;
+}
+.entityPage .profile > button + div {
+  min-width: 0;
+  max-width: 100%;
+}
+.vehicleInvites {
+  gap: 8px;
+  margin-top: 16px;
+}
+.vehicleInvites .chip {
+  min-height: 44px;
+  max-width: 100%;
+  font-size: var(--item);
+}
+.entityPage[data-next-first] .upcoming {
+  display: contents;
+}
+.entityPage[data-next-first] .nextUp {
+  order: -4;
+}
+.entityPage .profile p {
+  margin-top: 6px;
+  font-size: var(--item);
+  font-weight: 400;
+}
+.entityPage .profile :is(p, small) {
+  color: var(--ink);
+}
+.entityPage[data-beside] .profile {
+  flex-direction: row;
+  align-items: center;
+  gap: 16px;
+}
+.entityPage[data-beside] .profile > button + div {
+  flex: 1;
+}
+.entityPage[data-split] .profile {
+  gap: 20px;
+}
+.pageColumns,
+.pageMain,
+.pageSide {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  min-width: 0;
+}
+.pageMain,
+.pageSide {
+  display: contents;
+}
+.entityPage[data-split] .pageMain,
+.entityPage[data-split] .pageSide {
+  display: flex;
+}
+.entityPage[data-split] .pageColumns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  align-items: start;
+  gap: 20px;
+}
+.entityPage[data-split] .factCells {
+  display: flex;
+  flex-direction: column;
+}
+.entityPage[data-split] .factCells > button {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+.entityPage:not([data-split]) .pageLinks {
+  order: -2;
+}
+.entityPage:not([data-split]) .pageSupply {
+  order: -3;
+}
+.entityPage:not([data-split]) .serviceHistory,
+.entityPage:not([data-split]) .serviceHistory ~ .pageSupply {
+  order: -1;
+}
+.entityPage:not([data-split]) .pageDetails {
+  order: 2;
+}
+.entityPage:not([data-split]) .pageNotes {
+  order: 4;
+}
+
+.entityPage .entityFoot {
+  position: sticky;
+  z-index: 2;
+  bottom: 0;
+  max-width: 560px;
+  width: 100%;
+  align-self: center;
+  gap: 8px;
+  padding: 8px var(--pane-inset) calc(12px + env(safe-area-inset-bottom));
+  background: linear-gradient(transparent, var(--paper) 12px);
+}
+.entityPage .entityFoot button {
+  background: var(--sheet);
+}
+.viewport .scroll:has(> .entityPage .entityFoot) {
+  padding-bottom: 0;
+  scroll-padding-bottom: calc(78px + env(safe-area-inset-bottom));
+}
+.viewport:has(.content > .toast) .entityFoot {
+  padding-bottom: 8px;
+}
+.mac .entityPage {
+  --pane-inset: 24px;
+  padding: 8px 24px 24px;
+}
+.mac .entityPage .entityBar {
+  padding: 4px 0 12px;
+}
+.mac .pageHero {
+  padding: 0;
+}
+.mac .pageBody {
+  max-width: 1000px;
+  background: var(--row);
+  border-radius: 18px;
+  box-shadow: var(--card);
+  flex: 0 0 auto;
+  padding: 24px;
+}
+.mac .pageBody .card {
+  padding: 0;
+  box-shadow: none;
+  background: transparent;
+}
+.mac .pageBody section + section {
+  padding-top: 16px;
+  border-top: 1px solid var(--hair);
+}
+.mac .pageWash {
+  inset: -24px -24px auto;
+  height: 210px;
+  border-radius: 18px 18px 0 0;
+  mask-image: linear-gradient(#000, transparent);
+}
+.mac .entityPage[data-split] .pageColumns {
+  grid-template-columns: minmax(0, 1fr) 300px;
+}
+.mac .entityPage[data-split] .factCells > button {
+  grid-template-columns: 104px minmax(0, 1fr);
+}
+@container (max-width:480px) {
+  .entityBar:has(.entityTools),
+  .entityTools {
+    flex-wrap: wrap;
+  }
+}
+@container (max-width:360px) {
+  .entityPage .entityFoot {
+    padding-inline: 10px;
+    gap: 4px;
+  }
+}

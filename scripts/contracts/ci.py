@@ -1,0 +1,243 @@
+"""Select affected jobs from the actual merge tree and audit the final CI result."""
+import argparse
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+
+JOBS = {
+    "rust-core-and-matrix": "rust",
+    "browser-build": "browser",
+    "browser": "browser",
+    "android": "android",
+    "android-test-apks": "android",
+    "android-installed": "android",
+    "ios": "ios",
+    "macos": "macos",
+}
+ALL = frozenset(JOBS.values())
+
+# These guides have no build or test consumers outside Fast Gate. Hygiene still scans tracked files.
+MAIN_GUIDES = frozenset({
+    "AGENTS.md", "CLAUDE.md", "CONTRIBUTING.md", "README.md",
+    ".github/PULL_REQUEST_TEMPLATE.md",
+    "docs/environments.md", "docs/qualification.md", "docs/releases.md", "docs/rules.md",
+    "services/links/README.md",
+})
+GUIDES = MAIN_GUIDES | frozenset({
+    # Reviewed notes only. A new or renamed file needs its own consumer check.
+    "docs/adr/001-custom-change-log-sync.md",
+    "docs/adr/002-household-custody-and-mailbox.md",
+    "docs/adr/003-iroh-side-by-side-joining.md",
+    "docs/adr/004-family-screen.md",
+    "docs/adr/005-native-first-chrome.md",
+    "docs/adr/006-unified-bento-today.md",
+    "docs/adr/007-local-voice-ask.md",
+    "docs/adr/008-ask-v1-agent-tooling.md",
+    "docs/adr/009-works-everywhere-better-where-it-can.md",
+    "docs/adr/010-chore-earnings-across-person-merges.md",
+    "docs/research/frame-devices.md",
+})
+
+
+def consumers(path):
+    # Only narrow known independent inputs. Browser inventory reads native sources.
+    if path.startswith(("apps/ios/", "apps/macos/", "apps/apple/")):
+        return {"ios", "macos", "browser"}
+    if path.startswith("apps/android/"):
+        return {"android", "browser"}
+    if path.startswith("apps/web/") or path in ("docs/ffi.md", "docs/app.md"):
+        return {"browser"}
+    if path in GUIDES:
+        return set()
+    return ALL
+
+
+def select(paths, *, base=None, head=None):
+    selected = set()
+    for path in paths:
+        jobs = consumers(path)
+        print(f"{path!r} -> {', '.join(sorted(jobs)) or 'fast checks only'}", file=sys.stderr)
+        selected.update(jobs)
+    if not paths:
+        print("No reliable change set. Running all jobs.", file=sys.stderr)
+        return ALL
+    if selected and GUIDES.intersection(paths):
+        print("Mixed guide and other inputs. Running all jobs.", file=sys.stderr)
+        return ALL
+    if not selected and base and not all(ordinary_guides(paths, tree) for tree in (base, head)):
+        print("Expected regular guides in both trees. Running all jobs.", file=sys.stderr)
+        return ALL
+    return selected
+
+
+def changed(base, head=None):
+    # A rename across clients affects both of them. Preserve spaces and newlines.
+    diff = subprocess.check_output(
+        ["git", "diff", "--no-renames", "--ignore-submodules=none", "--name-only", "-z",
+         base, *([head] if head else []), "--"]
+    )
+    return [os.fsdecode(p) for p in diff.split(b"\0") if p]
+
+
+def main_base(revision):
+    """Return the exact prior main from an ordinary protected integration push."""
+    repo = os.environ.get("GITHUB_REPOSITORY")
+    ref = "refs/heads/main"
+    env = os.environ
+    if (env.get("GITHUB_REF_PROTECTED") != "true" or env.get("GITHUB_REF") != ref
+            or not repo):
+        return None
+    try:
+        event = json.loads(Path(env["GITHUB_EVENT_PATH"]).read_text())
+        repository = event["repository"]
+        if (event["ref"] == ref and event["after"] == revision == event["head_commit"]["id"]
+                and all(event[key] is False for key in ("created", "deleted", "forced"))
+                and repository["full_name"] == repo and repository["private"] is False
+                and repository["fork"] is False and str(repository["id"]) == env["GITHUB_REPOSITORY_ID"]):
+            return event["before"]
+    except (KeyError, OSError, TypeError, ValueError):
+        pass
+    return None
+
+
+def ordinary_guides(paths, tree):
+    # Exclude adds, deletes, renames, mode changes and symlinks, including
+    # a rename between two reviewed paths. Hygiene scans text only.
+    if tree is None:  # Local focus includes unstaged changes and deletions.
+        for name in paths:
+            path = Path(name)
+            if (path.is_symlink() or not path.is_file() or path.stat().st_mode & 0o100
+                    or not guide_text(path.read_bytes())):
+                return False
+        return True
+    entries = subprocess.check_output(["git", "ls-tree", "-z", tree, "--", *paths])
+    regular = {os.fsdecode(row.split(b"\t", 1)[1]) for row in entries.split(b"\0")
+               if row.startswith(b"100644 blob ")}
+    if regular != set(paths):
+        return False
+    return all(guide_text(subprocess.check_output(["git", "cat-file", "blob", f"{tree}:{path}"]))
+               for path in paths)
+
+
+def guide_text(data):
+    try:
+        return b"\0" not in data and bool(data.decode("utf-8").strip())
+    except UnicodeDecodeError:
+        return False
+
+
+def selection():
+    event = os.environ.get("GITHUB_EVENT_NAME")
+    revision = os.environ.get("GITHUB_SHA")
+    if event == "merge_group":
+        group = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())["merge_group"]
+        base = group["base_sha"]
+        if (not re.fullmatch("[0-9a-f]{40}", base) or not re.fullmatch("[0-9a-f]{40}", revision)
+                or group["head_sha"] != revision or group["head_ref"] != os.environ["GITHUB_REF"]
+                or base == revision or not group["head_ref"]
+                or subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip() != revision):
+            raise ValueError("Queue event does not match the candidate")
+        subprocess.run(["git", "merge-base", "--is-ancestor", base, revision], check=True)
+        # A group may contain multiple PRs. HEAD^ sees only the final addition.
+        return select(changed(base, revision), base=base, head=revision)
+    if event == "pull_request":
+        base = os.environ.get("PR_BASE")
+        if not base or not revision:
+            raise ValueError("Missing pull request merge inputs")
+    elif event == "push":
+        base = main_base(revision)
+    else:
+        return ALL
+    if not base or not revision:
+        return ALL
+    merge = subprocess.check_output(["git", "rev-list", "--parents", "-1", "HEAD"], text=True).split()
+    if event == "pull_request" and merge != [revision, base, os.environ.get("PR_HEAD")]:
+        raise ValueError("Pull request event does not match the tested merge")
+    if len(merge) != 3 or merge[:2] != [revision, base]:
+        return ALL
+    paths = changed(base, revision)
+    if event == "push":
+        # A main push must carry exactly the reviewed tip's tree. Never reuse
+        # platform-specific PR exclusions for code or maintenance pushes.
+        if not paths or not set(paths) <= MAIN_GUIDES:
+            return ALL
+        trees = subprocess.check_output(
+            ["git", "rev-parse", "HEAD^{tree}", "HEAD^2^{tree}"], text=True
+        ).split()
+        if len(trees) != 2 or trees[0] != trees[1]:
+            return ALL
+    return select(paths, base=base, head=revision)
+
+
+def outputs(selected):
+    return {area: str(area in selected).lower() for area in sorted(ALL)}
+
+
+def verify(needs, selected):
+    expected = {"changes": "success", "fast-gate": "success", "submissions": "success"}
+    expected.update({job: "success" if area in selected else "skipped" for job, area in JOBS.items()})
+    if set(needs) != set(expected):
+        raise ValueError(f"unexpected or missing jobs: {set(needs) ^ set(expected)}")
+    for job, wanted in expected.items():
+        actual = needs[job].get("result")
+        if actual != wanted:
+            raise ValueError(f"{job}: expected {wanted}, got {actual}")
+    if needs["changes"].get("outputs") != outputs(selected):
+        raise ValueError("missing or inconsistent planner outputs")
+
+
+def verified_jobs(needs, selected):
+    """Retain the planner and required outcomes without exporting other job outputs."""
+    verify(needs, selected)
+    results = {name: {"result": job["result"]} for name, job in needs.items()}
+    results["changes"]["outputs"] = needs["changes"]["outputs"]
+    return results
+
+
+def decision_file(event, ref):
+    """Keep main integration results separate from full release evidence."""
+    if event in ("workflow_dispatch", "schedule"):
+        return "verified-jobs.json"
+    if event == "push" and ref == "refs/heads/main":
+        return "integration.json"
+    return None
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("mode", choices=("plan", "verify"))
+    args = parser.parse_args()
+    selected = selection()
+    if args.mode == "plan":
+        with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+            for area, value in outputs(selected).items():
+                print(f"{area}={value}", file=output)
+    else:
+        jobs = verified_jobs(json.loads(os.environ["CI_NEEDS"]), selected)
+        sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools/harness"))
+        from fixtures import ci_run
+        from receipts import verify as verify_receipts
+        revision = os.environ["GITHUB_SHA"]
+        run = ci_run(revision)
+        full = os.environ["GITHUB_EVENT_NAME"] in ("workflow_dispatch", "schedule")
+        verify_receipts(Path("receipts"), selected, revision, run, full=full)
+        if not selected:
+            message = ("Guide-only checks passed. No platform or household tests ran. "
+                       "This result provides no evidence for earlier code, promotion or release.")
+            print(message)
+            if os.environ.get("GITHUB_STEP_SUMMARY"):
+                with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
+                    print(message, file=summary)
+        decision = decision_file(os.environ["GITHUB_EVENT_NAME"], os.environ.get("GITHUB_REF"))
+        if decision:
+            path = Path(os.environ["RUNNER_TEMP"]) / decision
+            with path.open("x") as out:
+                json.dump(dict(revision=revision, run=run, jobs=jobs), out, sort_keys=True)
+        print("Verified required results, receipts and explicit exclusions.")
+
+
+if __name__ == "__main__":
+    main()

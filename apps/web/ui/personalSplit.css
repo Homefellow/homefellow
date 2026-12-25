@@ -1,0 +1,59 @@
+/* The index may unmount. Its search, filters and selection belong to the
+   page. The covered detail is still mounted but unavailable for interaction. */
+.tablet [data-panes].listsSplit,
+.tablet [data-panes].library {
+  height: 100%;
+  min-height: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.tablet [data-panes].listsSplit,
+.tablet [data-panes].addressLibrary {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.tablet [data-panes='both'].listsSplit,
+.tablet [data-panes='both'].library {
+  grid-template-columns: var(--index-width) minmax(0, 1fr);
+}
+.tablet [data-panes='both'].listsSplit,
+.tablet [data-panes='both'].addressLibrary:not(:has(.bookTools)) {
+  grid-template-rows: minmax(0, 1fr);
+}
+.tablet [data-panes='index'] > :is(.shopping, .libraryDetail) {
+  display: none;
+}
+.tablet [data-panes] > * {
+  min-width: 0;
+}
+.tablet [data-panes] > .bookTools {
+  grid-column: 1/-1;
+  overflow: visible;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0;
+}
+.tablet .bookTools > .placeSearch {
+  margin-inline-start: auto;
+  min-width: 0;
+}
+.tablet [data-panes] button.paneToggle {
+  justify-self: start;
+  width: var(--tap);
+  height: var(--tap);
+  padding: 0;
+  border-radius: 50%;
+}
+.tablet[data-text] [data-panes] .libraryDetail .pageHeader h1 {
+  font-size: var(--title);
+}
+.tablet[data-text] [data-panes] .contactPage .pageHeader {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.tablet .listsSplit[data-panes] > .shopping {
+  overflow: auto;
+  border-radius: var(--corner);
+  background: var(--row);
+  padding: var(--pad);
+}

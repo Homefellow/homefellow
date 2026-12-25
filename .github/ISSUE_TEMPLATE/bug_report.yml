@@ -1,0 +1,43 @@
+name: Bug report
+description: Report a problem with a Homefellow app, service, or developer tool
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This issue will be public.** Use fictional examples, such as the Riveras.
+        Please do not upload files or include real household details, invites, recovery words or raw logs.
+        For security concerns, email **security@homefellow.org** privately instead.
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options:
+        - Shared Rust Core (crates/)
+        - iOS / iPadOS App (apps/ios/)
+        - macOS App (apps/macos/)
+        - Android App (apps/android/)
+        - Browser client (apps/web/)
+        - Mailbox / Wake / Relay Services (services/)
+        - Build / CI / Documentation
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Clear description of the bug and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      description: Minimal steps, commands, or test case to reproduce the issue.
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Include the OS or browser version and the app version or commit. For Ask, mention whether you used a recorded example or a model.

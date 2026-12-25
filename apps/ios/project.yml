@@ -1,0 +1,261 @@
+# The iOS/iPadOS app's Xcode project, as text. `xcodegen generate` (run by build.sh) turns it into
+# Homefellow.xcodeproj (not in Git). Sources are found by folder: adding a Swift file to any folder below needs no
+# change here.
+name: Homefellow
+include:
+  - path: Generated/voice.yml
+    relativePaths: false
+options:
+  bundleIdPrefix: org.homefellow
+  deploymentTarget:
+    iOS: "18.0"
+configFiles:
+  Debug: Config/Homefellow.xcconfig
+  Release: Config/Homefellow.xcconfig
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    # The XCFramework carries one arm64 slice: the simulator's (build.sh) or a phone's (scripts/release-mac.sh).
+    ARCHS: arm64
+    # Signed to run locally only (the identity "-": no certificate, no team, nothing registered with Apple). The
+    # simulator's Keychain refuses an app with no signature at all (-34018), and the keys live there.
+    CODE_SIGNING_ALLOWED: "YES"
+    CODE_SIGN_IDENTITY: "-"
+    CODE_SIGN_STYLE: Manual
+    DEVELOPMENT_TEAM: ""
+    ENABLE_PREVIEWS: "YES"
+  configs:
+    Release:
+      # Keep the debug map in the dSYM and out of the installed executable.
+      DEBUG_INFORMATION_FORMAT: "dwarf-with-dsym"
+      DEPLOYMENT_POSTPROCESSING: "YES"
+      STRIP_INSTALLED_PRODUCT: "YES"
+      STRIP_STYLE: "debugging"
+targets:
+  Homefellow:
+    type: application
+    platform: iOS
+    templates: [VoiceLocalDeps]
+    sources:
+      - App
+      - Core
+      - path: ../apple/Sources
+      - Design
+      - path: Screens
+        # An area's own tests live beside its screens and go in the test target.
+        excludes: ["**/*Tests.swift"]
+      # The shared design assets: fonts, paintings and faces, copied into the bundle.
+      - path: ../../assets/fonts
+        buildPhase: resources
+        excludes: ["*.txt"]
+      - path: ../../assets/paintings
+        buildPhase: resources
+      - path: ../../assets/faces
+        buildPhase: resources
+      # The bundled lists of makes, models, brands and Ask models (assets/lists/, read by the core's tests too).
+      - path: ../../assets/lists/vehicles.json
+        buildPhase: resources
+      - path: ../../assets/lists/providers.json
+        buildPhase: resources
+      - path: ../../assets/lists/brands.json
+        buildPhase: resources
+      - path: ../../assets/lists/models.json
+        buildPhase: resources
+      - path: ../../assets/lists/voice_models.json
+        buildPhase: resources
+      - path: ../../assets/fonts/OFL-gloock.txt
+        buildPhase: resources
+      - path: ../../assets/fonts/OFL-onest.txt
+        buildPhase: resources
+      # Apple App Store Privacy Manifest (Required Reason APIs; zero tracking/collection).
+      - path: Config/PrivacyInfo.xcprivacy
+        buildPhase: resources
+      # Written by build.sh: the Rust bindings and the asset catalog (icon and launch image); not in Git.
+      - path: Generated/homefellow_ffi.swift
+        optional: true
+      - path: Generated/Assets.xcassets
+        optional: true
+    dependencies:
+      - framework: Generated/HomefellowFFI.xcframework
+        embed: false
+      # Share → Homefellow from Photos or Files (ShareExtension/), embedded in the app's PlugIns.
+      - target: HomefellowShare
+        embed: true
+        codeSign: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.homefellow.app
+        PRODUCT_NAME: Homefellow
+        # The app group the share extension hands photos and CSV files through (Core/ShareInbox.swift), and iCloud
+        # Documents for automatic backups. Signed ad hoc like the rest, so the simulator needs no team or profile;
+        # scripts/release-mac.sh signs phone builds.
+        CODE_SIGN_ENTITLEMENTS: Config/Homefellow.entitlements
+        # iPhone and iPad: a person's iPad runs the same app; an iPad whose kind is a screen runs the family screen.
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CURRENT_PROJECT_VERSION: "1"
+        MARKETING_VERSION: "0.1.0"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        INFOPLIST_KEY_UILaunchScreen_Generation: "NO"
+        # What llama.cpp and iroh (in the Rust static library) need linked: a static library doesn't carry its own
+        # link flags into Xcode.
+        OTHER_LDFLAGS: "$(inherited) -lc++ -lresolv -framework Accelerate -framework Metal -framework MetalKit -framework SystemConfiguration"
+    info:
+      path: Generated/Info.plist
+      properties:
+        CFBundleDisplayName: Homefellow
+        HFChannel: production
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen:
+          UIColorName: Night
+          UIImageName: LaunchCrane
+          UIImageRespectsSafeAreaInsets: true
+        UIApplicationSupportsIndirectInputEvents: true
+        # One window, made by the app's own scene delegate (App/HomefellowApp.swift), whose root controller names the
+        # status bar's ink (App/StatusBarInk.swift).
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        # An iPad turns every way, and takes part in Split View and Stage Manager (no UIRequiresFullScreen).
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UIAppFonts: [Gloock-Regular.ttf, Onest-Regular.ttf, Onest-Medium.ttf, Onest-SemiBold.ttf, Onest-Bold.ttf]
+        # The design's words for each permission (docs/app.md, screens 4, 2 and 13).
+        NSCalendarsFullAccessUsageDescription: Homefellow shows the calendars you choose as one family week, and adds the events you add in Homefellow.
+        NSCalendarsWriteOnlyAccessUsageDescription: Homefellow adds the events you add in Homefellow.
+        NSCameraUsageDescription: Take a photo for someone's picture, or scan an invite's code.
+        NSFaceIDUsageDescription: Homefellow uses Face ID to show your recovery code and account numbers.
+        NSMicrophoneUsageDescription: So you can ask out loud. Your voice is turned into words on this iPhone.
+        # Ask's computer at home is reached from Rust over plain sockets: iOS asks before the first one on the
+        # home network, with these words. Not yet in docs/app.md.
+        NSLocalNetworkUsageDescription: Homefellow connects to a phone beside you to bring in your home, and to the computer at home you choose for Ask.
+        UIBackgroundModes: [fetch, remote-notification]
+        # The wake relay to register with (Core/Phone/Waking.swift). Empty in dev; set via HF_WAKE_RELAY on release.
+        HFWakeRelay: $(HF_WAKE_RELAY)
+        # The push environment this build is signed for (its aps-environment), so Waking registers the right kind of
+        # token: development or production. Empty unless a build sets HF_PUSH_ENVIRONMENT.
+        HFPushEnvironment: $(HF_PUSH_ENVIRONMENT)
+        BGTaskSchedulerPermittedIdentifiers: [org.homefellow.app.refresh]
+        # The mailbox the app starts households at: a build setting (Config/Homefellow.xcconfig), never committed.
+        HFMailboxAddress: $(HF_MAILBOX_ADDRESS)
+        # Where Ask's small model is downloaded from: an https folder, a build setting (Config/Homefellow.xcconfig),
+        # empty here. With none, the app offers only a computer at home for Ask.
+        HFModelBaseURL: $(HF_MODEL_BASE_URL)
+        # What Settings' About shows beside the version, such as "staging": set by apps/ios/scripts/release.sh, empty
+        # otherwise.
+        HFBuildLabel: $(HF_BUILD_LABEL)
+        # Explicit shared Keychain access group (populated with Team ID prefix on signed builds).
+        HFKeychainAccessGroup: $(AppIdentifierPrefix)org.homefellow.app
+        CFBundleURLTypes:
+          - CFBundleURLName: org.homefellow.app
+            CFBundleURLSchemes: [homefellow]
+        # A CSV opened from Files (or Open in Homefellow) goes to the address book's import (docs/app.md, "Share
+        # handoff"). Opened where it is, read through its security scope; never the default app for a CSV.
+        LSSupportsOpeningDocumentsInPlace: true
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: CSV file
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [public.comma-separated-values-text, public.tab-separated-values-text]
+        ITSAppUsesNonExemptEncryption: false
+        # The app's folder in iCloud Drive ("iCloud Drive, Homefellow"), where automatic backups go
+        # (Core/Phone/Backups.swift). Needs the iCloud Documents entitlement (Config/Homefellow.entitlements).
+        NSUbiquitousContainers:
+          iCloud.org.homefellow.app:
+            NSUbiquitousContainerIsDocumentScopePublic: true
+            NSUbiquitousContainerName: Homefellow
+            NSUbiquitousContainerSupportedFolderLevels: None
+  # Share → Homefellow: photos (from Photos or Files) and CSV files, copied into the app group's inbox for the app to
+  # take as it comes to the front (ShareExtension/ShareViewController.swift). UIKit only: no Rust, no keys.
+  HomefellowShare:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: ShareExtension
+        excludes: ["Info.plist", "*.entitlements", "PrivacyInfo.xcprivacy"]
+      - path: ShareExtension/PrivacyInfo.xcprivacy
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.homefellow.app.ShareExtension
+        PRODUCT_NAME: HomefellowShare
+        INFOPLIST_FILE: ShareExtension/Info.plist
+        CODE_SIGN_ENTITLEMENTS: ShareExtension/ShareExtension.entitlements
+        TARGETED_DEVICE_FAMILY: "1,2"
+        # The same version as the app it's in, as App Store Connect requires.
+        CURRENT_PROJECT_VERSION: "1"
+        MARKETING_VERSION: "0.1.0"
+        APPLICATION_EXTENSION_API_ONLY: "YES"
+        SKIP_INSTALL: "YES"
+        ENABLE_PREVIEWS: "NO"
+  # The Swift layer's tests, run in the simulator inside the app (so the Keychain is the app's own). Tests/ holds the
+  # foundation's; each area may add its own as Screens/<Area>/*Tests.swift.
+  HomefellowTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - Tests
+      - path: ../../crates/ffi/tests/fixtures/backup.json
+        buildPhase: resources
+      - path: ../../crates/ffi/tests/fixtures/invite-links.json
+        buildPhase: resources
+      - path: ../../crates/ffi/tests/fixtures/appliance.json
+        buildPhase: resources
+      - path: ../../crates/ffi/tests/fixtures/maintenance.json
+        buildPhase: resources
+      - path: ../../crates/ffi/tests/fixtures/exchanges.json
+        buildPhase: resources
+      - path: ../../crates/ffi/tests/fixtures/sync.json
+        buildPhase: resources
+      - path: Screens
+        includes: ["**/*Tests.swift"]
+    dependencies:
+      - target: Homefellow
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.homefellow.app.tests
+        GENERATE_INFOPLIST_FILE: "YES"
+  # Taps as a finger does (hit-testing), on the preview household: UITests/. In the app's tests.
+  HomefellowUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - UITests
+    dependencies:
+      - target: Homefellow
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.homefellow.app.uitests
+        GENERATE_INFOPLIST_FILE: "YES"
+        TARGETED_DEVICE_FAMILY: "1,2"
+  # Turns the simulator for the harness's iPad shots (Turn/Turn.swift); its own scheme, never in the app's tests.
+  HomefellowTurn:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - Turn
+    dependencies:
+      - target: Homefellow
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.homefellow.app.turn
+        GENERATE_INFOPLIST_FILE: "YES"
+        TARGETED_DEVICE_FAMILY: "1,2"
+schemes:
+  Turn:
+    build:
+      targets:
+        HomefellowTurn: [test]
+    test:
+      config: Debug
+      targets: [HomefellowTurn]
+  Homefellow:
+    build:
+      targets:
+        Homefellow: all
+        HomefellowTests: [test]
+        HomefellowUITests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets: [HomefellowTests, HomefellowUITests]

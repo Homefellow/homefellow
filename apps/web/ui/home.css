@@ -1,0 +1,552 @@
+.intervalField .row {
+  flex-wrap: wrap;
+}
+.intervalField .line {
+  margin-inline-start: auto;
+  gap: 4px;
+}
+.intervalField input[type='number'] {
+  flex: 1 0 5em;
+  width: 5em;
+  max-width: 100%;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  appearance: textfield;
+}
+.intervalField input::-webkit-inner-spin-button {
+  appearance: none;
+}
+.intervalField select {
+  max-width: 100%;
+}
+.drawing {
+  width: 100%;
+  height: auto;
+  --bodywork: light-dark(#2b3766, #eadfc6);
+  --glasswork: light-dark(#ffe3a0, #ffd766);
+  --tyre: light-dark(#14203a, #0e1630);
+  --hub: light-dark(#e9dfcb, #8c92a1);
+}
+.face .drawing {
+  width: 84%;
+  --bodywork: #2b3766;
+  --glasswork: #ffe3a0;
+  --tyre: #14203a;
+  --hub: #e9dfcb;
+}
+.home .cast {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 3px;
+}
+.home .cast button {
+  flex: 0 0 70px;
+  font-size: var(--small);
+  gap: 7px;
+  overflow-wrap: anywhere;
+}
+.home .cast button > span {
+  max-width: 100%;
+}
+.addFace {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  height: 64px;
+  width: 64px;
+  border: 2px dashed var(--hint);
+}
+.homeGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: var(--gap);
+  align-items: start;
+}
+.homeGrid .sectionTitle {
+  margin-bottom: 7px;
+}
+.homeGrid .card > div + div,
+.homeGrid .card > div + .row {
+  border-top: 1px solid var(--hair);
+}
+.question input:not([type='checkbox']) {
+  background: var(--paper);
+  border: none;
+  min-width: 0;
+  min-height: 44px;
+}
+.question h2 {
+  font-size: var(--lead);
+}
+.question .soft {
+  min-height: 44px;
+}
+.question .chip {
+  min-height: 44px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.question {
+  scroll-margin-block: 12px;
+}
+/* When a card becomes inert the second click would select words on
+   the next card. Keep its fields editable during the short transition. */
+.sheetBody:has(.question[data-answered]) {
+  -webkit-user-select: none;
+  user-select: none;
+}
+.question input {
+  -webkit-user-select: text;
+  user-select: text;
+}
+.question .filed {
+  align-self: start;
+  padding: 4px 8px;
+  background: var(--pale);
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+  font-size: var(--item);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .question[data-answered] {
+    --hold: 0s;
+    animation: liftQuestion 0.6s cubic-bezier(0.45, 0, 0.7, 0.6) calc(var(--hold) + 0.2s) forwards;
+    pointer-events: none;
+  }
+  .question[data-answered='provider'] {
+    --hold: 0.6s;
+  }
+  .question .filed {
+    animation: appear 0.2s ease-out;
+  }
+  .question [data-chosen='true'] {
+    transition:
+      background-color 0.2s ease-out var(--hold),
+      color 0.2s ease-out var(--hold);
+    background-color: var(--sun);
+    color: #14203a;
+  }
+  @keyframes liftQuestion {
+    to {
+      opacity: 0;
+      transform: translateY(-24px);
+    }
+  }
+}
+/* Keep Undo with the saved change even if the sheet closes mid-lift. */
+.sheet:has(.question .filed) > .toast:has(> .filedNote) {
+  display: none;
+}
+.viewport[data-text] .sheet > .toast > button.filedNote {
+  flex-basis: 100%;
+}
+.sheet > .toast:has(> .filedNote) {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px 8px;
+}
+.sheet > .toast > button.filedNote:not(.icon) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1 1 190px;
+  max-width: 100%;
+  min-width: 0;
+  min-height: var(--tap);
+  font-weight: 500;
+  text-align: left;
+  white-space: normal;
+}
+.filedNote span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.disclosure {
+  justify-content: space-between;
+  width: 100%;
+}
+.masterDetail {
+  display: grid;
+  grid-template-columns: minmax(250px, 32%) minmax(0, 1fr);
+  gap: calc(2 * var(--gap));
+  min-height: 100%;
+}
+.masterDetail > * {
+  overflow: auto;
+  scrollbar-width: thin;
+  padding: 3px;
+}
+.phone .home .pageHeader {
+  flex-direction: column-reverse;
+  align-items: flex-start;
+}
+.phone .home .pageHeader > .line {
+  align-self: flex-end;
+}
+.entityBar :is(.back, .edit) {
+  min-height: var(--tap);
+  background: var(--glass);
+  padding: 0 12px;
+  border-radius: 30px;
+  font-size: var(--body);
+  box-shadow: var(--float);
+}
+.profile {
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+}
+.profile .face.ring {
+  box-shadow:
+    0 0 0 4px var(--sheet),
+    0 4px 22px #17244220;
+}
+.profile p {
+  color: var(--sub);
+}
+.factCells {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 16px;
+}
+.factCells > button {
+  align-items: flex-start;
+  text-align: left;
+  flex-direction: column;
+  padding: 10px 0;
+  line-height: 1.25;
+  gap: 3px;
+  overflow-wrap: anywhere;
+}
+.entityFoot span {
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.rhythm {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding: 12px 0 4px;
+  border-top: 1px solid var(--hair);
+  margin-top: 8px;
+}
+.rhythm .line {
+  flex: 0 0 100%;
+  gap: 3px;
+  margin-bottom: 7px;
+}
+.rhythm span {
+  flex: 1;
+  height: 6px;
+  border-radius: 6px;
+  background: var(--hair);
+}
+.rhythm i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--ink);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rhythm i {
+    transition: width 0.6s ease;
+  }
+}
+.dateFact {
+  padding: 6px 0;
+}
+.dateFact + .dateFact {
+  border-top: 1px solid var(--hair);
+}
+.dateFact button.link {
+  text-align: right;
+  color: var(--sub);
+  font-size: var(--small);
+  align-self: flex-end;
+}
+@container (min-width:741px) {
+  .masterDetail {
+    height: 100%;
+    min-height: 0;
+  }
+  .entityPage .card {
+    padding: 19px;
+  }
+}
+.phone .device:has(.entityPage) .dock {
+  display: none;
+}
+/* Keep the same scroll container when a save adds or removes Undo. */
+.content:has(.entityPage) {
+  display: flex;
+  flex-direction: column;
+}
+.content:has(.entityPage) > .scroll {
+  min-height: 0;
+  flex: 1;
+  height: auto;
+}
+.sheetBody .stack.profile {
+  align-items: center;
+}
+.areaPanel .areaRow {
+  scroll-margin: 76px;
+}
+.pageNotes .pageNote {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  font-size: var(--body);
+  font-weight: 400;
+  padding-block: 12px;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.pageNotes .pageNote:disabled {
+  opacity: 1;
+  cursor: default;
+}
+.pageNote > span {
+  white-space: pre-wrap;
+}
+.row.pageNote small,
+.pageNote .notePrivacy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 0;
+}
+.pageNote .notePrivacy svg {
+  width: 1em;
+  height: 1em;
+}
+.device
+  .quickMenu:is([data-detail='factMenu'], [data-detail='noteMenu'], [data-detail='addToPage'])
+  .sheet {
+  position: absolute;
+  width: min(290px, calc(100% - 28px));
+  max-height: calc(100% - 28px);
+  background: var(--sheet);
+}
+.activity {
+  gap: 6px;
+  min-height: 48px;
+}
+.activity + .activity {
+  border-top: 1px solid var(--hair);
+}
+.activity > .row {
+  flex: 1;
+}
+.activity.birthday .row {
+  color: var(--ink);
+}
+.activity .pageRule {
+  width: 3px;
+  border-radius: 2px;
+  background: var(--tint);
+  flex: none;
+  align-self: stretch;
+  margin-block: 3px;
+}
+.activity .openLeaf {
+  padding: 0;
+  min-width: 44px;
+  margin-inline: -5px;
+  border-radius: 10px;
+}
+.activity .openLeaf:active {
+  background: var(--hair);
+}
+.activity.birthday .row > .grow {
+  background: color-mix(in srgb, var(--sun) 28%, transparent);
+  border-radius: 4px;
+  padding-inline: 3px;
+}
+.allComing .activity .row {
+  padding-block: 10px;
+}
+.activity .row .dateLeaf {
+  flex: none;
+}
+.dateLeaf {
+  width: 44px;
+  flex-shrink: 0;
+  text-align: center;
+  font-size: var(--lead);
+  line-height: 1.18;
+}
+.dateLeaf small {
+  display: block;
+  font-size: 12px;
+  color: var(--ink);
+}
+.pageBody .card {
+  padding-block: 8px;
+}
+.pageBody .nextUp {
+  padding-block: 10px;
+}
+.entityFoot button,
+.entityBar .icon.pill {
+  background: var(--glass);
+  border-radius: 24px;
+  box-shadow: var(--float);
+  padding: 0 10px;
+}
+.entityFoot .grow {
+  justify-content: flex-start;
+  padding-left: 14px;
+}
+.entityFoot .grow span {
+  min-width: 0;
+}
+.entityFoot .pageAskLabel {
+  flex: 1;
+  position: relative;
+  height: 1.3em;
+  line-height: 1.3;
+  text-align: left;
+}
+.entityFoot .pageAskLabel > span {
+  position: absolute;
+  left: 0;
+  top: 0;
+  line-height: inherit;
+  width: max-content;
+}
+.entityFoot .pageAskLabel[data-short] > span {
+  visibility: hidden;
+}
+.entityFoot .pageAskLabel[data-short]::after {
+  content: 'Ask';
+}
+.homeHint {
+  font-size: var(--body);
+  line-height: 1.45;
+}
+.home .cast {
+  gap: 8px;
+  scroll-snap-type: x mandatory;
+  container-type: inline-size;
+}
+.home .cast button {
+  scroll-snap-align: start;
+}
+.phone .home .cast button {
+  flex-basis: calc((100% - (var(--across, 4) - 1) * 8px) / var(--across, 4));
+}
+@container (width < 312px) {
+  .phone .home .cast button {
+    --across: 3;
+  }
+}
+@container (width >= 392px) {
+  .phone .home .cast button {
+    --across: 5;
+  }
+}
+@container (width >= 472px) {
+  .phone .home .cast button {
+    --across: 6;
+  }
+}
+:is(.tablet, .mac) .home .cast {
+  gap: 0;
+}
+:is(.tablet, .mac) .home .cast button {
+  flex: 1 0 100px;
+  max-width: 132px;
+  font-size: var(--body);
+  padding: 0 4px;
+}
+.mac .home .cast button {
+  max-width: 176px;
+}
+:is(.tablet, .mac) .home .addFace {
+  width: 84px;
+  height: 84px;
+}
+.mac .homeGrid {
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(min(100%, max(280px, calc((100% - 2 * var(--gap)) / 3))), 1fr)
+  );
+}
+.mac .home .pageHeader .sun {
+  min-height: 34px;
+  gap: 4px;
+}
+.mac .home .pageHeader .sun svg {
+  width: 18px;
+}
+
+.entityPage.former .pageWash,
+.entityPage.former .profile > button {
+  filter: grayscale(1);
+}
+.serviceHistory,
+.pageSupply,
+.serviceRecord,
+.serviceJob {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.serviceRecord small span {
+  display: block;
+  white-space: pre-wrap;
+  margin-top: 3px;
+}
+.serviceRecord + .row,
+.serviceHistory .row + .serviceRecord,
+.pageSupply .row + .row,
+.supplyActions {
+  border-top: 1px solid var(--hair);
+}
+.serviceJob {
+  min-height: 44px;
+  text-align: left;
+}
+.serviceJob[aria-pressed='true'] {
+  font-weight: 600;
+}
+.serviceJob[aria-pressed='true'] svg {
+  fill: var(--ink);
+  color: var(--paper);
+}
+.supplyActions {
+  margin-top: 6px;
+  padding-top: 4px;
+}
+.supplyActions button {
+  min-height: 44px;
+  gap: 7px;
+}
+.visitFeedback {
+  scroll-margin-block: 80px;
+  padding-block: 4px;
+  flex-wrap: wrap;
+}
+.visitFeedback small {
+  flex-basis: 9em;
+}
+.serviceHistory > .card > div:has(.visitFeedback) {
+  scroll-margin-block: 80px;
+}
+
+.nextDetail {
+  align-self: flex-start;
+  text-align: left;
+  z-index: 1;
+}
+.pageDetails:has(> .factGrid:empty):not(:has(button)) {
+  display: none;
+}

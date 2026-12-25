@@ -1,0 +1,95 @@
+[
+  {
+    "case": "Unanswered last change leaves the existing size alone",
+    "kind": "furnace", "details": {"filter_size":"16 × 25 × 1"},
+    "choices": {"today":"2028-01-31"},
+    "state":"off","tasks":[]
+  },
+  {
+    "case": "Unknown history is an explicit opt-in, across the year boundary",
+    "kind": "air_conditioner", "details": {"filter_size":"16 × 25 × 1"},
+    "choices": {"today":"2027-12-28","last":"unknown"},
+    "state":"planned","tasks":[{"task":"air_filter","first_due":"2028-01-04","every":"P3M","reason":"unknown"}]
+  },
+  {
+    "case": "Clamp a short month on leap year",
+    "kind":"furnace", "details": {"filter_location":"Hall closet"},
+    "choices":{"today":"2028-01-31","last":"one_to_three","filter_months":3},
+    "state":"planned","tasks":[{"task":"air_filter","first_due":"2028-02-29","every":"P3M","reason":"estimate"}]
+  },
+  {
+    "case": "Clamp on the first common year after a leap day",
+    "kind":"fridge","details":{"has_water_filter":true,"water_filter_model":"R-004"},
+    "choices":{"today":"2028-02-29","last":"this_month","filter_months":12},
+    "state":"planned","tasks":[{"task":"water_filter","first_due":"2029-02-28","every":"P12M","reason":"estimate"}]
+  },
+  {
+    "case": "Air interval already elapsed",
+    "kind":"furnace","details":{},
+    "choices":{"today":"2028-01-31","last":"three_to_six","filter_months":4},
+    "state":"planned","tasks":[{"task":"air_filter","first_due":"2028-02-07","every":"P4M","reason":"due_soon"}]
+  },
+  {
+    "case":"A size alone cannot answer whether a filter exists",
+    "kind":"fridge","details":{"water_filter_model":"R-004"},
+    "choices":{"today":"2028-01-31","last":"unknown"},
+    "state":"unanswered","tasks":[]
+  },
+  {
+    "case":"No filter stays distinct from unanswered",
+    "kind":"fridge","details":{"has_water_filter":false},
+    "choices":{"today":"2028-01-31","last":"unknown"},
+    "state":"no_filter","tasks":[]
+  },
+  {
+    "case":"Water filter default and existing part",
+    "kind":"fridge","details":{"has_water_filter":true,"water_filter_model":"R-004"},
+    "choices":{"today":"2028-01-31","last":"three_to_six"},
+    "state":"planned","tasks":[{"task":"water_filter","first_due":"2028-03-31","every":"P6M","reason":"estimate"}]
+  },
+  {
+    "case":"Leaving the filter reminder off still keeps the filter",
+    "kind":"fridge","details":{"has_water_filter":true,"water_filter_model":"R-004"},
+    "choices":{"today":"2028-01-31","filter_months":2},
+    "state":"off","tasks":[]
+  },
+  {
+    "case":"Sealed alarms have no battery task",
+    "kind":"smoke_alarm","details":{"battery_type":"sealed"},
+    "choices":{"today":"2027-12-26","last":"last_year"},
+    "state":"sealed","tasks":[]
+  },
+  {
+    "case":"Monthly testing remains independent of sealed batteries",
+    "kind":"smoke_alarm","details":{"battery_type":"sealed"},
+    "choices":{"today":"2027-12-26","last":"last_year","monthly_tests":true},
+    "state":"planned","tasks":[{"task":"alarm_test","first_due":"2028-01-02","every":"P1M","reason":"monthly_test"}]
+  },
+  {
+    "case":"A rough battery estimate is never a tick",
+    "kind":"smoke_alarm","details":{"battery_type":"AA","alarm_count":3},
+    "choices":{"today":"2027-08-31","last":"this_year","monthly_tests":true},
+    "state":"planned","tasks":[
+      {"task":"batteries","first_due":"2028-02-29","every":"P1Y","reason":"estimate"},
+      {"task":"alarm_test","first_due":"2027-09-07","every":"P1M","reason":"monthly_test"}
+    ]
+  },
+  {
+    "case":"No tank clears the flush",
+    "kind":"water_heater","details":{"water_heater_type":"tankless"},
+    "choices":{"today":"2028-02-22","last":"never"},
+    "state":"no_tank","tasks":[]
+  },
+  {
+    "case":"A tank with no flush history",
+    "kind":"water_heater","details":{"water_heater_type":"tank"},
+    "choices":{"today":"2028-02-22","last":"never"},
+    "state":"planned","tasks":[{"task":"flush","first_due":"2028-02-29","every":"P1Y","reason":"due_soon"}]
+  },
+  {
+    "case":"No implicit task for other appliances",
+    "kind":"dryer","details":{},
+    "choices":{"today":"2028-01-31"},
+    "state":"unsupported","tasks":[]
+  }
+]

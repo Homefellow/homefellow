@@ -1,0 +1,32 @@
+# For `wrangler dev` under check.sh only. check.sh first builds the Worker with the test hooks (the tests set
+# the mailbox's clock, its limits and the source they count as) into build-local/:
+#   worker-build --release -d build-local . --features test-hooks
+# There is no [build] here, so two `wrangler dev`s can share that one build.
+#
+# Never deploy with this file, and a deploy with it fails: there's nowhere to deploy to (no route, no
+# workers.dev address) and its account id is not an account's.
+name = "homefellow-mailbox-local-never-deploy"
+main = "build-local/index.js"
+compatibility_date = "2026-08-01"
+account_id = "local-only-not-an-account"
+workers_dev = false
+preview_urls = false
+
+[[durable_objects.bindings]]
+name = "HOUSEHOLD"
+class_name = "Household"
+
+[[durable_objects.bindings]]
+name = "INDEX"
+class_name = "Index"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Household", "Index"]
+
+[[r2_buckets]]
+binding = "FILES"
+bucket_name = "homefellow-mailbox-files-local"
+
+[vars]
+MAILBOX_CONFIG = "{}"

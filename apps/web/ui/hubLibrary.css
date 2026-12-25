@@ -1,0 +1,160 @@
+.hubLibrary {
+  padding: 0 2px 16px;
+}
+.hubLibrary .pageHeader {
+  margin-bottom: 2px;
+  flex-wrap: wrap;
+}
+.hubLibrary .pageHeader > .grow {
+  flex-basis: 130px;
+}
+.hubLibrary .pageHeader > .line {
+  margin-inline-start: auto;
+}
+.hubLibrary .hubCount > .grow {
+  flex-basis: 6em;
+}
+.hubLibrary .pageHeader p {
+  font-size: var(--body);
+}
+.hubChips {
+  display: flex;
+  padding: 4px 2px;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.hubChips button {
+  flex-shrink: 0;
+  max-width: 100%;
+  min-height: 44px;
+  border: 1px solid var(--hair);
+  border-radius: 30px;
+  padding: 6px 16px;
+  flex-direction: column;
+  gap: 1px;
+  background: var(--row);
+}
+.hubOptions {
+  flex-wrap: wrap;
+}
+.hubOptions select {
+  width: auto;
+  min-height: 44px;
+  padding-inline: 12px;
+  border: 1px solid var(--hair);
+  color: var(--ink);
+}
+.hubLibrary .hubOptions button[aria-pressed='true'],
+.hubChips button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--row);
+}
+.hubChips button[aria-pressed='true'] small {
+  color: inherit;
+}
+.hubLibrary .thumbnail :is(.favorite, .pickMark) {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  background: var(--glass);
+  color: var(--ink);
+  width: 28px;
+  height: 28px;
+  padding: 5px;
+  border-radius: 20px;
+  top: 8px;
+  left: 8px;
+}
+.hubLibrary .thumbnail .pickMark {
+  left: auto;
+  right: 8px;
+  border: 2px solid var(--ink);
+  padding: 1px;
+}
+.hubLibrary .thumbnail[aria-pressed='true'] .pickMark {
+  background: var(--sun);
+  color: #14203a;
+  border-color: var(--sun);
+}
+.hubLibrary .thumbnail[aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 4px solid var(--sun);
+  border-radius: inherit;
+}
+.hubLibrary .addMany {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  background: var(--glass);
+  padding: 10px;
+  border-radius: 18px;
+  box-shadow: var(--float);
+  backdrop-filter: blur(18px);
+}
+.hubLarge .sample {
+  width: 100%;
+  object-fit: contain;
+  max-height: 45cqh;
+  border-radius: 16px;
+}
+.hubProofs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.hubProofs .sample {
+  width: 54px;
+  height: 54px;
+  border-radius: 12px;
+  object-fit: cover;
+}
+.emptyLibrary {
+  align-items: center;
+  text-align: center;
+  padding: 32px;
+}
+.hubDemoNote {
+  white-space: nowrap;
+}
+
+.phone .hubLibrary {
+  gap: 7px;
+}
+.phone .hubLibrary .pageHeader {
+  margin: 0;
+  gap: 6px;
+}
+.phone .hubLibrary .pageHeader .back {
+  font-size: 0;
+  gap: 0;
+  width: 38px;
+}
+.phone .hubLibrary .pageHeader h1 {
+  font-size: clamp(19px, 6cqw, 26px);
+}
+.phone .hubLibrary .addMany {
+  padding: 6px;
+  gap: 6px;
+  font-size: 15px;
+}
+.phone .hubLibrary .addMany button {
+  padding: 0 12px;
+}
+.phone .hubChips {
+  padding-block: 1px;
+  scrollbar-width: none;
+}
+.phone .hubChips button {
+  padding: 4px 13px;
+}
+/* Keep the complete prompt on a short phone. Queries use the selected
+   text size and scroll with the caret. */
+.phone .hubLibrary .search {
+  padding-inline: 12px;
+}
+.phone .hubLibrary .search input::placeholder {
+  font-size: min(1em, 6cqw);
+}

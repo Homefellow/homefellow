@@ -1,0 +1,271 @@
+{
+  "04": {
+    "change": {
+      "entity": "10000000000000000000000000000001",
+      "revision": "1000000000000000000000000000000000000000000000000000000000000002",
+      "service": {
+        "id": "10000000000000000000000000000003",
+        "note": "Corrected",
+        "on": "2024",
+        "work": [
+          "oil_change"
+        ]
+      }
+    },
+    "new": {
+      "edit_revision": "1000000000000000000000000000000000000000000000000000000000000004",
+      "id": "10000000000000000000000000000003",
+      "note": "Corrected",
+      "odometer": null,
+      "on": "2024",
+      "unit": null,
+      "work": "oil_change",
+      "work_label": "Oil change"
+    },
+    "old": {
+      "edit_revision": "1000000000000000000000000000000000000000000000000000000000000002",
+      "id": "10000000000000000000000000000003",
+      "note": "Oil",
+      "odometer": 43000,
+      "on": "2024-06",
+      "unit": "km",
+      "work": "oil_change",
+      "work_label": "Oil change"
+    },
+    "removal": {
+      "revision": "1000000000000000000000000000000000000000000000000000000000000002",
+      "service": "10000000000000000000000000000003"
+    },
+    "result": {
+      "entry": "10000000000000000000000000000005",
+      "id": "10000000000000000000000000000003",
+      "ok": true
+    },
+    "reviewed": {
+      "entry": "10000000000000000000000000000006",
+      "id": "10000000000000000000000000000003",
+      "ok": true
+    },
+    "staleRemoval": {
+      "error": "record_changed",
+      "ok": false
+    }
+  },
+  "05": {
+    "after": {
+      "options": [
+        {
+          "id": "oil_change",
+          "label": "Oil change"
+        },
+        {
+          "id": "tire_rotation",
+          "label": "Tire rotation"
+        }
+      ],
+      "records": [
+        {
+          "edit_revision": "1000000000000000000000000000000000000000000000000000000000000007",
+          "id": "10000000000000000000000000000008",
+          "note": null,
+          "odometer": 0,
+          "on": "2024-08-30",
+          "unit": "mi",
+          "work": "oil_change",
+          "work_label": "Oil change"
+        },
+        {
+          "edit_revision": "1000000000000000000000000000000000000000000000000000000000000009",
+          "id": "10000000000000000000000000000010",
+          "note": null,
+          "odometer": 0,
+          "on": "2024-08-30",
+          "unit": "mi",
+          "work": "tire_rotation",
+          "work_label": "Tire rotation"
+        }
+      ],
+      "reminders": [
+        {
+          "due": "2024-09-01",
+          "earliest": null,
+          "every": "P12M",
+          "id": "10000000000000000000000000000011",
+          "title": "Tyres"
+        },
+        {
+          "due": "2025-02-28",
+          "earliest": "2024-08-31",
+          "every": "P6M",
+          "id": "10000000000000000000000000000012",
+          "title": "Oil change"
+        }
+      ]
+    },
+    "before": {
+      "options": [
+        {
+          "id": "oil_change",
+          "label": "Oil change"
+        },
+        {
+          "id": "tire_rotation",
+          "label": "Tire rotation"
+        }
+      ],
+      "records": [],
+      "reminders": [
+        {
+          "due": "2024-09-01",
+          "earliest": null,
+          "every": "P6M",
+          "id": "10000000000000000000000000000012",
+          "title": "Oil change"
+        },
+        {
+          "due": "2024-09-01",
+          "earliest": null,
+          "every": "P12M",
+          "id": "10000000000000000000000000000011",
+          "title": "Tyres"
+        }
+      ]
+    },
+    "errors": {
+      "bad_date": "unreadable",
+      "bad_units": "out_of_range",
+      "missing_task": "unreadable",
+      "no_units": "out_of_range",
+      "no_work": "out_of_range",
+      "stale_task": "out_of_range",
+      "unknown": "unknown_field"
+    },
+    "replay": {
+      "entry": "10000000000000000000000000000013",
+      "id": "10000000000000000000000000000008",
+      "ok": true,
+      "repeated": true
+    },
+    "request": {
+      "entity": "10000000000000000000000000000001",
+      "service": {
+        "complete": [
+          {
+            "due": "2024-09-01",
+            "earliest": null,
+            "every": "P6M",
+            "id": "10000000000000000000000000000012",
+            "title": "Oil change"
+          }
+        ],
+        "odometer": 0,
+        "on": "2024-08-30",
+        "unit": "mi",
+        "work": [
+          "oil_change",
+          "tire_rotation"
+        ]
+      }
+    },
+    "result": {
+      "entry": "10000000000000000000000000000013",
+      "id": "10000000000000000000000000000008",
+      "ok": true
+    }
+  },
+  "06": {
+    "added": {
+      "entry": "10000000000000000000000000000014",
+      "id": "10000000000000000000000000000015",
+      "ok": true
+    },
+    "again": {
+      "entry": null,
+      "id": "10000000000000000000000000000015",
+      "ok": true
+    },
+    "new": {
+      "detail": "filter_size",
+      "item": "Air filter 16x20x1",
+      "label": "Air filter",
+      "location_detail": "filter_location",
+      "work": "filter"
+    },
+    "old": {
+      "detail": "filter_size",
+      "item": "Air filter 16x25x1",
+      "label": "Air filter",
+      "location_detail": "filter_location",
+      "work": "filter"
+    },
+    "purchase": {
+      "detail": "filter_size",
+      "entity": "10000000000000000000000000000016",
+      "item": "Air filter 16x25x1",
+      "list": "10000000000000000000000000000017"
+    },
+    "refused": {
+      "error": "out_of_range",
+      "ok": false
+    }
+  },
+  "wire": {
+    "badFlag": {
+      "entry": null,
+      "id": "10000000000000000000000000000008",
+      "ok": true,
+      "repeated": 1
+    },
+    "badId": {
+      "entry": null,
+      "id": "honda",
+      "ok": true
+    },
+    "badRevision": {
+      "edit_revision": "yesterday",
+      "entry": null,
+      "id": "10000000000000000000000000000008",
+      "ok": true
+    },
+    "denied": {
+      "error": "childs_device",
+      "message": "A grown-up can mark the reminder done.",
+      "ok": false
+    },
+    "missingEntry": {
+      "id": "10000000000000000000000000000008",
+      "ok": true
+    },
+    "present": {
+      "edit_revision": "1000000000000000000000000000000000000000000000000000000000000007",
+      "entry": "10000000000000000000000000000014",
+      "id": "10000000000000000000000000000008",
+      "ok": true
+    },
+    "stale": {
+      "error": "record_changed",
+      "message": "Reopen the visit.",
+      "ok": false
+    },
+    "unchanged": {
+      "entry": null,
+      "id": "10000000000000000000000000000003",
+      "ok": true
+    },
+    "unknown": {
+      "error": "newer_reason",
+      "message": "Reopen the visit.",
+      "ok": false
+    },
+    "unknownUnit": {
+      "entity": "10000000000000000000000000000001",
+      "service": {
+        "odometer": 0,
+        "unit": "yards",
+        "work": [
+          "oil_change"
+        ]
+      }
+    }
+  }
+}

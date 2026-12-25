@@ -1,0 +1,82 @@
+# The staging deployment: its own Worker and hostname, beside production and sharing nothing with it. The account
+# comes from the login (or CLOUDFLARE_ACCOUNT_ID). Registrations here may be deleted at any time. The push key is a
+# secret set with `wrangler secret put -c wrangler.staging.toml` (DEPLOY.md), never written here.
+# `wrangler deploy` builds the Worker without the test hooks, into build/.
+name = "homefellow-wake-staging"
+main = "build/index.js"
+compatibility_date = "2026-08-01"
+# Only the custom domain below is served; the workers.dev address is turned off.
+workers_dev = false
+preview_urls = false
+
+routes = [
+  { pattern = "wake-staging.homefellow.org", custom_domain = true },
+]
+
+[build]
+command = "cargo install -q worker-build --version 0.8.7 --locked && python3 -IB ../../scripts/build_paths.py worker"
+
+[limits]
+# Each request's CPU time, in ms. Signing a provider token takes a few, once per 40 minutes per copy.
+cpu_ms = 1000
+
+# The Worker's own lines only, none of which is written on a ring's path. An invocation log or a trace would
+# record each request's URL, and a wake address is a URL: both are off, explicitly.
+[observability]
+enabled = true
+
+[observability.logs]
+enabled = true
+invocation_logs = false
+
+[observability.traces]
+enabled = false
+
+[[durable_objects.bindings]]
+name = "SHARD"
+class_name = "Shard"
+
+[[durable_objects.bindings]]
+name = "LIMIT"
+class_name = "Limit"
+
+[[durable_objects.bindings]]
+name = "TALLY"
+class_name = "Tally"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Shard", "Limit", "Tally"]
+
+# Anonymous aggregate wake metrics for staging (src/metrics.rs). Zero URLs, tokens, or IPs.
+[[analytics_engine_datasets]]
+binding = "METRICS"
+dataset = "homefellow_wake_metrics_staging"
+
+# Free edge rate limiters evaluated before reading bodies or waking Durable Objects.
+[[ratelimits]]
+name = "EDGE_RING"
+namespace_id = "2101"
+simple = { limit = 120, period = 60 }
+
+[[ratelimits]]
+name = "EDGE_REGISTER"
+namespace_id = "2102"
+simple = { limit = 60, period = 60 }
+
+[vars]
+# The relay's limits as JSON (DEPLOY.md, "The limits"); anything left out takes its default (src/config.rs).
+#   ring_interval_ms, ring_burst      one push per 20 s per wake address, after a burst of 3
+#   max_registrations                 2,560 registrations in all (the tally across every shard)
+#   shard_cap                         2,000 in any one shard, whatever the total
+#   alert_percent                     a log line when either is 80% full
+#   registrations_burst, _refill_ms   30 at once, then one a minute, per IPv4 address or IPv6 /64
+#   registrations_burst_48, _refill   300 at once, then ten a minute, per IPv6 /48
+#   idle_ms                           a registration neither renewed nor rung for 30 days is removed
+#   topics, sandbox                   the apps pushed to; builds run from Xcode served too
+#   push_expiry_secs                  how long Apple keeps a push for a phone that's offline
+#   retry_*                           a push Apple refused for a while: again after 30 s, doubling to an hour, 30 tries
+#   pause_ms, pause_after_429s        all sending paused 10 minutes on a refused provider token, or 10 429s in a minute
+WAKE_CONFIG = """{"ring_interval_ms": 20000, "ring_burst": 3, "max_registrations": 2560, "shard_cap": 2000, "alert_percent": 80, "registrations_burst": 30, "registration_refill_ms": 60000, "registrations_burst_48": 300, "registration_refill_48_ms": 6000, "idle_ms": 2592000000, "topics": ["org.homefellow.app.staging", "org.homefellow.app.dev"], "sandbox": true, "push_expiry_secs": 86400, "retry_base_ms": 30000, "retry_max_ms": 3600000, "retry_tries": 30, "pause_ms": 600000, "pause_after_429s": 10}"""
+APNS_PRODUCTION_URL = "https://api.push.apple.com"
+APNS_SANDBOX_URL = "https://api.sandbox.push.apple.com"

@@ -1,0 +1,32 @@
+# The relay's monthly transfer budget (services/relay/README.md, "Transfer budget"). Installed as
+# /etc/systemd/system/relay-budget.service. relay-budget.timer runs it every 5 minutes.
+# It stops iroh-relay once this month's transfer passes the budget set in relay-budget.sh.
+[Unit]
+Description=Homefellow relay's monthly transfer budget
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/relay-budget check
+# Its one file: this month's total and the last counter reading (relay-budget.sh).
+StateDirectory=relay-budget
+StateDirectoryMode=0700
+UMask=0077
+
+# Hardening. It runs as root to stop and start iroh-relay through systemd. It reads /proc and /sys, writes its
+# state folder and needs no network, only systemd's socket.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectClock=true
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+RestrictAddressFamilies=AF_UNIX
+SystemCallArchitectures=native
+SystemCallFilter=@system-service

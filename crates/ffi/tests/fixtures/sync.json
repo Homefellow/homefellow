@@ -1,0 +1,7 @@
+{
+  "offline": false,
+  "sent": [],
+  "received": [],
+  "events": [{ "type": "recovery_changed", "number": 2 }],
+  "stopped": { "reason": "maintenance", "retry_after_secs": 42 }
+}

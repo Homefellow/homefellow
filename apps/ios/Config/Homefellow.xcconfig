@@ -1,0 +1,13 @@
+// The app's build settings that differ by machine. HF_MAILBOX_ADDRESS is where "Start a household" starts one:
+// empty here, so no real address is ever committed. Put a value in Config/Local.xcconfig (not in Git), for
+// example HF_MAILBOX_ADDRESS = https:/$()/mailbox.example.org (the $() keeps // from starting a comment).
+HF_MAILBOX_ADDRESS =
+// Optional wake relay origin (e.g. https:/$()/wake.homefellow.org) for APNs background wakes. Empty in dev.
+HF_WAKE_RELAY =
+// The push environment the build is signed for (development or production), when it has push. Empty in dev.
+HF_PUSH_ENVIRONMENT =
+// Where Ask's small models are downloaded from: the project's public https folder holding the model files
+// (Core/Ask/AskModels.swift names them and their checksums) and their licence notice. A build that sets it empty
+// offers only a computer at home for Ask.
+HF_MODEL_BASE_URL = https:/$()/releases.homefellow.org/models
+#include? "Local.xcconfig"

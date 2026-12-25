@@ -1,0 +1,3 @@
+# Keep generated benchmark transcripts out of source searches.
+bench/output/
+bench/results/

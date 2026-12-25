@@ -1,0 +1,35 @@
+[workspace]
+resolver = "2"
+members = ["crates/*"]
+exclude = ["vendor"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.99"
+license = "MIT OR Apache-2.0"
+homepage = "https://homefellow.org"
+publish = false
+
+# Pure-Rust workspace crates forbid unsafe code. `crates/ffi` is excluded from this lint table
+# because UniFFI's `setup_scaffolding!()` macro expands C-ABI externs.
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[profile.dev]
+debug = 0
+
+[profile.test]
+debug = 0
+
+# Signing and sealing are slow unoptimised, and the tests do a lot of both.
+[profile.dev.package."*"]
+opt-level = 2
+
+# Local Ask progress, tool argument order, thinking limits and prefix reuse.
+# See vendor/oi-kit-local-inference/HOMEFELLOW.md for the source, scope and replacement checks.
+# netdev 0.46.3 (via iroh's netwatch) uses macOS-only libc::in6_ifreq and SystemConfiguration APIs on iOS; upstream
+# b3bfb0f fixes iOS to use only public APIs.
+[patch.crates-io]
+oi-kit-local-inference = { path = "vendor/oi-kit-local-inference" }
+netdev = { git = "https://github.com/shellrow/netdev", rev = "b3bfb0fb5595cd143bfa0b9f07d1ad6e0ef0c313" }

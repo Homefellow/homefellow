@@ -1,0 +1,45 @@
+# Drives the iOS app (apps/ios, installed on its own simulator) for apps/android/scripts/interop.sh: a UI
+# test that acts on the app by its bundle id, as a person would. Built and run on the Mac by that script, in this
+# package's own build folder. The host app is empty; UI tests need one to build against.
+name: HFDriver
+options:
+  bundleIdPrefix: org.homefellow.driver
+  deploymentTarget:
+    iOS: "26.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    ARCHS: arm64
+    CODE_SIGNING_ALLOWED: "YES"
+    CODE_SIGN_IDENTITY: "-"
+    CODE_SIGN_STYLE: Manual
+    DEVELOPMENT_TEAM: ""
+targets:
+  HFDriverHost:
+    type: application
+    platform: iOS
+    sources: [Host]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.homefellow.driver.host
+        GENERATE_INFOPLIST_FILE: "YES"
+        INFOPLIST_KEY_UILaunchScreen_Generation: "YES"
+  HFDriver:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [Driver]
+    dependencies:
+      - target: HFDriverHost
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.homefellow.driver.tests
+        GENERATE_INFOPLIST_FILE: "YES"
+        TEST_TARGET_NAME: HFDriverHost
+schemes:
+  HFDriver:
+    build:
+      targets:
+        HFDriver: [test]
+    test:
+      config: Debug
+      targets: [HFDriver]

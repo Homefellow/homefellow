@@ -1,0 +1,324 @@
+:is(.forecastHours, .forecastDays) h3 {
+  padding-inline: 12px;
+  margin-bottom: 10px;
+  font-size: var(--body);
+}
+.forecastHours .hourly {
+  position: relative;
+  background: var(--row);
+  border-radius: var(--corner);
+  box-shadow: var(--card);
+  padding: 14px 12px 12px;
+  gap: 12px;
+  scrollbar-width: thin;
+  font-variant-numeric: tabular-nums;
+}
+.forecastHours .hourly .stack {
+  flex: 1 0 49px;
+  padding-bottom: 0;
+}
+.forecastDays .card {
+  padding: 2px 16px;
+}
+:is(.forecastHours, .forecastDays) svg[data-sky='wet'],
+.viewport:is([data-android], [data-android-frame]) svg[data-sky='cloud'] {
+  color: var(--sub);
+}
+.viewport:is([data-android], [data-android-frame]) svg[data-sky='wet'] {
+  color: light-dark(#237fb8, #86c9ff);
+}
+.rainChance {
+  color: light-dark(#225d9b, #86c4ff);
+  white-space: nowrap;
+}
+.macReadout {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px;
+  border-radius: 10px;
+  white-space: nowrap;
+  min-width: fit-content;
+  text-align: start;
+  font-size: 12px;
+  color: var(--sub);
+}
+.macReadout:hover {
+  background: var(--hair);
+}
+.macReadout > span {
+  display: grid;
+}
+.macReadout b {
+  font: 600 17px Onest;
+  color: var(--ink);
+}
+.macReadout svg {
+  color: var(--gold);
+  width: 22px;
+  height: 22px;
+}
+.mac .overlay[data-detail='forecast'] .sheet {
+  width: min(390px, 94%);
+  background: var(--paper);
+}
+.mac .overlay[data-detail='forecast'] .sheetBody {
+  padding: 14px;
+  gap: 10px;
+  text-align: start;
+  align-items: stretch;
+}
+.mac .forecastNow {
+  padding: 14px;
+  gap: 3px;
+  min-height: 142px;
+  border-radius: 16px;
+  font-size: 14px;
+}
+.mac .centerCard .sheetBody .forecastNow h2,
+.viewport:is([data-android], [data-android-frame]) .forecastNow h2 {
+  font:
+    600 1.12em/1.2 Onest,
+    sans-serif;
+  color: inherit;
+}
+.mac .centerCard .sheetBody .forecastNow h2 {
+  padding-right: 32px;
+}
+.mac .forecastNow strong {
+  font:
+    500 40px/1.08 Onest,
+    sans-serif;
+}
+.mac .forecastNow .icon {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  color: inherit;
+  background: #14203ac9;
+}
+.viewport:is([data-android], [data-android-frame]):not([data-text]) .forecastNow strong {
+  font:
+    600 42px/1.1 Onest,
+    sans-serif;
+}
+@container (max-width:970px) {
+  .macReadout b + .currentSky {
+    display: none;
+  }
+}
+.mac .overlay[data-detail='forecast'] :is(.forecastHours, .forecastDays, footer) {
+  padding-top: 10px;
+  border-top: 1px solid var(--hair);
+}
+.mac :is(.forecastHours, .forecastDays) h3 {
+  padding: 0;
+  color: var(--sub);
+  font: 500 12px Onest;
+}
+.mac .forecastHours .hourly {
+  padding: 0;
+  gap: 0;
+  background: none;
+  box-shadow: none;
+  border-radius: 0;
+}
+.mac .forecastHours .hourly .stack {
+  min-width: 34px;
+  flex: 1;
+  gap: 4px;
+}
+.mac .forecastHours .hourly svg {
+  width: 17px;
+  height: 17px;
+}
+.mac .forecastHours small {
+  font-size: 12px;
+}
+.mac .forecastHours b {
+  font-size: 14px;
+  font-weight: 500;
+}
+.mac :is(.forecastHours, .forecastDays) small.rainChance {
+  font-size: 11px;
+}
+.mac .forecastDays .dayHeat {
+  min-height: 26px;
+  padding: 0;
+  border: 0;
+  font-size: 13px;
+}
+.mac .forecastDays .dayHeat .grow {
+  flex: 0 0 44px;
+}
+.mac .forecastDays .dayHeat svg {
+  width: 16px;
+  height: 16px;
+}
+.mac .forecastDays .dayHeat small {
+  width: 32px;
+  text-align: right;
+}
+.mac .forecastDays .dayHeat span:not(.grow) {
+  width: 30px;
+}
+.temperatureBar {
+  display: block;
+  position: relative;
+  flex: 1;
+  height: 5px;
+  border-radius: 8px;
+  background: var(--hair);
+}
+.temperatureBar i {
+  position: absolute;
+  top: 0;
+  display: block;
+  min-width: 6px;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #6ea8e5, var(--sun), #e08b3c);
+}
+@container (max-width:390px) {
+  .forecastDays .card {
+    padding-inline: 12px;
+  }
+  .forecastDays .dayHeat {
+    font-size: 16px;
+    gap: 4px;
+  }
+}
+
+:is(.tablet, .phone) .sheet:has(.forecastNote) .sheetTop > button {
+  grid-column: 3;
+  grid-row: 1;
+  justify-self: end;
+}
+:is(.tablet, .phone) .sheet:has(.forecastNote) .sheetTop > h2 {
+  grid-column: 2;
+  grid-row: 1;
+  font-size: 18px;
+}
+.forecastNow {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 24px;
+  background-color: #14203a;
+  background-position: center 48%;
+  background-size: cover;
+  padding: 20px;
+  min-height: 176px;
+  justify-content: center;
+  color: #fff9ea;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+.forecastNow::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg, #14203aef, #14203ac2 54%, #14203a16);
+}
+.forecastNow strong {
+  color: inherit;
+  font-size: min(3.3em, 84px);
+  line-height: 1.05;
+  font-weight: 500;
+}
+.forecastNow .forecastNote {
+  color: inherit;
+}
+.forecastNow .line {
+  font-weight: 600;
+  gap: 8px;
+}
+.forecastNow .line svg {
+  flex-shrink: 0;
+}
+.forecastDays .card h3 {
+  padding: 14px 0 6px;
+  margin: 0;
+}
+.forecastDays .dayHeat .daySymbol {
+  min-width: 2.4em;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  align-items: center;
+}
+.forecastDays .daySymbol small {
+  font-size: 0.75em;
+}
+.forecastDays .dayHeat .temperatures {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex: 0 0 46%;
+}
+.forecastDays .row.dayHeat .temperatures > span:not(.temperatureBar) {
+  flex: 0 0 2.1em;
+  text-align: end;
+  white-space: nowrap;
+  width: auto;
+}
+.forecastDays .row.dayHeat .temperatures > span:last-child {
+  text-align: start;
+}
+.forecastDays .row.dayHeat .temperatures .temperatureBar {
+  width: auto;
+}
+.forecastDays .card .dayHeat {
+  gap: 4px;
+  padding: 10px 0;
+  min-height: 48px;
+}
+.viewport[data-text] .forecastDays .card .dayHeat {
+  flex-wrap: wrap;
+  font-size: var(--body);
+}
+.viewport[data-text] .forecastDays .dayHeat .temperatures {
+  flex-basis: 100%;
+}
+.viewport[data-text] .forecastNow::before {
+  background: linear-gradient(90deg, #14203af0, #14203ab8);
+}
+.viewport[data-text] .forecastNow strong {
+  font-size: min(3.3em, 18cqw, 84px);
+}
+.viewport:is([data-android], [data-android-frame]) .forecastHours .hourly {
+  gap: 0;
+}
+.viewport:is([data-android], [data-android-frame]) :where(.forecastHours) .hourly .stack {
+  min-width: 40px;
+  flex: 1 0 40px;
+}
+.viewport:is([data-android], [data-android-frame]) .forecastDays .dayHeat .daySymbol {
+  flex-direction: row;
+  gap: 6px;
+  min-width: 4em;
+}
+.viewport[data-text] .forecastHours .hourly .stack {
+  flex-basis: auto;
+  min-width: 3.2em;
+}
+.viewport:not(.mac) .forecastHours {
+  background: var(--row);
+  border-radius: var(--corner);
+  box-shadow: var(--card);
+  padding-block-start: 14px;
+  min-width: 0;
+}
+.viewport:not(.mac) .forecastHours .hourly {
+  padding-block-start: 0;
+  box-shadow: none;
+}
+@container (max-width:375px) {
+  .forecastDays .card .dayHeat {
+    flex-wrap: wrap;
+  }
+  .forecastDays .dayHeat .temperatures {
+    flex-basis: 100%;
+  }
+}

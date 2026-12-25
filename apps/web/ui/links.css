@@ -1,0 +1,47 @@
+.linkedRecord + .linkedRecord,
+.linkedRecord + .row {
+  border-top: 1px solid var(--hair);
+}
+.linkedRecord > .line {
+  gap: 0;
+}
+.linkedRecord .row {
+  flex: 1;
+  min-width: 0;
+}
+.linkedRecord .linkPhone {
+  display: block;
+}
+.linkedRecord .icon {
+  min-height: 44px;
+  min-width: 44px;
+}
+.unlinkActions .danger {
+  min-height: 44px;
+}
+.roleChoices .chip[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--paper);
+}
+.linkCandidates .row[aria-pressed='true'] > svg:last-child {
+  color: var(--ink);
+  fill: var(--soft);
+}
+.linkCandidates p {
+  padding-block: 14px;
+}
+.linkFooter {
+  margin: 4px clamp(14px, 5%, 28px) calc(12px + env(safe-area-inset-bottom));
+  max-height: 36cqh;
+  overflow: auto;
+  flex-shrink: 0;
+}
+.linkFooter > * {
+  flex-shrink: 0;
+}
+.linkFooter small {
+  text-align: center;
+}
+.sheet:has(.linkFooter) .sheetBody {
+  padding-bottom: 12px;
+}

@@ -1,0 +1,38 @@
+# The Homefellow home hub as a Home Assistant add-on (docs/home-node.md, "Home Assistant").
+name: Homefellow home hub
+version: "0.1.0"
+slug: homefellow_node
+description: >-
+  One more Homefellow device for your home that never sleeps: it keeps a copy, helps your phones catch up, and
+  keeps backups sealed to your recovery code.
+url: https://homefellow.org
+arch:
+  - aarch64
+  - amd64
+init: false
+startup: application
+boot: auto
+# node.toml lives in the add-on's config folder (the File editor can open it); the master key, the household
+# and its files stay in the add-on's private /data.
+map:
+  - addon_config:rw
+  # A vault on Home Assistant's share: set [backup] dir = "/share/homefellow-backups" in node.toml.
+  - share:rw
+ports:
+  7420/tcp: 7420
+  7421/tcp: null
+  7422/tcp: null
+  7423/udp: null
+ports_description:
+  7420/tcp: The hub's page, once expose_console_lan is on (the token in the add-on's first log is its password)
+  7421/tcp: The household's own mailbox, once turned on in node.toml
+  7422/tcp: The hub's API (photos for family screens, REST, MCP), once [api] is turned on in node.toml
+  7423/udp: Phones away from home, directly (they also come through the relay), with [tunnel] bind = "0.0.0.0:7423"
+# expose_console_lan: the console (port 7420) listens only inside the add-on unless this is on. Turn it on to join
+# the household or check on the hub from another computer, then off again; its token is its password either way.
+options:
+  device_name: Home hub
+  expose_console_lan: false
+schema:
+  device_name: str
+  expose_console_lan: bool

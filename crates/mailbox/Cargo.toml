@@ -1,0 +1,72 @@
+[package]
+name = "homefellow-mailbox"
+description = "The mailbox: holds sealed bundles and files, keeps each household's member list, and a small HTTP server."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+default = ["server"]
+# The WASI client runs the service in process using just SQLite.
+# Neither optional feature is needed by the Cloudflare Worker.
+sqlite = ["dep:rusqlite"]
+server = ["sqlite", "homefellow-wake-client/client"]
+
+[[bin]]
+name = "homefellow-mailbox"
+required-features = ["server"]
+
+[[test]]
+name = "conformance"
+required-features = ["server"]
+
+[[test]]
+name = "review"
+required-features = ["server"]
+
+[[test]]
+name = "server"
+required-features = ["server"]
+
+[[test]]
+name = "wrangler"
+required-features = ["server"]
+
+[dependencies]
+homefellow-protocol = { path = "../protocol" }
+# The wake relay's address check; with `server`, also its `ring`.
+homefellow-wake-client = { path = "../wake-client", default-features = false }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rusqlite = { version = "0.43", features = ["bundled"], optional = true }
+
+# The protocol's rand_core uses getrandom 0.2. Enable its JS backend even when checking this crate alone.
+[target.'cfg(all(target_arch = "wasm32", target_os = "unknown"))'.dependencies]
+getrandom = { version = "0.2", features = ["js"] }
+
+[dev-dependencies]
+homefellow-core = { path = "../core" }
+homefellow-mailbox-client = { path = "../mailbox-client", features = ["watch"] }
+tempfile = "3"
+zeroize = "1" # KeyStore fault injection in the device tests
+rusqlite = { version = "0.43", features = ["bundled"] }
+
+[[test]]
+name = "deploy_build"
+required-features = ["server"]
+
+[[test]]
+name = "queue"
+required-features = ["server"]
+
+[[test]]
+name = "core_flows"
+required-features = ["server"]
+
+[[test]]
+name = "migration"
+required-features = ["server"]

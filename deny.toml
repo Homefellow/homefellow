@@ -1,0 +1,57 @@
+# cargo-deny: licenses, advisories, bans, and sources across Homefellow's Cargo workspaces.
+# Checked in CI with `cargo deny --locked check`.
+
+[graph]
+all-features = false
+targets = [
+    { triple = "x86_64-unknown-linux-gnu" },
+    { triple = "aarch64-apple-ios" },
+    { triple = "aarch64-apple-darwin" },
+    { triple = "aarch64-linux-android" },
+    { triple = "armv7-linux-androideabi" },
+    { triple = "wasm32-unknown-unknown" },
+]
+
+[advisories]
+yanked = "deny"
+unmaintained = "workspace"
+ignore = [
+    # curve25519-dalek 5.0.0 is updated to 5.1.0 in Cargo.lock; 4.1.3 (pulled in by
+    # crypto_box 0.9.1 and ed25519-dalek 2.2.0) has no 4.x fix yet and is only
+    # affected when built on nightly Rust with the AVX-512 backend. Homefellow
+    # builds on stable Rust without AVX-512.
+    { id = "RUSTSEC-2026-0620", reason = "curve25519-dalek 4.1.3 is unaffected on stable Rust without AVX-512; 5.x upgraded to 5.1.0" },
+]
+
+[licenses]
+# Licenses compatible with Homefellow's dual MIT OR Apache-2.0 license.
+allow = [
+    "MIT",
+    "MIT-0",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Zlib",
+    "bzip2-1.0.6",
+    "Unicode-3.0",
+    "CC0-1.0",
+    "MPL-2.0",
+    "BSL-1.0",
+    "CDLA-Permissive-2.0",
+    "Unlicense",
+]
+confidence-threshold = 0.9
+
+[bans]
+multiple-versions = "allow"
+wildcards = "deny"
+allow-wildcard-paths = true
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+# Pinned iOS public-API fix in root Cargo.toml ([patch.crates-io]).
+allow-git = ["https://github.com/shellrow/netdev"]

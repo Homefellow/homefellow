@@ -1,0 +1,356 @@
+.calDot {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  flex: none;
+}
+.removed {
+  margin: 10% auto;
+  max-width: 440px;
+  width: 95%;
+  text-align: center;
+}
+.weather.chip {
+  align-items: center;
+  min-height: 44px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+.weather.chip svg,
+.dayHeat svg,
+.hourly svg {
+  color: var(--gold);
+}
+.weather.chip small {
+  font-size: 11px;
+}
+.hourly {
+  display: flex;
+  gap: 10px;
+  overflow: auto;
+}
+.hourly .stack {
+  min-width: 55px;
+  align-items: center;
+  gap: 6px;
+  padding-bottom: 4px;
+}
+.hourly svg {
+  width: 26px;
+  height: 26px;
+}
+.row.dayHeat span:not(.grow) {
+  width: 3.2em;
+  text-align: right;
+}
+.dayHeat {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.restWeather {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 1.35em;
+  margin-top: 10px;
+}
+.viewport[data-android] .weather.chip {
+  min-height: 48px;
+}
+.phone .weather.chip {
+  font-size: 14px;
+  gap: 3px;
+  --icon: 16px;
+  border: 0;
+  padding-inline: 5px;
+}
+.phone .weather.chip small {
+  font-size: 10px;
+}
+.device .content:has(.settingsPage) {
+  margin: 0;
+}
+.device .scroll:has(.settingsPage) {
+  padding: 0;
+  overflow: hidden;
+  background: var(--paper);
+}
+.device .scroll:has(.phoneSettings) {
+  background: color-mix(in srgb, var(--paper), #14203a 27%);
+  padding-top: max(26px, env(safe-area-inset-top));
+}
+.device .settingsPage {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  min-height: 0;
+}
+.phoneSettings {
+  display: flex;
+  flex-direction: column;
+  background: var(--paper);
+  border-radius: 32px 32px 0 0;
+}
+.settingsPage > header,
+.settingsDetail header {
+  flex: none;
+  padding: 10px 18px 12px;
+}
+.settingsPage header .pill {
+  padding-inline: 16px;
+}
+.phoneSettings > header {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+}
+.phoneSettings > header h1 {
+  font: 600 17px Onest;
+}
+.phoneSettings > header button {
+  justify-self: end;
+}
+.settingsSections {
+  overflow: auto;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+  min-height: 0;
+  padding: 6px 20px calc(38px + env(safe-area-inset-bottom));
+  gap: 14px;
+}
+.settingsSections h3 {
+  margin: 10px 12px -5px;
+}
+.settingsSections .card h3 {
+  margin: 5px 0 10px;
+}
+.settingsSections .card:not(.stack) {
+  padding: 2px 16px;
+}
+.settingsSections .row {
+  min-height: 58px;
+  font-weight: 400;
+}
+.settingsSections .value {
+  max-width: 57%;
+  overflow-wrap: anywhere;
+  text-align: right;
+  color: var(--sub);
+}
+.settingsSections .card > small:last-child {
+  display: block;
+  margin: 8px 0;
+}
+.settingsSections .card:first-child:has(.homeIdentity) {
+  padding: 12px 16px;
+}
+.settingsSections pre {
+  white-space: pre-wrap;
+  font: var(--small) Onest;
+  margin: 0;
+}
+.settingsSections .card a {
+  justify-content: space-between;
+  color: var(--ink);
+  text-decoration: none;
+  min-height: var(--tap);
+}
+.homeIdentity .household > span {
+  display: block;
+  border-radius: 50%;
+  width: 55px;
+  height: 55px;
+  background: url(/art/paintings/plate-night.jpg) 79% 60% / 330% auto;
+}
+.homeIdentity h2 {
+  font: 400 var(--title) Gloock;
+  overflow-wrap: anywhere;
+}
+.homeIdentity small {
+  display: block;
+  margin-top: 4px;
+}
+.settingsPage.splitSettings {
+  display: grid;
+  grid-template-columns: minmax(235px, 25%) 1fr;
+}
+.settingsMenu {
+  padding: 24px 14px 20px;
+  background: var(--rail);
+  overflow: auto;
+  border-right: 1px solid var(--hair);
+  gap: 5px;
+}
+.settingsMenu h1 {
+  font-size: var(--title);
+  margin: 0 12px 10px;
+}
+.settingsMenu .homeIdentity {
+  margin: 10px 6px 17px;
+}
+.settingsMenu .homeIdentity h2 {
+  font-size: 21px;
+}
+.settingsMenu button {
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 11px;
+  justify-content: start;
+}
+.settingsMenu button[aria-current='page'] {
+  background: var(--row);
+  box-shadow: var(--card);
+}
+.settingsMenu button:hover {
+  background: var(--row);
+}
+.settingsDetail {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.settingsDetail header {
+  border-bottom: 1px solid var(--hair);
+  gap: 4px;
+  padding-top: 16px;
+}
+.settingsDetail .settingsSections {
+  width: min(100%, 760px);
+  align-self: center;
+  padding-top: 22px;
+}
+.settingsDetail .inlineSetting > button {
+  align-self: flex-start;
+  min-width: 160px;
+  padding-inline: 14px;
+}
+.mac .settingsDetail .settingsSections {
+  padding-top: 30px;
+}
+.mac .settingsMenu {
+  padding: 26px 17px;
+  gap: 3px;
+}
+.mac .settingsMenu button {
+  padding-block: 6px;
+}
+.mac .settingsSections .row {
+  min-height: 48px;
+}
+.mac .settingsDetail h2 {
+  font-size: 20px;
+}
+.mac .settingsMenu .homeIdentity .household > span {
+  width: 42px;
+  height: 42px;
+}
+.mac .scroll:has(.splitSettings) {
+  background: color-mix(in srgb, var(--paper), #14203a 15%);
+  display: grid;
+  place-items: center;
+}
+.mac .splitSettings {
+  width: min(98%, 1060px);
+  height: min(95%, 820px);
+  overflow: hidden;
+  background: var(--paper);
+  border-radius: 16px;
+  box-shadow: 0 12px 48px #0c163626;
+}
+@container (max-width:365px) {
+  .settingsSections {
+    padding-inline: 12px;
+  }
+  .settingsSections .row {
+    gap: 6px;
+  }
+}
+
+.deviceListItem {
+  position: relative;
+}
+.deviceListItem + .deviceListItem {
+  border-top: 1px solid var(--hair);
+}
+.deviceMenu {
+  position: absolute;
+  inset-inline-end: 18px;
+  top: 40%;
+  z-index: 2;
+  background: var(--glass);
+  backdrop-filter: blur(24px);
+  border: 1px solid var(--hair);
+  border-radius: 12px;
+  padding: 5px;
+  width: min(184px, 100%);
+  box-shadow: var(--float);
+}
+.deviceMenu button {
+  display: flex;
+  justify-content: start;
+  padding-inline: 12px;
+  border-radius: 8px;
+  width: 100%;
+}
+.deviceMenu button:hover {
+  background: var(--hair);
+}
+
+/* A child page of phone Settings occupies the same sheet as its parent.
+   Keep the previous scroll position available beneath it for Back. */
+.overlay:has(> .sheet[data-setting]) {
+  background: transparent;
+  overflow: clip;
+  padding-top: max(26px, env(safe-area-inset-top));
+  align-items: end;
+}
+.overlay .sheet[data-setting] {
+  max-height: none;
+  height: 100%;
+  width: 100%;
+  border-radius: 32px 32px 0 0;
+  animation: settingIn 0.18s;
+  box-shadow: none;
+}
+.sheet[data-setting] .sheetTop {
+  padding: 10px 18px 12px;
+  grid-template-columns: minmax(48px, 1fr) minmax(0, 3fr) minmax(48px, 1fr);
+}
+.sheet[data-setting] .sheetTop .settingBack {
+  width: var(--tap);
+  padding: 0;
+  justify-content: center;
+}
+.sheet[data-setting] .sheetBody {
+  padding-top: 18px;
+  gap: 22px;
+}
+.overlay[data-detail='devices'] .sheet[data-setting] .card {
+  padding-block: 4px;
+}
+.overlay[data-detail='devices'] .sheet[data-setting] .sheetBody > .card + .card {
+  margin-top: 12px;
+}
+@keyframes settingIn {
+  from {
+    opacity: 0.5;
+    transform: translateX(20px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.fontLicence {
+  font-size: var(--body);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.fontLicence strong,
+.zoneRow small {
+  display: block;
+}
+.zoneRow[aria-pressed='true'] {
+  font-weight: 600;
+}

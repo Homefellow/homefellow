@@ -1,0 +1,208 @@
+/* Android's Planner and to-do editor use a bottom action on a phone
+   and a verb in the top bar of the 600 dp tablet dialog. */
+.viewport[data-android] .sheet.androidPlannerForm {
+  --tap: 48px;
+}
+.tablet[data-android] .sheet.androidPlannerForm {
+  width: min(600px, 100% - 48px);
+  border-radius: 24px;
+}
+.viewport[data-android] .sheet.androidPlannerForm .sheetTop button,
+.viewport[data-android] .sheet:has(.detailSummary) .detailToolbar :is(button, .line) {
+  background: transparent;
+  box-shadow: none;
+}
+.viewport[data-android] .sheet.androidPlannerForm .sheetTop button:first-child {
+  padding-inline: 4px;
+}
+.phone[data-android] .sheet.androidPlannerForm .sheetTop {
+  grid-template-columns: minmax(max-content, 1fr) auto 1fr;
+  padding: 10px 16px 5px;
+}
+.phone[data-android] .androidPlannerForm .sheetTop h2,
+.tablet[data-android] .sheet.androidPlannerForm .sheetBody > h2:first-child {
+  font:
+    400 clamp(22px, 7.4cqw, 32px)/1.2 Gloock,
+    Georgia,
+    serif;
+  letter-spacing: normal;
+  color: var(--ink);
+  margin: 0;
+}
+.tablet[data-android] .androidPlannerForm .sheetTop {
+  grid-template-columns: auto 1fr minmax(0, max-content);
+}
+.tablet[data-android] .sheet.androidPlannerForm .sheetTop button.solid {
+  color: #14203a;
+  background: var(--sun);
+  padding: 6px 18px;
+}
+.tablet[data-android] .sheet.androidPlannerForm .sheetTop button.solid:disabled {
+  background: color-mix(in srgb, var(--sun) 40%, var(--paper));
+  color: var(--sub);
+  opacity: 1;
+}
+.tablet[data-android] .sheet.androidPlannerForm .sheetBody,
+.tablet[data-android] .androidPlannerForm .personalForm {
+  gap: 16px;
+}
+.viewport[data-android] .sheet.androidPlannerForm .personalTitle {
+  display: grid;
+  gap: 8px;
+  padding: 0;
+  background: transparent;
+}
+.androidPlannerForm .personalTitle textarea {
+  border: 1px solid var(--hair);
+  border-radius: 12px;
+  background: var(--row);
+  min-height: 54px;
+  padding: 14px;
+  font-size: var(--item);
+}
+.androidPlannerForm .personalTitle .personalLead {
+  font-size: max(22px, var(--lead));
+  font-weight: 400;
+}
+.androidPlannerForm .personalTitle textarea:focus {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+.androidPlannerForm .personalTitle small {
+  padding-inline: 12px;
+}
+.androidTiming > label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.androidTiming > label > span:first-child {
+  font-weight: 600;
+  display: block;
+  margin-bottom: 8px;
+}
+.androidTiming .timingValue {
+  grid-area: 2 / 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  overflow-wrap: anywhere;
+  padding: 12px;
+  font-size: var(--item);
+  min-height: 54px;
+  width: 100%;
+  max-width: 100%;
+  border: 1px solid var(--hair);
+  border-radius: 12px;
+  background: var(--row);
+}
+.androidTiming .timingValue svg {
+  flex: none;
+}
+.androidTiming > label > select {
+  grid-area: 2 / 1;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  opacity: 0;
+}
+.androidTiming > label:focus-within .timingValue {
+  outline: 2px solid var(--ink);
+}
+.androidTiming .timingGroup {
+  background: var(--row);
+  border-radius: 12px;
+  padding: 0 16px;
+}
+.androidTiming .timingChoiceButton {
+  min-height: 56px;
+}
+.androidPlannerForm .sheetBody .card {
+  border-radius: 12px;
+}
+.androidPlannerForm .sheetBody .eventDay {
+  padding: 0;
+  background: transparent;
+}
+.viewport[data-android] .androidPlannerForm .eventDay .dayTaps {
+  padding: 2px;
+  gap: 2px;
+}
+.viewport[data-android] .androidPlannerForm .dayTaps .chip {
+  min-height: 48px;
+  background: var(--row);
+  border: none;
+  border-radius: 12px;
+  box-shadow: none;
+  font-size: 14px;
+  padding-inline: 9px;
+}
+.viewport[data-android] .androidPlannerForm .dayTaps .chip[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--row);
+  border-radius: 24px;
+}
+@container (min-width: 360px) {
+  .viewport[data-android]:not([data-text]) .androidPlannerForm .eventHours {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    padding-block: 4px;
+  }
+  .viewport[data-android]:not([data-text]) .androidPlannerForm .eventHours .row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 2px;
+    min-width: 0;
+    border: none;
+  }
+  .androidPlannerForm .eventHours label span {
+    padding-inline: 6px;
+    font-size: var(--small);
+  }
+  .androidPlannerForm .eventHours .row input[type='time'] {
+    min-height: 48px;
+    padding-inline: 6px;
+    min-width: 0;
+  }
+}
+
+/* Detail actions share the same target size on touchscreen and tablet. */
+.phone[data-android] .overlay:is([data-detail='event'], [data-detail='todo']) > .sheet {
+  --tap: 48px;
+  width: 100%;
+  border-radius: 28px 28px 0 0;
+  margin-bottom: 0;
+  padding-top: 22px;
+}
+.phone[data-android] .doneSplit {
+  align-self: stretch;
+  gap: 4px;
+  background: transparent;
+}
+.phone[data-android] .doneSplit button {
+  min-height: 52px;
+  background: var(--sun);
+  color: #14203a;
+  border-radius: 9px 28px 28px 9px;
+}
+.phone[data-android] .doneSplit button:first-child {
+  flex: 1;
+  border-radius: 28px 9px 9px 28px;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.phone[data-android] .doneSplit button + button::before {
+  display: none;
+}
+.viewport[data-android] .sheet:has(.detailSummary) .detailGroup > h2 {
+  padding-bottom: 4px;
+  border: none;
+}
+.viewport[data-android] .sheet:has(.detailSummary) .detailGroup .row {
+  min-height: max(52px, var(--tap));
+}
+.phone[data-android] .sheet:has(.detailSummary) .sheetBody {
+  padding-bottom: max(40px, env(safe-area-inset-bottom));
+  gap: 24px;
+}

@@ -1,0 +1,52 @@
+.inviteCode {
+  width: min(100%, 328px);
+  height: auto;
+  align-self: center;
+  border-radius: 12px;
+  image-rendering: pixelated;
+}
+.inviteOffer,
+.inviteEntry {
+  min-width: 0;
+}
+.inviteLink {
+  min-width: 0;
+  width: 100%;
+  border: 1px solid var(--hair);
+  border-radius: 12px;
+  background: var(--paper);
+  padding: 0.7em;
+  color: inherit;
+}
+textarea.inviteLink[readonly] {
+  field-sizing: content;
+  font-family: ui-monospace, monospace;
+  font-size: var(--small, 1em);
+  word-break: break-all;
+  min-height: var(--tap);
+  resize: none;
+}
+.nearby button.soft {
+  min-height: var(--tap);
+}
+.nearby h2:focus {
+  outline: none;
+}
+.nearby .numbers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.nearby .numbers .card {
+  container-type: inline-size;
+  flex: 1 1 7.5em;
+  text-align: center;
+  justify-content: space-between;
+  min-width: 0;
+}
+.nearby .numbers strong {
+  /* Keep the two groups of digits together at large text sizes. */
+  font-size: min(1.28em, 20cqi);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.035em;
+}

@@ -1,0 +1,6 @@
+{
+  "listCount": { "one": "{count} list", "other": "{count} lists" },
+  "toGet": { "zero": "Nothing to get", "other": "{count} to get" },
+  "tickedOff": { "other": "{count} ticked off" },
+  "itemsToGet": { "one": "{count} item to get", "other": "{count} items to get" }
+}

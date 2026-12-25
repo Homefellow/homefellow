@@ -1,0 +1,12 @@
+# The iOS project for a device test build (tools/harness/device.py ios): apps/ios/project.yml as it is, without the
+# share extension. Its app group (group.org.homefellow.app.dev) would have to be registered with the team, which
+# Xcode does only from its Signing & Capabilities editor, never from xcodebuild; so a test build has no Share >
+# Homefellow and signs no app group. Generated into the build Mac's copy only.
+include:
+  - path: project.yml
+    relativePaths: false
+targets:
+  Homefellow:
+    "dependencies:REPLACE":
+      - framework: Generated/HomefellowFFI.xcframework
+        embed: false

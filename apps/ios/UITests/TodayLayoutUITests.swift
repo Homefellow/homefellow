@@ -1,0 +1,405 @@
+import XCTest
+
+// Today's + and the iPad's inspector, tapped and looked at as a finger would, on the preview household. With
+// HF_SHOTS set in the test runner's environment (TEST_RUNNER_HF_SHOTS=<folder> on xcodebuild's line), each test also
+// saves what it saw there, for looking at.
+final class TodayLayoutUITests: XCTestCase {
+    override func setUp() {
+        continueAfterFailure = false
+    }
+
+    override func tearDown() {
+        XCUIDevice.shared.orientation = .portrait
+    }
+
+    private func launch(_ place: String, allApps: Bool = false) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["-HFPreview", "YES", "-HFPlace", place] + (allApps ? ["-HFPreviewAllApps", "YES"] : [])
+        app.launch()
+        return app
+    }
+
+    private var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
+
+    /// Saves the screen as <name>.png in HF_SHOTS, when it's set.
+    private func shot(_ name: String) {
+        guard let folder = ProcessInfo.processInfo.environment["HF_SHOTS"], !folder.isEmpty else { return }
+        try? FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
+        let device = isPad ? "ipad" : "iphone"
+        try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: folder).appendingPathComponent("\(device)-\(name).png"))
+    }
+
+    /// Today's +: its menu opens, and New event and New to-do each open their form (on the phone's Today and on the
+    /// iPad's board, whichever this runs on).
+    func testTodayPlusOpensNewEventAndNewTodo() {
+        let app = launch("today")
+        for (choice, title) in [("New event", "New event"), ("New to-do", "New to-do")] {
+            let add = app.buttons["Add"].firstMatch
+            XCTAssertTrue(add.waitForExistence(timeout: 60), app.debugDescription)
+            add.tap()
+            let item = app.buttons[choice].firstMatch
+            let opened = item.waitForExistence(timeout: 10)
+            if choice == "New event" { shot("today-plus-menu") }
+            XCTAssertTrue(opened, "+ opened no menu: \(app.debugDescription)")
+            item.tap()
+            XCTAssertTrue(app.navigationBars[title].waitForExistence(timeout: 10), "\(choice) opened no form: \(app.debugDescription)")
+            app.buttons["Cancel"].firstMatch.tap()
+            XCTAssertTrue(app.navigationBars[title].waitForNonExistence(timeout: 10))
+        }
+    }
+
+    func testTodayCardsAndLayout() {
+        let app = launch("today", allApps: true)
+        let edit = app.buttons["Customize Today"].firstMatch
+        XCTAssertTrue(edit.waitForExistence(timeout: 40), app.debugDescription)
+        XCTAssertTrue(app.staticTexts["Today’s schedule"].firstMatch.waitForExistence(timeout: 10), app.debugDescription)
+        sleep(1)
+        shot("today")
+        if isPad {
+            XCUIDevice.shared.orientation = .landscapeLeft
+            sleep(2)
+            shot("today-wide")
+        } else {
+            app.swipeUp()
+            sleep(1)
+            shot("lists-and-stars")
+            app.swipeDown()
+        }
+        edit.tap()
+        let byPerson = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'By person'")).firstMatch
+        XCTAssertTrue(byPerson.waitForExistence(timeout: 12), app.debugDescription)
+        shot("layout")
+        byPerson.tap()
+        app.buttons["Save"].firstMatch.tap()
+        XCTAssertTrue(byPerson.waitForNonExistence(timeout: 10))
+        sleep(1)
+        shot("by-person")
+        edit.tap()
+        let next = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '3-day'")).firstMatch
+        XCTAssertTrue(next.waitForExistence(timeout: 10))
+        next.tap()
+        app.buttons["Save"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Next 3 days"].waitForExistence(timeout: 10), app.debugDescription)
+        shot("three-day")
+    }
+
+    func testPhoneCalendarReturnsToTheBoard() throws {
+        try XCTSkipIf(isPad, "The tablet has a separate Calendar destination")
+        let app = launch("today", allApps: true)
+        let eli = app.buttons["Eli"].firstMatch
+        XCTAssertTrue(eli.waitForExistence(timeout: 30))
+        eli.tap()
+        XCTAssertTrue(eli.isSelected)
+        let calendar = app.buttons["Calendar"].firstMatch
+        XCTAssertTrue(calendar.waitForExistence(timeout: 30), app.debugDescription)
+        calendar.tap()
+        let back = app.tabBars.buttons["Today"].firstMatch
+        XCTAssertTrue(app.tabBars.buttons["Planner"].firstMatch.isSelected, app.debugDescription)
+        XCTAssertTrue(app.segmentedControls.buttons["Agenda"].firstMatch.isSelected)
+        let dentist = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Dentist'")).firstMatch
+        XCTAssertTrue(dentist.waitForExistence(timeout: 10))
+        shot("calendar")
+        back.tap()
+        XCTAssertTrue(app.staticTexts["Today’s schedule"].firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(eli.isSelected, "Back should restore the same filter")
+        app.tabBars.buttons["Apps"].firstMatch.tap()
+        app.tabBars.buttons["Today"].firstMatch.tap()
+        XCTAssertTrue(eli.isSelected)
+    }
+
+    func testPersonFilterScopesScheduleAndTasks() {
+        let app = launch("today", allApps: true)
+        let eli = app.buttons["Eli"].firstMatch
+        XCTAssertTrue(eli.waitForExistence(timeout: 30), app.debugDescription)
+        let soccer = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Soccer'")).firstMatch
+        XCTAssertTrue(soccer.waitForExistence(timeout: 10))
+        eli.tap()
+        XCTAssertTrue(eli.isSelected)
+        XCTAssertTrue(soccer.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Dentist'")).firstMatch.exists)
+        XCTAssertTrue(app.staticTexts["Pack swim bag"].firstMatch.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertFalse(app.staticTexts["Book Biscuit's grooming"].firstMatch.exists)
+        shot("filtered")
+        eli.tap()
+        XCTAssertTrue(soccer.waitForExistence(timeout: 5))
+    }
+
+    func testSharedTodayBoard() throws {
+        try XCTSkipUnless(isPad, "Uses Family Screen")
+        let app = XCUIApplication()
+        let previewCode = "1234"
+        app.launchArguments = ["-HFPreview", "YES", "-HFPlace", "screen-today", "-HFPreviewAllApps", "YES",
+                               "-HFPreviewScreenCode", previewCode]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["Today’s schedule"].firstMatch.waitForExistence(timeout: 40), app.debugDescription)
+        XCTAssertFalse(app.buttons["Ask"].exists)
+        sleep(1)
+        shot("wall")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        sleep(2)
+        shot("wall-wide")
+
+        app.buttons["Customize Today"].firstMatch.tap()
+        let code = app.secureTextFields["Grown-up code"].firstMatch
+        XCTAssertTrue(code.waitForExistence(timeout: 10), app.debugDescription)
+        let save = app.buttons["Save"].firstMatch
+        XCTAssertFalse(save.isEnabled)
+        let next = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '3-day'")).firstMatch
+        next.tap()
+        code.tap()
+        code.typeText(previewCode)
+        XCTAssertTrue(save.isEnabled)
+        save.tap()
+        XCTAssertTrue(app.staticTexts["Next 3 days"].firstMatch.waitForExistence(timeout: 10), app.debugDescription)
+    }
+
+    func testDismissingAppsKeepsThePage() {
+        let app = launch("today", allApps: true)
+        let apps = app.buttons["Apps"].firstMatch
+        XCTAssertTrue(apps.waitForExistence(timeout: 45))
+        let today = app.buttons["Today"].firstMatch
+        XCTAssertTrue(today.isSelected)
+        apps.tap()
+        XCTAssertTrue(apps.isSelected)
+        XCTAssertTrue(app.navigationBars["Apps"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.sheets.firstMatch.exists)
+        today.tap()
+        XCTAssertTrue(today.isSelected, app.debugDescription)
+        XCTAssertTrue(app.buttons["Add"].firstMatch.exists)
+    }
+
+    func testAppsOpensAnUnpinnedPlace() {
+        let app = launch("today", allApps: true)
+        let apps = app.buttons["Apps"].firstMatch
+        XCTAssertTrue(apps.waitForExistence(timeout: 45), app.debugDescription)
+        apps.tap()
+        let photos = app.buttons["appLibrary.photos"].firstMatch
+        XCTAssertTrue(photos.waitForExistence(timeout: 10), app.debugDescription)
+        shot("apps")
+        photos.tap()
+        XCTAssertTrue(photos.waitForNonExistence(timeout: 10))
+        XCTAssertTrue(app.navigationBars["Photos"].waitForExistence(timeout: 10), app.debugDescription)
+        if isPad {
+            XCTAssertTrue(apps.isSelected)
+            XCUIDevice.shared.orientation = .landscapeLeft
+            XCTAssertTrue(apps.isSelected)
+            XCTAssertTrue(app.navigationBars["Photos"].exists)
+        }
+        shot("photos-from-apps")
+        if !isPad {
+            XCTAssertTrue(apps.isSelected)
+            app.navigationBars.buttons.firstMatch.tap()
+            XCTAssertTrue(photos.waitForExistence(timeout: 5))
+            app.buttons["appLibrary.chores"].firstMatch.tap()
+            XCTAssertTrue(app.navigationBars["Chores"].waitForExistence(timeout: 5))
+            apps.tap()
+            XCTAssertTrue(photos.waitForExistence(timeout: 5))
+            app.buttons["appLibrary.lists"].firstMatch.tap()
+            XCTAssertTrue(app.tabBars.buttons["Apps"].firstMatch.isSelected)
+            XCTAssertTrue(app.navigationBars["Lists"].firstMatch.waitForExistence(timeout: 5))
+        }
+    }
+
+    func testTabletPickerEditsOnlyTheChosenShortcut() throws {
+        try XCTSkipUnless(isPad, "Uses the tablet's shortcuts")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        let app = launch("today", allApps: true)
+        let apps = app.buttons["Apps"].firstMatch
+        XCTAssertTrue(apps.waitForExistence(timeout: 45), app.debugDescription)
+        func replace(_ old: String, with next: String) {
+            apps.tap()
+            app.buttons["Shortcuts"].firstMatch.tap()
+            let edit = app.buttons["Edit shortcuts"].firstMatch
+            XCTAssertTrue(edit.waitForExistence(timeout: 10), app.debugDescription)
+            edit.tap()
+            app.buttons["appPicker.\(next)"].firstMatch.tap()
+            app.buttons["replaceShortcut.\(old)"].firstMatch.tap()
+            XCTAssertTrue(edit.waitForExistence(timeout: 10))
+            app.buttons["Close"].firstMatch.tap()
+            XCTAssertTrue(edit.waitForNonExistence(timeout: 10))
+        }
+        replace("chores", with: "photos")
+        XCTAssertTrue(app.buttons["Photos"].firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Lists"].firstMatch.exists)
+        shot("photos-pinned")
+        XCUIDevice.shared.orientation = .portrait
+        XCTAssertTrue(app.buttons["Photos"].firstMatch.waitForExistence(timeout: 10))
+        replace("photos", with: "chores")
+    }
+
+    func testFamilyScreenPickerOnlyOffersWallApps() throws {
+        try XCTSkipUnless(isPad, "Uses Family Screen")
+        let app = launch("screen-today", allApps: true)
+        let apps = app.buttons["Apps"].firstMatch
+        XCTAssertTrue(apps.waitForExistence(timeout: 45), app.debugDescription)
+        apps.tap()
+        let lists = app.buttons["appPicker.lists"].firstMatch
+        XCTAssertTrue(lists.waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertTrue(app.buttons["appPicker.chores"].exists)
+        XCTAssertFalse(app.buttons["appPicker.contacts"].exists)
+        XCTAssertFalse(app.buttons["appPicker.photos"].exists)
+        XCTAssertFalse(app.buttons["Edit shortcuts"].exists)
+        shot("wall-apps")
+        lists.tap()
+        XCTAssertTrue(lists.waitForNonExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Lists"].firstMatch.isSelected)
+        let bread = app.buttons["Add Bread"].firstMatch
+        XCTAssertTrue(bread.waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["Add Rice"].exists)
+        shot("wall-lists")
+        bread.tap()
+        XCTAssertTrue(bread.waitForNonExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Add Rice"].firstMatch.waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["Undo"].exists)
+    }
+
+    func testTypingOnTodayKeepsTheGroceryField() {
+        let app = launch("today", allApps: true)
+        XCTAssertTrue(app.buttons["Apps"].firstMatch.waitForExistence(timeout: 45))
+        if isPad { XCUIDevice.shared.orientation = .landscapeLeft }
+        let field = app.textFields["today.groceries.add"].firstMatch
+        for _ in 0..<4 {
+            if field.waitForExistence(timeout: 2) && field.isHittable { break }
+            app.swipeUp()
+        }
+        XCTAssertTrue(field.isHittable, app.debugDescription)
+        field.tap()
+        field.typeText("Apricots")
+        shot("grocery-typing")
+        XCTAssertEqual(field.value as? String, "Apricots")
+        XCTAssertTrue(field.isHittable)
+        if !isPad {
+            app.buttons["Hide keyboard"].firstMatch.tap()
+            XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
+            XCTAssertEqual(field.value as? String, "Apricots")
+            app.tabBars.buttons["Apps"].firstMatch.tap()
+            app.buttons["appLibrary.lists"].firstMatch.tap()
+            let row = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Groceries'")).firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 10))
+            row.tap()
+            let shared = app.textFields.firstMatch
+            XCTAssertTrue(shared.waitForExistence(timeout: 5))
+            XCTAssertEqual(shared.value as? String, "Apricots")
+        }
+    }
+
+    func testReturningToListsKeepsGroceries() throws {
+        let app = launch("today", allApps: true)
+        let lists = app.buttons["Apps"].firstMatch
+        XCTAssertTrue(lists.waitForExistence(timeout: 45), app.debugDescription)
+        lists.tap()
+        app.buttons["appLibrary.lists"].firstMatch.tap()
+        if !isPad {
+            let row = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Groceries'")).firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 10), app.debugDescription)
+            row.tap()
+        }
+        let add = app.textFields.matching(NSPredicate(format: "placeholderValue == 'Add to Groceries'")).firstMatch
+        XCTAssertTrue(add.waitForExistence(timeout: 10), app.debugDescription)
+        shot("groceries")
+        app.buttons["Household"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Add to Household"].firstMatch.waitForExistence(timeout: 10))
+        shot("home")
+        lists.tap()
+        XCTAssertTrue(add.waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertTrue(lists.isSelected)
+        shot("groceries-back")
+        if !isPad {
+            app.navigationBars.buttons.firstMatch.tap()
+            XCTAssertTrue(app.navigationBars["Lists"].waitForExistence(timeout: 10))
+        }
+    }
+
+    func testTabletTurnsWithAnEventOpen() throws {
+        try XCTSkipUnless(isPad, "Uses the tablet's Calendar")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        let app = launch("today", allApps: true)
+        let calendar = app.buttons["Planner"].firstMatch
+        XCTAssertTrue(calendar.waitForExistence(timeout: 45), app.debugDescription)
+        XCTAssertLessThan(calendar.frame.maxX, 240)
+        shot("landscape-today")
+        calendar.tap()
+        let appointment = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Dentist'")).firstMatch
+        XCTAssertTrue(appointment.waitForExistence(timeout: 10), app.debugDescription)
+        appointment.tap()
+        let close = app.buttons["Close"].firstMatch
+        XCTAssertTrue(close.waitForExistence(timeout: 10), app.debugDescription)
+        shot("landscape-event")
+        XCUIDevice.shared.orientation = .portrait
+        XCTAssertTrue(close.waitForExistence(timeout: 10))
+        XCTAssertTrue(calendar.isSelected)
+        XCTAssertGreaterThan(calendar.frame.minY, app.windows.firstMatch.frame.height * 0.75)
+        shot("portrait-event")
+        close.tap()
+        XCTAssertTrue(close.waitForNonExistence(timeout: 10))
+        XCTAssertTrue(calendar.isSelected)
+    }
+
+    func testTurningTheTabletKeepsAnUnsavedEventEdit() throws {
+        try XCTSkipUnless(isPad, "Uses the tablet's inspector")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        let app = launch("event-own", allApps: true)
+        let edit = app.buttons["Edit"].firstMatch
+        XCTAssertTrue(edit.waitForExistence(timeout: 45), app.debugDescription)
+        edit.tap()
+        let field = app.textFields["Title"].firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 10), app.debugDescription)
+        field.tap()
+        field.typeText(" visit")
+        let draft = try XCTUnwrap(field.value as? String)
+        XCTAssertTrue(draft.contains("visit"))
+        XCUIDevice.shared.orientation = .portrait
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        XCTAssertEqual(field.value as? String, draft)
+        XCTAssertTrue(app.buttons["Save"].firstMatch.isHittable)
+    }
+
+    /// A to-do opened beside the iPad's board, landscape and portrait: the board narrows beside the inspector, so
+    /// nothing on it runs under the inspector.
+    func testInspectorSitsBesideTheBoard() throws {
+        try XCTSkipUnless(isPad, "the inspector is the iPad's")
+        for (way, orientation) in [("landscape", UIDeviceOrientation.landscapeLeft), ("portrait", .portrait)] {
+            XCUIDevice.shared.orientation = orientation
+            let app = launch("todo", allApps: true)
+            let done = app.buttons["Done"].firstMatch
+            XCTAssertTrue(done.waitForExistence(timeout: 60), app.debugDescription)
+            let renew = app.staticTexts["Renew the Honda's registration"].firstMatch
+            XCTAssertTrue(renew.waitForExistence(timeout: 10), app.debugDescription)
+            // Let the inspector finish sliding in, and the board settle beside it.
+            sleep(2)
+            shot("\(way)-todo")
+            let edge = done.frame.minX - 20
+            // The dock spans the window below the inspector. Only content beside it must narrow.
+            let bottom = orientation == .portrait ? app.buttons["Planner"].firstMatch.frame.minY : app.frame.maxY
+            for text in app.staticTexts.allElementsBoundByIndex {
+                let box = text.frame
+                guard box.minX > 0, box.minX < edge, box.width > 0, box.minY < bottom else { continue }
+                XCTAssertLessThanOrEqual(box.maxX, edge + 21, "\(way): “\(text.label)” runs under the inspector")
+            }
+        }
+    }
+
+    /// A to-do opened beside Today and closed, then Chores opened through Apps: Chores fills its whole column, with
+    /// nothing kept back for the inspector that was open on Today (ipad-nc-008).
+    func testAColumnIsWholeAfterAnInspectorCloses() throws {
+        try XCTSkipUnless(isPad, "the inspector is the iPad's")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        let app = launch("todo", allApps: true)
+        let close = app.buttons["Close"].firstMatch
+        XCTAssertTrue(close.waitForExistence(timeout: 60), app.debugDescription)
+        sleep(2)
+        close.tap()
+        XCTAssertTrue(close.waitForNonExistence(timeout: 10), app.debugDescription)
+        sleep(1)
+        app.buttons["Apps"].firstMatch.tap()
+        let chores = app.buttons["appLibrary.chores"].firstMatch
+        XCTAssertTrue(chores.waitForExistence(timeout: 10), app.debugDescription)
+        chores.tap()
+        let bar = app.navigationBars["Chores"].firstMatch
+        XCTAssertTrue(bar.waitForExistence(timeout: 10), app.debugDescription)
+        sleep(2)
+        shot("landscape-chores-after-inspector")
+        let window = app.windows.firstMatch.frame
+        XCTAssertGreaterThanOrEqual(bar.frame.maxX, window.maxX - 1, "Chores is narrowed by \(window.maxX - bar.frame.maxX) pt with no inspector open")
+    }
+}

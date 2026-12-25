@@ -1,0 +1,166 @@
+/* The shared Android tablet has a fixed 100dp rail or a bottom dock.
+   Keep these rules separate from the personal Android navigation. */
+.frame[data-android-frame] .device .rail {
+  gap: 3px;
+  padding: 26px 8px;
+}
+.frame[data-android-frame] .device .rail [data-place='month']:not(:last-child) {
+  position: relative;
+  margin-bottom: 18px;
+}
+.frame[data-android-frame] .device .rail [data-place='month']:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  inset: auto 12px -11px;
+  height: 1px;
+  background: var(--hair);
+}
+.frame[data-android-frame] .device nav button {
+  min-height: 76px;
+  border-radius: 14px;
+  font-size: 16px;
+  color: var(--sub);
+  gap: 3px;
+}
+.frame[data-android-frame] .device nav [aria-current] {
+  color: var(--ink);
+}
+.frame[data-android-frame] .device nav svg {
+  width: 28px;
+  height: 28px;
+}
+.frame[data-android-frame] .device nav [data-place='chores'][aria-current] svg {
+  fill: currentColor;
+}
+.frame[data-android-frame] .device .dock {
+  justify-content: center;
+}
+.frame[data-android-frame] .device .dock button {
+  max-width: 144px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The native app menu is a short list attached to Apps. Keep a
+   keyboard-accessible Close action when tabbing into the menu. */
+.frame[data-android-frame] .device .picker .sheet {
+  width: min(224px, 100% - 28px);
+  border-radius: 18px;
+  box-shadow:
+    0 3px 6px #0e15282b,
+    0 0 1px var(--hair);
+}
+.frame[data-android-frame] .device .picker::after {
+  display: none;
+}
+.frame[data-android-frame] .device .picker .sheetTop:not(:focus-within) {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+}
+.frame[data-android-frame] .picker .sheetBody {
+  padding: 8px 0;
+}
+.frame[data-android-frame] .picker .pickerGrid {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+.frame[data-android-frame] .picker .pickerGrid button {
+  flex-direction: row;
+  gap: 14px;
+  min-height: 60px;
+  padding: 8px 16px;
+  font-size: 17px;
+  justify-content: flex-start;
+  text-align: left;
+  border-radius: 0;
+}
+.frame[data-android-frame] .pickerGrid button[aria-pressed='true'] {
+  background: transparent;
+}
+.frame[data-android-frame] .pickerGrid button > svg {
+  margin-left: auto;
+}
+.frame[data-android-frame] .pickerIcon {
+  display: contents;
+  color: inherit;
+}
+.frame[data-android-frame] .pickerIcon svg {
+  width: 24px;
+  height: 24px;
+}
+
+/* Sheets opened over the family board follow the lower edge, leaving
+   space for the system keyboard when the available viewport shrinks. */
+.frame[data-android-frame]
+  .overlay:is(
+    [data-detail='type'],
+    [data-detail='listen'],
+    [data-detail='help'],
+    [data-detail='framePhotos'],
+    [data-detail='editEvent'],
+    [data-detail='newEvent']
+  ):not(:has(.pin)) {
+  align-items: flex-end;
+}
+.frame[data-android-frame]
+  .overlay:is(
+    [data-detail='type'],
+    [data-detail='listen'],
+    [data-detail='help'],
+    [data-detail='framePhotos'],
+    [data-detail='editEvent'],
+    [data-detail='newEvent']
+  )
+  .sheet:not(:has(.pin)) {
+  background: var(--sheet);
+  width: min(800px, 100% - 48px);
+  border-radius: 30px 30px 0 0;
+}
+.frame[data-android-frame] [data-detail='type'] .sheetTop {
+  display: flex;
+  flex-direction: row-reverse;
+  justify-content: space-between;
+  padding: 24px 28px 0;
+}
+.frame[data-android-frame] [data-detail='type'] .sheetTop span:empty {
+  display: none;
+}
+.frame[data-android-frame] [data-detail='type'] .sheetTop .sectionTitle {
+  font:
+    400 clamp(26px, 4.6cqw, 42px)/1.15 Gloock,
+    serif;
+  text-align: left;
+}
+.frame[data-android-frame] [data-detail='type'] .sheetTop .icon {
+  background: var(--hair);
+  box-shadow: none;
+  padding: 0;
+}
+.frame[data-android-frame] [data-detail='type'] .sheetBody {
+  padding-inline: 28px;
+}
+.frame[data-android-frame] [data-detail='type'] input {
+  background: var(--paper);
+  font-size: 26px;
+  min-height: 68px;
+}
+.frame[data-android-frame] [data-detail='type'] small {
+  font-size: 20px;
+}
+@container (height < 540px) or (width < 560px) {
+  .frame[data-android-frame] [data-detail='type'] .sheetTop {
+    padding: 10px 14px 0;
+  }
+  .frame[data-android-frame] [data-detail='type'] .sheetBody {
+    padding-inline: 14px;
+  }
+  .frame[data-android-frame] [data-detail='type'] input {
+    font-size: 20px;
+    min-height: 52px;
+  }
+}

@@ -1,0 +1,18 @@
+# relay-check: proves Homefellow's iroh relay works (services/relay/README.md). Its own workspace, outside the
+# root build.
+[package]
+name = "relay-check"
+version = "0.1.0"
+edition = "2024"
+publish = false
+license = "MIT OR Apache-2.0"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[workspace]
+
+[dependencies]
+anyhow = "1"
+iroh = "=1.4.1"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "time", "io-util"] }

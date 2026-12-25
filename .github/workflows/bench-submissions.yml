@@ -1,0 +1,34 @@
+name: Validate Benchmark Submissions
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate public submission data
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check the example without downloading a model
+        run: python3 -IB tools/bench.py validate-submission bench/submissions/example.json
+        if: github.event_name != 'pull_request' && github.event_name != 'merge_group'
+      - name: Use only the event base validator and read candidate blobs as data
+        if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
+        shell: bash
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+        run: |
+          set -euo pipefail
+          [[ "$BASE" =~ ^[0-9a-f]{40}$ ]]
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git merge-base --is-ancestor "$BASE" HEAD
+          trusted=$(mktemp -d)
+          git archive "$BASE" scripts/contracts/submissions.py tools/bench.py bench | tar -xC "$trusted"
+          python3 -IB "$trusted/scripts/contracts/submissions.py" "$BASE" "$GITHUB_SHA"

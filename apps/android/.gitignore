@@ -1,0 +1,11 @@
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+captures/
+.kotlin/
+# The core built for Android by scripts/build-core.sh
+app/src/main/jniLibs
+# Screenshots and measurements from scripts/
+out/

@@ -1,0 +1,108 @@
+{
+  "albums": ["All photos", "Out and about", "Family", "Evenings"],
+  "people": ["Sam", "Jo", "Eli", "Nora", "Biscuit"],
+  "photos": [
+    {
+      "key": "plate-day",
+      "file": "pebbles",
+      "title": "Skipping stones",
+      "days": 205,
+      "album": 1,
+      "people": ["Nora", "Biscuit"],
+      "keywords": "beach lake pebbles dog yellow",
+      "favorite": true
+    },
+    {
+      "key": "plate-midday",
+      "file": "shore",
+      "title": "Summer days",
+      "days": 148,
+      "album": 1,
+      "people": ["Eli", "Nora", "Biscuit"],
+      "keywords": "beach lake shore running dog"
+    },
+    {
+      "key": "golden-plate",
+      "file": "sunset",
+      "title": "Golden hour",
+      "days": 4,
+      "album": 3,
+      "people": ["Sam", "Jo", "Eli", "Nora", "Biscuit"],
+      "keywords": "sunset lake family portrait dog",
+      "favorite": true
+    },
+    {
+      "key": "hero-plate",
+      "file": "home",
+      "title": "Back home",
+      "days": 430,
+      "album": 1,
+      "people": ["Jo", "Eli"],
+      "keywords": "front steps fall pumpkins school house"
+    },
+    {
+      "key": "plate-night",
+      "file": "cabin",
+      "title": "Night at the cabin",
+      "days": 367,
+      "album": 3,
+      "people": ["Sam", "Nora"],
+      "keywords": "marshmallow cabin campfire dusk"
+    },
+    {
+      "key": "ending-night",
+      "file": "stars",
+      "title": "Under the stars",
+      "days": 25,
+      "album": 3,
+      "people": [],
+      "keywords": "moon night stars lake cabin"
+    },
+    {
+      "key": "person-04",
+      "file": "sam",
+      "title": "Sam",
+      "days": 44,
+      "album": 2,
+      "people": ["Sam"],
+      "keywords": "portrait kitchen breakfast pancakes"
+    },
+    {
+      "key": "person-07",
+      "file": "jo",
+      "title": "Jo",
+      "days": 44,
+      "album": 2,
+      "people": ["Jo"],
+      "keywords": "portrait market tulips flowers"
+    },
+    {
+      "key": "person-01",
+      "file": "eli",
+      "title": "Eli",
+      "days": 86,
+      "album": 2,
+      "people": ["Eli"],
+      "keywords": "portrait piano practice music"
+    },
+    {
+      "key": "animal-01",
+      "file": "biscuit",
+      "title": "Biscuit",
+      "days": 18,
+      "album": 2,
+      "people": ["Biscuit"],
+      "keywords": "dog portrait pet ball grass garden",
+      "favorite": true
+    },
+    {
+      "key": "nora",
+      "file": "nora",
+      "title": "Nora",
+      "days": 28,
+      "album": 2,
+      "people": ["Nora"],
+      "keywords": "portrait crayons drawing kitchen"
+    }
+  ]
+}

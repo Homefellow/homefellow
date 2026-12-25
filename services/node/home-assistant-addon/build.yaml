@@ -1,0 +1,4 @@
+# The binary is glibc's, so the add-on is built on Debian rather than Home Assistant's Alpine bases.
+build_from:
+  aarch64: debian:bookworm-slim
+  amd64: debian:bookworm-slim

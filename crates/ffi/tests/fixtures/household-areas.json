@@ -1,0 +1,643 @@
+{
+  "empty": {
+    "input": {
+      "people": [],
+      "animals": [],
+      "appliances": [],
+      "vehicles": [],
+      "providers": [],
+      "vehicles_list": "unknown"
+    },
+    "guide": {
+      "areas": {
+        "vehicles": {
+          "rows": [],
+          "visible": true,
+          "suggestions": [
+            {"action": "vehicle", "kind": "car"},
+            {"action": "vehicle", "kind": "bicycle"},
+            {"action": "vehicle", "kind": "motorcycle"}
+          ]
+        },
+        "pets": {
+          "rows": [],
+          "visible": false,
+          "suggestions": []
+        },
+        "insurance": {
+          "rows": [],
+          "visible": true,
+          "suggestions": [
+            {"action": "coverage", "kind": "health_insurance"},
+            {"action": "coverage", "kind": "home_insurance"},
+            {"action": "coverage", "kind": "renters_insurance"},
+            {"action": "coverage", "kind": "dental_insurance"},
+            {"action": "coverage", "kind": "vision_insurance"},
+            {"action": "coverage", "kind": "life_insurance"},
+            {"action": "coverage", "kind": "umbrella_insurance"}
+          ]
+        },
+        "kitchen": {
+          "rows": [],
+          "visible": true,
+          "suggestions": [
+            {"action": "appliance", "kind": "fridge"},
+            {"action": "appliance", "kind": "dishwasher"},
+            {"action": "appliance", "kind": "oven"}
+          ]
+        },
+        "systems": {
+          "rows": [],
+          "visible": true,
+          "suggestions": [
+            {"action": "appliance", "kind": "furnace"},
+            {"action": "appliance", "kind": "air_conditioner"},
+            {"action": "appliance", "kind": "water_heater"},
+            {"action": "appliance", "kind": "smoke_alarm"},
+            {"action": "appliance", "kind": "solar_panels"},
+            {"action": "appliance", "kind": "inverter"},
+            {"action": "appliance", "kind": "home_battery"},
+            {"action": "appliance", "kind": "washer"},
+            {"action": "appliance", "kind": "dryer"}
+          ]
+        },
+        "care": {
+          "rows": [],
+          "visible": true,
+          "suggestions": [
+            {"action": "provider", "kind": "doctor", "subject": null},
+            {"action": "provider", "kind": "dentist", "subject": null}
+          ]
+        }
+      },
+      "filter_units": [],
+      "bookmark_areas": {}
+    }
+  },
+  "none": {
+    "input": {
+      "people": [],
+      "animals": [],
+      "appliances": [],
+      "vehicles": [],
+      "providers": [],
+      "vehicles_list": "none"
+    },
+    "guide": {
+      "areas": {
+        "vehicles": {
+          "rows": [],
+          "visible": false,
+          "suggestions": []
+        }
+      },
+      "filter_units": [],
+      "bookmark_areas": {}
+    }
+  },
+  "pets": {
+    "input": {
+      "people": [],
+      "animals": [
+        {
+          "id": "dog",
+          "kind": "dog"
+        },
+        {
+          "id": "cat",
+          "kind": "cat"
+        }
+      ],
+      "appliances": [],
+      "vehicles": [],
+      "providers": [
+        {
+          "id": "clinic",
+          "kind": "groomer",
+          "jobs": [
+            {
+              "job": "vet",
+              "other": "dog"
+            }
+          ]
+        }
+      ],
+      "vehicles_list": "unknown"
+    },
+    "guide": {
+      "areas": {
+        "pets": {
+          "rows": [
+            "dog",
+            "cat",
+            "clinic"
+          ],
+          "visible": true,
+          "suggestions": [
+            {"action": "provider", "kind": "vet", "subject": "cat"},
+            {"action": "provider", "kind": "groomer", "subject": "dog"},
+            {"action": "provider", "kind": "groomer", "subject": "cat"}
+          ]
+        },
+        "insurance": {
+          "rows": [],
+          "visible": true,
+          "suggestions": [
+            {"action": "coverage", "kind": "health_insurance"},
+            {"action": "coverage", "kind": "home_insurance"},
+            {"action": "coverage", "kind": "renters_insurance"},
+            {"action": "coverage", "kind": "dental_insurance"},
+            {"action": "coverage", "kind": "vision_insurance"},
+            {"action": "coverage", "kind": "pet_insurance"},
+            {"action": "coverage", "kind": "life_insurance"},
+            {"action": "coverage", "kind": "umbrella_insurance"}
+          ]
+        }
+      },
+      "filter_units": [],
+      "bookmark_areas": {}
+    }
+  },
+  "coffee0": {
+    "input": {
+      "people": [],
+      "animals": [],
+      "appliances": [
+        {
+          "id": "coffee",
+          "kind": "other",
+          "location": " KITCHEN "
+        },
+        {
+          "id": "pump",
+          "kind": "other"
+        }
+      ],
+      "vehicles": [],
+      "providers": [],
+      "vehicles_list": "unknown"
+    },
+    "guide": {
+      "areas": {
+        "kitchen": {
+          "rows": [
+            "coffee"
+          ],
+          "visible": true,
+          "suggestions": [
+            {"action": "appliance", "kind": "fridge"},
+            {"action": "appliance", "kind": "dishwasher"},
+            {"action": "appliance", "kind": "oven"}
+          ]
+        },
+        "systems": {
+          "rows": [
+            "coffee",
+            "pump"
+          ],
+          "visible": true,
+          "suggestions": [
+            {"action": "appliance", "kind": "furnace"},
+            {"action": "appliance", "kind": "air_conditioner"},
+            {"action": "appliance", "kind": "water_heater"},
+            {"action": "appliance", "kind": "smoke_alarm"},
+            {"action": "appliance", "kind": "solar_panels"},
+            {"action": "appliance", "kind": "inverter"},
+            {"action": "appliance", "kind": "home_battery"},
+            {"action": "appliance", "kind": "washer"},
+            {"action": "appliance", "kind": "dryer"}
+          ]
+        }
+      },
+      "filter_units": [],
+      "bookmark_areas": {
+        "coffee": "systems",
+        "pump": "systems"
+      }
+    }
+  },
+  "coffee1": {
+    "input": {
+      "people": [],
+      "animals": [],
+      "appliances": [
+        {
+          "id": "coffee",
+          "kind": "other",
+          "location": "Kitchenette"
+        },
+        {
+          "id": "pump",
+          "kind": "other"
+        }
+      ],
+      "vehicles": [],
+      "providers": [],
+      "vehicles_list": "unknown"
+    },
+    "guide": {
+      "areas": {
+        "kitchen": {
+          "rows": [],
+          "visible": true,
+          "suggestions": [
+            {"action": "appliance", "kind": "fridge"},
+            {"action": "appliance", "kind": "dishwasher"},
+            {"action": "appliance", "kind": "oven"}
+          ]
+        },
+        "systems": {
+          "rows": [
+            "coffee",
+            "pump"
+          ],
+          "visible": true,
+          "suggestions": [
+            {"action": "appliance", "kind": "furnace"},
+            {"action": "appliance", "kind": "air_conditioner"},
+            {"action": "appliance", "kind": "water_heater"},
+            {"action": "appliance", "kind": "smoke_alarm"},
+            {"action": "appliance", "kind": "solar_panels"},
+            {"action": "appliance", "kind": "inverter"},
+            {"action": "appliance", "kind": "home_battery"},
+            {"action": "appliance", "kind": "washer"},
+            {"action": "appliance", "kind": "dryer"}
+          ]
+        }
+      },
+      "filter_units": [],
+      "bookmark_areas": {
+        "coffee": "systems",
+        "pump": "systems"
+      }
+    }
+  },
+  "coffee2": {
+    "input": {
+      "people": [],
+      "animals": [],
+      "appliances": [
+        {
+          "id": "coffee",
+          "kind": "other",
+          "location": "Garage"
+        },
+        {
+          "id": "pump",
+          "kind": "other"
+        }
+      ],
+      "vehicles": [],
+      "providers": [],
+      "vehicles_list": "unknown"
+    },
+    "guide": {
+      "areas": {
+        "kitchen": {
+          "rows": [],
+          "visible": true,
+          "suggestions": [
+            {"action": "appliance", "kind": "fridge"},
+            {"action": "appliance", "kind": "dishwasher"},
+            {"action": "appliance", "kind": "oven"}
+          ]
+        },
+        "systems": {
+          "rows": [
+            "coffee",
+            "pump"
+          ],
+          "visible": true,
+          "suggestions": [
+            {"action": "appliance", "kind": "furnace"},
+            {"action": "appliance", "kind": "air_conditioner"},
+            {"action": "appliance", "kind": "water_heater"},
+            {"action": "appliance", "kind": "smoke_alarm"},
+            {"action": "appliance", "kind": "solar_panels"},
+            {"action": "appliance", "kind": "inverter"},
+            {"action": "appliance", "kind": "home_battery"},
+            {"action": "appliance", "kind": "washer"},
+            {"action": "appliance", "kind": "dryer"}
+          ]
+        }
+      },
+      "filter_units": [],
+      "bookmark_areas": {
+        "coffee": "systems",
+        "pump": "systems"
+      }
+    }
+  },
+  "coffee3": {
+    "input": {
+      "people": [],
+      "animals": [],
+      "appliances": [
+        {
+          "id": "coffee",
+          "kind": "other",
+          "location": null
+        },
+        {
+          "id": "pump",
+          "kind": "other"
+        }
+      ],
+      "vehicles": [],
+      "providers": [],
+      "vehicles_list": "unknown"
+    },
+    "guide": {
+      "areas": {
+        "kitchen": {
+          "rows": [],
+          "visible": true,
+          "suggestions": [
+            {"action": "appliance", "kind": "fridge"},
+            {"action": "appliance", "kind": "dishwasher"},
+            {"action": "appliance", "kind": "oven"}
+          ]
+        },
+        "systems": {
+          "rows": [
+            "coffee",
+            "pump"
+          ],
+          "visible": true,
+          "suggestions": [
+            {"action": "appliance", "kind": "furnace"},
+            {"action": "appliance", "kind": "air_conditioner"},
+            {"action": "appliance", "kind": "water_heater"},
+            {"action": "appliance", "kind": "smoke_alarm"},
+            {"action": "appliance", "kind": "solar_panels"},
+            {"action": "appliance", "kind": "inverter"},
+            {"action": "appliance", "kind": "home_battery"},
+            {"action": "appliance", "kind": "washer"},
+            {"action": "appliance", "kind": "dryer"}
+          ]
+        }
+      },
+      "filter_units": [],
+      "bookmark_areas": {
+        "coffee": "systems",
+        "pump": "systems"
+      }
+    }
+  },
+  "units": {
+    "input": {
+      "people": [],
+      "animals": [],
+      "appliances": [
+        {
+          "id": "Basement",
+          "kind": "furnace",
+          "location": "Basement"
+        },
+        {
+          "id": "Attic",
+          "kind": "furnace",
+          "location": "Attic"
+        },
+        {
+          "id": "k",
+          "kind": "fridge"
+        }
+      ],
+      "vehicles": [],
+      "providers": [],
+      "vehicles_list": "unknown"
+    },
+    "guide": {
+      "areas": {
+        "systems": {
+          "rows": [
+            "Basement",
+            "Attic"
+          ],
+          "visible": true,
+          "suggestions": [
+            {"action": "appliance", "kind": "air_conditioner"},
+            {"action": "appliance", "kind": "water_heater"},
+            {"action": "appliance", "kind": "smoke_alarm"},
+            {"action": "appliance", "kind": "solar_panels"},
+            {"action": "appliance", "kind": "inverter"},
+            {"action": "appliance", "kind": "home_battery"},
+            {"action": "appliance", "kind": "washer"},
+            {"action": "appliance", "kind": "dryer"}
+          ]
+        }
+      },
+      "filter_units": [
+        "Basement",
+        "Attic"
+      ],
+      "bookmark_areas": {}
+    }
+  },
+  "family": {
+    "input": {
+      "people": [
+        {
+          "id": "Sam",
+          "kind": "adult"
+        },
+        {
+          "id": "Jo",
+          "kind": "adult"
+        },
+        {
+          "id": "Eli",
+          "kind": "child"
+        }
+      ],
+      "animals": [],
+      "appliances": [],
+      "vehicles": [],
+      "providers": [
+        {
+          "id": "office",
+          "kind": "dentist",
+          "jobs": [
+            {
+              "job": "other",
+              "other": null
+            }
+          ]
+        }
+      ],
+      "vehicles_list": "unknown"
+    },
+    "guide": {
+      "areas": {
+        "care": {
+          "rows": [
+            "office"
+          ],
+          "visible": true,
+          "suggestions": [
+            {"action": "provider", "kind": "doctor", "subject": "Sam"},
+            {"action": "provider", "kind": "doctor", "subject": "Jo"},
+            {"action": "provider", "kind": "doctor", "subject": "Eli"},
+            {"action": "provider", "kind": "dentist", "subject": "Sam"},
+            {"action": "provider", "kind": "dentist", "subject": "Jo"},
+            {"action": "provider", "kind": "dentist", "subject": "Eli"},
+            {"action": "provider", "kind": "school", "subject": "Eli"},
+            {"action": "provider", "kind": "childcare", "subject": "Eli"}
+          ]
+        },
+        "services": {
+          "rows": [
+            "office"
+          ],
+          "visible": true,
+          "suggestions": [
+            {"action": "provider", "kind": "plumber", "subject": null},
+            {"action": "provider", "kind": "electrician", "subject": null},
+            {"action": "provider", "kind": "handyman", "subject": null},
+            {"action": "provider", "kind": "heating_and_cooling", "subject": null},
+            {"action": "provider", "kind": "cleaning", "subject": null},
+            {"action": "provider", "kind": "landscaping", "subject": null}
+          ]
+        }
+      },
+      "filter_units": [],
+      "bookmark_areas": {}
+    }
+  },
+  "linked": {
+    "input": {
+      "people": [
+        {
+          "id": "Sam",
+          "kind": "adult"
+        },
+        {
+          "id": "Jo",
+          "kind": "adult"
+        },
+        {
+          "id": "Eli",
+          "kind": "child"
+        }
+      ],
+      "animals": [],
+      "appliances": [],
+      "vehicles": [],
+      "providers": [
+        {
+          "id": "office",
+          "kind": "dentist",
+          "jobs": [
+            {
+              "job": "other",
+              "other": null
+            },
+            {
+              "job": "dentist",
+              "other": "Eli"
+            }
+          ]
+        }
+      ],
+      "vehicles_list": "unknown"
+    },
+    "guide": {
+      "areas": {
+        "care": {
+          "rows": [
+            "office"
+          ],
+          "visible": true,
+          "suggestions": [
+            {"action": "provider", "kind": "doctor", "subject": "Sam"},
+            {"action": "provider", "kind": "doctor", "subject": "Jo"},
+            {"action": "provider", "kind": "doctor", "subject": "Eli"},
+            {"action": "provider", "kind": "dentist", "subject": "Sam"},
+            {"action": "provider", "kind": "dentist", "subject": "Jo"},
+            {"action": "provider", "kind": "school", "subject": "Eli"},
+            {"action": "provider", "kind": "childcare", "subject": "Eli"}
+          ]
+        },
+        "services": {
+          "rows": [
+            "office"
+          ],
+          "visible": true,
+          "suggestions": [
+            {"action": "provider", "kind": "plumber", "subject": null},
+            {"action": "provider", "kind": "electrician", "subject": null},
+            {"action": "provider", "kind": "handyman", "subject": null},
+            {"action": "provider", "kind": "heating_and_cooling", "subject": null},
+            {"action": "provider", "kind": "cleaning", "subject": null},
+            {"action": "provider", "kind": "landscaping", "subject": null}
+          ]
+        }
+      },
+      "filter_units": [],
+      "bookmark_areas": {}
+    }
+  },
+  "adults": {
+    "input": {
+      "people": [
+        {
+          "id": "Sam",
+          "kind": "adult"
+        },
+        {
+          "id": "Jo",
+          "kind": "adult"
+        }
+      ],
+      "animals": [],
+      "appliances": [],
+      "vehicles": [],
+      "providers": [
+        {
+          "id": "office",
+          "kind": "dentist",
+          "jobs": [
+            {
+              "job": "other",
+              "other": null
+            }
+          ]
+        }
+      ],
+      "vehicles_list": "unknown"
+    },
+    "guide": {
+      "areas": {
+        "care": {
+          "rows": [
+            "office"
+          ],
+          "visible": true,
+          "suggestions": [
+            {"action": "provider", "kind": "doctor", "subject": "Sam"},
+            {"action": "provider", "kind": "doctor", "subject": "Jo"},
+            {"action": "provider", "kind": "dentist", "subject": "Sam"},
+            {"action": "provider", "kind": "dentist", "subject": "Jo"}
+          ]
+        },
+        "services": {
+          "rows": [
+            "office"
+          ],
+          "visible": true,
+          "suggestions": [
+            {"action": "provider", "kind": "plumber", "subject": null},
+            {"action": "provider", "kind": "electrician", "subject": null},
+            {"action": "provider", "kind": "handyman", "subject": null},
+            {"action": "provider", "kind": "heating_and_cooling", "subject": null},
+            {"action": "provider", "kind": "cleaning", "subject": null},
+            {"action": "provider", "kind": "landscaping", "subject": null}
+          ]
+        }
+      },
+      "filter_units": [],
+      "bookmark_areas": {}
+    }
+  }
+}

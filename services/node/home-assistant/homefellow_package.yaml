@@ -1,0 +1,141 @@
+# Homefellow home hub for Home Assistant: a package (README.md beside this file says how to set it up).
+#
+# Everything secret comes from secrets.yaml: the hub's addresses, the API token ("Bearer hfapi_..."), and the
+# webhook id the hub sends to. Nothing here is specific to one home.
+#
+# The hub's API (docs/home-node.md, "The hub's API") needs a token allowed:
+#   read:today, read:todos   for the sensors
+#   write:lists              for adding to Groceries (and [writes] lists = true in the hub's node.toml)
+
+# ----- Sensors: today's agenda and the open to-dos -----
+rest:
+  - resource: !secret homefellow_today_url
+    headers:
+      Authorization: !secret homefellow_api_token
+    scan_interval: 300
+    timeout: 15
+    sensor:
+      - name: "Homefellow events today"
+        unique_id: homefellow_events_today
+        icon: mdi:calendar-today
+        value_template: "{{ value_json.counts.events }}"
+        json_attributes:
+          - today
+          - events
+      - name: "Homefellow to-dos today"
+        unique_id: homefellow_todos_today
+        icon: mdi:checkbox-marked-circle-outline
+        value_template: "{{ value_json.counts.todos }}"
+        json_attributes:
+          - todos
+      - name: "Homefellow chores left today"
+        unique_id: homefellow_chores_left_today
+        icon: mdi:star-outline
+        value_template: "{{ value_json.counts.chores_left }}"
+        json_attributes:
+          - chores
+      - name: "Homefellow agenda"
+        unique_id: homefellow_agenda
+        icon: mdi:format-list-bulleted
+        # The first few things on today, as one line for a dashboard or a morning announcement.
+        value_template: >-
+          {%- set items = value_json.events | map(attribute='title') | select('string') | list -%}
+          {{ (items[:5] | join(', ')) if items else 'Nothing on today' }}
+
+  - resource: !secret homefellow_todos_url
+    headers:
+      Authorization: !secret homefellow_api_token
+    scan_interval: 600
+    timeout: 15
+    sensor:
+      - name: "Homefellow open to-dos"
+        unique_id: homefellow_open_todos
+        icon: mdi:clipboard-list-outline
+        value_template: "{{ value_json.count }}"
+        json_attributes:
+          - todos
+
+# ----- Adding to Groceries -----
+rest_command:
+  homefellow_add_to_groceries:
+    url: !secret homefellow_groceries_url
+    method: POST
+    headers:
+      Authorization: !secret homefellow_api_token
+    content_type: "application/json"
+    payload: '{"text": {{ item | string | to_json }}}'
+    timeout: 15
+
+script:
+  homefellow_add_to_groceries:
+    alias: "Add to Groceries (Homefellow)"
+    icon: mdi:cart-plus
+    fields:
+      item:
+        description: "What to add"
+        example: "Milk"
+        required: true
+        selector:
+          text:
+    sequence:
+      - action: rest_command.homefellow_add_to_groceries
+        data:
+          item: "{{ item }}"
+        response_variable: added
+      - if:
+          - condition: template
+            value_template: "{{ added.status not in [200, 201] }}"
+        then:
+          - action: persistent_notification.create
+            data:
+              title: "Homefellow"
+              message: "Couldn't add {{ item }} to Groceries (the hub answered {{ added.status }})."
+
+# Assist: "add milk to groceries". The sentences live in custom_sentences/en/homefellow.yaml (README.md); this
+# runs them.
+intent_script:
+  HomefellowAddToGroceries:
+    action:
+      - action: script.homefellow_add_to_groceries
+        data:
+          item: "{{ item }}"
+    speech:
+      text: "Added {{ item }} to Groceries."
+
+# ----- Webhooks from the hub -----
+# The hub sends signed JSON (X-Homefellow-Signature-256) when something happens. Home Assistant's webhook trigger
+# can't check the signature, so here the webhook id is the shared secret: keep it in secrets.yaml, long and random,
+# and keep local_only on.
+# One automation takes every event (a webhook id can be used by one trigger only) and chooses what to do.
+automation:
+  - id: homefellow_webhook
+    alias: "Homefellow: something happened at home"
+    mode: queued
+    triggers:
+      - trigger: webhook
+        webhook_id: !secret homefellow_webhook_id
+        allowed_methods:
+          - POST
+        local_only: true
+    actions:
+      - choose:
+          - conditions:
+              - condition: template
+                value_template: >-
+                  {{ trigger.json.event == 'list.item_added'
+                     and trigger.json.data.list.name == 'Groceries' }}
+            sequence:
+              - action: persistent_notification.create
+                data:
+                  title: "Groceries"
+                  message: >-
+                    {{ (trigger.json.by.name if trigger.json.by else none) or trigger.json.actor or 'Someone' }}
+                    added {{ trigger.json.data.item.text }}.
+          - conditions:
+              - condition: template
+                value_template: "{{ trigger.json.event == 'todo.completed' }}"
+            sequence:
+              - action: logbook.log
+                data:
+                  name: "Homefellow"
+                  message: "{{ trigger.json.data.todo.title }} is done."

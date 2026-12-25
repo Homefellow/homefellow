@@ -1,0 +1,91 @@
+# The staging deployment: its own Worker, bucket and hostname, beside production and sharing nothing with it.
+# The account comes from the login (or CLOUDFLARE_ACCOUNT_ID). Households here may be deleted at any time.
+# `wrangler deploy` builds the Worker without the test hooks, into build/.
+name = "homefellow-mailbox-staging"
+main = "build/index.js"
+compatibility_date = "2026-08-01"
+# Only the custom domain below is served; the workers.dev address is turned off.
+workers_dev = false
+preview_urls = false
+
+routes = [
+  { pattern = "mailbox-staging.homefellow.org", custom_domain = true },
+]
+
+[build]
+command = "cargo install -q worker-build --version 0.8.7 --locked && python3 -IB ../../scripts/build_paths.py worker"
+
+[limits]
+# Each request's CPU time, in ms. A signature check takes well under one; a 16 MB file is read twice as JSON.
+cpu_ms = 5000
+
+[observability]
+enabled = true
+
+[observability.logs]
+enabled = true
+invocation_logs = false
+
+[observability.traces]
+enabled = false
+
+[[durable_objects.bindings]]
+name = "HOUSEHOLD"
+class_name = "Household"
+
+[[durable_objects.bindings]]
+name = "INDEX"
+class_name = "Index"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Household", "Index"]
+
+[[r2_buckets]]
+binding = "FILES"
+# The bucket to create before deploying (DEPLOY.md, step 2). Not public: only this Worker reads it.
+bucket_name = "homefellow-mailbox-files-staging"
+
+# Anonymous aggregate service metrics for staging (src/metrics.rs). Zero IDs, IPs, or family content.
+[[analytics_engine_datasets]]
+binding = "METRICS"
+dataset = "homefellow_mailbox_metrics_staging"
+
+# Free edge rate limiters evaluated in the front Worker before reading bodies or waking Durable Objects.
+[[ratelimits]]
+name = "EDGE_UNSIGNED"
+namespace_id = "1101"
+simple = { limit = 90, period = 60 }
+
+[[ratelimits]]
+name = "EDGE_SIGNED"
+namespace_id = "1102"
+simple = { limit = 1000, period = 60 }
+
+[[ratelimits]]
+name = "EDGE_FILE_PUT"
+namespace_id = "1103"
+simple = { limit = 30, period = 60 }
+
+# The staging wake relay (services/wake, homefellow-wake-staging), listed in wake_relays below. Rings go over this
+# Service Binding, so they skip public egress and the relay's per-address limit for public callers.
+[[services]]
+binding = "WAKE"
+service = "homefellow-wake-staging"
+
+[vars]
+WAKE_SERVICE_ORIGIN = "https://wake-staging.homefellow.org"
+# The mailbox's limits as JSON, chosen for a first deployment (DEPLOY.md, "The limits"); anything left out
+# takes the rules' own default (crates/mailbox README, "Limits"). Raise max_households as families arrive.
+#   max_households              300 households in all
+#   max_household_bytes         200 MB per household, changes and files together
+#   max_file_bytes              10 MB per file
+#   max_devices                 12 devices belonging at once per household
+#   starts_per_window           10 starts an hour from one address (or IPv6 /48), safe for CGNAT
+#   joins_per_window            30 join attempts an hour from one address (or IPv6 /48)
+#   recovery_attempts_per_window 10 recovery lookups or uses a minute from one address
+#   grace_ms                    3 days kept after every device has said it stored a bundle or photo
+#   limit_ms                    null: keep everything on staging unless overridden for queue tests
+#   tidy_every_ms               6 hours (21600000): also governs the file-expiry alarm cadence once limit_ms is on
+#   wake_relays                 the staging wake relay: wake addresses on it are kept, and rung when a bundle comes
+MAILBOX_CONFIG = """{"max_households": 50, "max_household_bytes": 209715200, "max_file_bytes": 10485760, "max_devices": 12, "starts_per_window": 10, "start_window_ms": 3600000, "joins_per_window": 30, "join_window_ms": 3600000, "recovery_attempts_per_window": 10, "recovery_window_ms": 60000, "grace_ms": 259200000, "limit_ms": null, "tidy_every_ms": 21600000, "wake_relays": ["https://wake-staging.homefellow.org"]}"""

@@ -1,0 +1,6 @@
+/target
+/build
+/build-local
+/.wrangler
+/wrangler.local.override.toml
+/node_modules

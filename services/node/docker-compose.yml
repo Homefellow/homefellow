@@ -1,0 +1,67 @@
+# The Homefellow home hub in Docker (docs/home-node.md, "Docker"). From this folder:
+#
+#   head -c 32 /dev/urandom > master.key && chmod 600 master.key      # keep a copy somewhere safe
+#   docker compose run --rm homefellow-node init --data-dir /data --ops-bind 0.0.0.0:7420 --mailbox-bind 0.0.0.0:7421
+#   docker compose up -d
+#   open http://127.0.0.1:7420/ and paste an invite for a child's device (or show a code to scan), or:
+#   docker compose exec homefellow-node homefellow-node status
+#
+# The database and the household's files live in the homefellow-data volume: keep it on an encrypted disk.
+services:
+  homefellow-node:
+    build:
+      context: ../..
+      dockerfile: services/node/Dockerfile
+    image: homefellow-node:local
+    restart: unless-stopped
+    command: ["run"]
+    environment:
+      HOMEFELLOW_NODE_CONFIG: /data/node.toml
+      HOMEFELLOW_NODE_MASTER_KEY_FILE: /run/secrets/homefellow_master_key
+    secrets:
+      - homefellow_master_key
+    volumes:
+      - homefellow-data:/data
+      # A vault on a NAS or a second disk; then set [backup] dir = "/backups" in node.toml:
+      # - /mnt/nas/homefellow-backups:/backups
+    ports:
+      # The console, on this computer only. Its token is the password.
+      - "127.0.0.1:7420:7420"
+      # The household's own mailbox, once [mailbox] enabled = true. Phones must reach it: put HTTPS in front
+      # (a reverse proxy, or Tailscale), and use that address when starting the household.
+      # - "7421:7421"
+      # The hub's API, once [api] enabled = true with bind = "0.0.0.0:7422": sealed photos for family screens,
+      # the REST API and MCP for Home Assistant. Map it to the LAN or Tailscale address screens can reach.
+      # - "7422:7422"
+      # The tunnel for phones away from home, once [tunnel] enabled = true: it works through the relay from a
+      # bridged container with no mapping at all. For direct connections, set [tunnel] bind = "0.0.0.0:7423" and:
+      # - "7423:7423/udp"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    # Joining side by side works through the relay from a bridged container. For the faster direct path on
+    # the same network, use the host's network instead of the port mappings above (Linux only):
+    # network_mode: host
+    #
+    # Immich and Home Assistant as neighbours on one network, so [immich] base_url = "http://immich:2283"
+    # reaches Immich by name:
+    # networks: [homefellow]
+    # Immich's API key as a secret too; then [immich] api_key_file = "/run/secrets/immich_api_key":
+    # secrets: [homefellow_master_key, immich_api_key]
+
+secrets:
+  homefellow_master_key:
+    file: ./master.key
+  # immich_api_key:
+  #   file: ./immich_api_key
+
+volumes:
+  homefellow-data:
+
+# networks:
+#   homefellow:
+#     external: true

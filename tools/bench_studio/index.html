@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Homefellow Bench Studio</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/studio/app.css">
+<script type="module" src="/studio/app.js"></script>
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-row">
+        <span class="brand-dot"></span>
+        <strong>Bench Studio</strong>
+      </div>
+      <div class="brand-sub">Homefellow Eval Workbench</div>
+    </div>
+
+    <div class="side-block">
+      <div class="side-head">
+        <span>Active Suite</span>
+        <span id="vis-badge" class="pill muted">Loading</span>
+      </div>
+      <select id="suite-select" class="side-select" aria-label="Select benchmark suite"></select>
+      <div class="side-mini-actions">
+        <button type="button" class="btn btn-sm" id="btn-new-private">+ Private Held-Out</button>
+        <button type="button" class="btn btn-sm" id="btn-new-public">+ Public Suite</button>
+      </div>
+    </div>
+
+    <nav class="side-nav" aria-label="Studio views">
+      <button type="button" class="nav-item" data-view="questions" aria-current="page">
+        <span>Questions &amp; Triage</span>
+        <span class="nav-cnt" id="cnt-q">0</span>
+      </button>
+      <button type="button" class="nav-item" data-view="families">
+        <span>Families &amp; Data</span>
+        <span class="nav-cnt" id="cnt-f">0</span>
+      </button>
+      <button type="button" class="nav-item" data-view="prober">
+        <span>Core Tool Prober</span>
+        <span class="nav-cnt" id="cnt-t">7</span>
+      </button>
+      <button type="button" class="nav-item" data-view="guidance">
+        <span>Guidance Sandbox</span>
+        <span class="nav-cnt" id="cnt-g">repo</span>
+      </button>
+      <button type="button" class="nav-item" data-view="runs">
+        <span>Leaderboard &amp; Runs</span>
+        <span class="nav-cnt" id="cnt-r">0</span>
+      </button>
+    </nav>
+
+    <div class="side-block progress-block">
+      <div class="side-head"><span>Review Progress</span><span id="prog-pct">0%</span></div>
+      <div class="prog-bar"><div class="prog-fill" id="prog-fill"></div></div>
+      <div class="prog-meta" id="prog-meta">—</div>
+    </div>
+
+    <div class="side-footer">
+      <div class="hash-meta" id="hash-meta">SHA —</div>
+      <button type="button" class="btn btn-full" id="btn-validate">Validate Core Store</button>
+      <button type="button" class="btn btn-primary btn-full" id="btn-publish">Export local bundle</button>
+      <a class="side-link" href="/bench/data/bundle.json" target="_blank" rel="noopener">View exported JSON &nearr;</a>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="topbar-left">
+        <h1 id="view-title">Questions &amp; Triage</h1>
+        <span class="topbar-sub" id="view-sub"></span>
+      </div>
+      <div class="topbar-right" id="topbar-actions"></div>
+    </header>
+
+    <div class="workspace" id="workspace">
+      <div class="card"><p class="muted">Loading benchmark suite…</p></div>
+    </div>
+  </main>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<dialog class="modal" id="suite-modal">
+  <form id="suite-modal-form" class="form-grid">
+    <div class="full modal-head">
+      <h2 id="suite-modal-title">Create Suite</h2>
+      <button type="button" class="btn btn-sm" id="btn-close-suite-modal">Close</button>
+    </div>
+    <input type="hidden" name="visibility" id="sm-vis" value="private">
+    <div class="field full">
+      <label for="sm-id">Suite ID (folder name, e.g. v0.1-heldout)</label>
+      <input id="sm-id" name="suite_id" required pattern="[a-z0-9][a-z0-9._-]{0,47}" placeholder="v0.1-heldout">
+    </div>
+    <div class="field full">
+      <label for="sm-title">Display Title</label>
+      <input id="sm-title" name="title" required placeholder="Private Held-Out Suite (v0.1)">
+    </div>
+    <div class="field full">
+      <p class="muted" id="sm-note"></p>
+    </div>
+    <div class="full modal-foot">
+      <button type="submit" class="btn btn-primary">Create Suite</button>
+    </div>
+  </form>
+</dialog>
+</body>
+</html>

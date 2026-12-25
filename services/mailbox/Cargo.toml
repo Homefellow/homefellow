@@ -1,0 +1,40 @@
+# The mailbox on Cloudflare: a Worker and two Durable Objects running the rules in crates/mailbox, built for
+# WebAssembly with worker-build. Its own workspace, so the root's `cargo test` and clippy never build it.
+[workspace]
+
+[package]
+name = "homefellow-cloudflare"
+description = "The mailbox on Cloudflare: the same rules as crates/mailbox, over a Durable Object's SQLite and R2."
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[features]
+# Lets a request set the mailbox's clock, its limits and the source it counts as, and fail a write on purpose.
+# Only for `wrangler dev` under check.sh (wrangler.local.toml); the deploy configuration never enables it.
+test-hooks = []
+
+[dependencies]
+homefellow-mailbox = { path = "../../crates/mailbox", default-features = false }
+homefellow-protocol = { path = "../../crates/protocol" }
+# Only the wake relay's address check: ringing is a fetch here.
+homefellow-wake-client = { path = "../../crates/wake-client", default-features = false }
+base64 = "0.22"
+worker = "=0.8.7"
+wasm-bindgen = "0.2.130"
+js-sys = "0.3"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
+
+[profile.release]
+lto = true
+# No strip: wasm-bindgen reads the wasm features section; wasm-opt shrinks the output instead.
+strip = false
+codegen-units = 1
+opt-level = "s"

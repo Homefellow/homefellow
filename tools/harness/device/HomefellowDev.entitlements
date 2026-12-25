@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- A device test build (tools/harness/device.py ios). No app group (the build has no share extension:
+	     apps/apple/channel.py), no iCloud Documents (automatic backups are off, and Settings says so:
+	     apps/ios/Core/Phone/Backups.swift), no associated domains (web invite links open the browser), no push.
+	     Only the Keychain group Info.plist names (HFKeychainAccessGroup, apps/ios/project.yml): it is prefixed with
+	     the signing team, so it is that team's own and registers nothing with Apple. -->
+	<key>keychain-access-groups</key>
+	<array>
+		<string>$(AppIdentifierPrefix)$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+	</array>
+</dict>
+</plist>

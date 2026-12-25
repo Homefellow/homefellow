@@ -1,0 +1,33 @@
+{
+  "invite": "hf1-abc-def-ghi",
+  "accept": [
+    "hf1-abc-def-ghi",
+    "homefellow://join?invite=hf1-abc-def-ghi",
+    "homefellow://join/?invite=hf1-abc-def-ghi&home=The%20Riveras&who=Jo",
+    "https://homefellow.org/join#hf1-abc-def-ghi",
+    "https://homefellow.org/join/?invite=hf1-abc-def-ghi",
+    "HTTPS://HOMEFELLOW.ORG/join?invite=hf1%2Dabc-def-ghi",
+    "Join the Riveras\nhomefellow://join?invite=hf1-abc-def-ghi\nSee you there!",
+    "Use this code hf1-abc-def-ghi"
+  ],
+  "reject": [
+    "homefellow://join?invite=",
+    "homefellow://join/other?invite=hf1-abc-def-ghi",
+    "homefellow://join?invite=hf1-abc-def-ghi&invite=hf1-abc-def-xyz",
+    "homefellow://join?invite=hf1-abc-def-ghi&%69nvite=hf1-abc-def-xyz",
+    "homefellow://join?invite=hf1-abc-def-ghi#hf1-abc-def-xyz",
+    "homefellow://share-inbox?invite=hf1-abc-def-ghi",
+    "homefellow://jo@join?invite=hf1-abc-def-ghi",
+    "homefellow://join:8080?invite=hf1-abc-def-ghi",
+    "homefellow://join?invite=hf1-abc--ghi",
+    "https://homefellow.org/joined#hf1-abc-def-ghi",
+    "https://homefellow.org/join?invite=hf1-abc-def-ghi#hf1-abc-def-xyz",
+    "https://sam@homefellow.org/join#hf1-abc-def-ghi",
+    "https://homefellow.org:8080/join#hf1-abc-def-ghi",
+    "https://homefellow.org/join?invite=hf1-abc-def-ghi%0A",
+    "https://example.org/join#hf1-abc-def-ghi",
+    "http://homefellow.org/join#hf1-abc-def-ghi",
+    "hf1-abc-deK-ghi",
+    "hf1-abc-def-ghi hf1-abc-def-xyz"
+  ]
+}

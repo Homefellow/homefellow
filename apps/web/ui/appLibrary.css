@@ -1,0 +1,123 @@
+.appLibrary {
+  width: min(100%, 720px);
+  margin-inline: auto;
+  padding-top: min(4cqh, 34px);
+  gap: 18px;
+}
+.appLibrary .search {
+  width: 100%;
+}
+.mac .appLibrary {
+  width: min(100%, 800px);
+  container: app-library / inline-size;
+}
+.mac:not([data-text]) .appLibrary h1 {
+  font-size: 32px;
+}
+.mac .appLibrary .search {
+  max-width: 450px;
+}
+.appTiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr));
+  gap: 12px;
+}
+.viewport[data-text] .appTiles {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+}
+.appLibrary .appTile,
+.appLibrary .appSetup {
+  padding: 16px;
+  text-align: left;
+  align-items: center;
+  gap: 12px;
+  justify-content: start;
+  border-radius: 20px;
+}
+.appLibrary .appTile {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-content: start;
+  background: color-mix(in srgb, var(--app-tint) 18%, var(--row));
+}
+.appLibrary .appTile .appInfo {
+  grid-column: 1/-1;
+  grid-row: 2;
+}
+.appLibrary .appInfo {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.appLibrary .appTile > svg,
+.appLinks .row > svg:last-child {
+  color: var(--sub);
+  width: 16px;
+}
+.appLibrary .appSetup {
+  display: flex;
+  width: 100%;
+}
+/* Match the four, two and one column arrangements of the Mac library.
+   Use the space beside the sidebar, including when the sidebar is folded. */
+.mac:not([data-text]) .appTiles {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 174px), 1fr));
+}
+.mac:not([data-text]) .appTiles:has(> :nth-child(4)) {
+  grid-template-columns: 1fr;
+}
+@container app-library (min-width: 360px) {
+  .mac:not([data-text]) .appTiles:has(> :nth-child(4)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container app-library (min-width: 730px) {
+  .mac:not([data-text]) .appTiles:has(> :nth-child(4)) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.mac .appLibrary .appTiles button {
+  border-radius: 16px;
+}
+.mac .appLibrary .appSetup {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-content: start;
+}
+.mac .appLibrary .appSetup .appInfo {
+  grid-column: 1/-1;
+  grid-row: 2;
+}
+.mac .appLibrary .appInfo small {
+  min-height: 2lh;
+}
+.appLibrary .pickerIcon {
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+  background: var(--app-tint);
+}
+.appLinks .row {
+  align-items: center;
+  min-height: 58px;
+}
+.appLinks .row strong {
+  padding: 4px 10px;
+  background: var(--paper);
+  border-radius: 22px;
+  font-variant-numeric: tabular-nums;
+}
+.appEmpty {
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  padding: 32px 12px;
+}
+.appEmpty > svg {
+  --icon: 36px;
+}
+.appEmpty p {
+  color: var(--sub);
+}

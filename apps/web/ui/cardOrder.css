@@ -1,0 +1,52 @@
+.cardOrder.card {
+  padding: 0;
+  overflow-anchor: none;
+}
+.cardPosition {
+  position: relative;
+  padding: 6px var(--pad);
+  background: var(--row);
+}
+.cardPosition:first-child {
+  border-radius: var(--corner) var(--corner) 0 0;
+}
+.cardPosition:last-child {
+  border-radius: 0 0 var(--corner) var(--corner);
+}
+.cardPosition + .cardPosition {
+  box-shadow: inset 0 1px var(--hair);
+}
+.cardPosition[data-lifted] {
+  border-radius: var(--corner);
+  box-shadow: var(--float);
+  z-index: 1;
+}
+.cardPosition .row {
+  border: 0;
+  padding: 0;
+}
+.cardPosition > .line {
+  gap: 6px;
+}
+.orderActions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+.orderActions .line {
+  gap: 2px;
+}
+.cardOrder .orderGrip {
+  touch-action: none;
+  -webkit-touch-callout: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+  color: var(--sub);
+}
+.orderGrip[aria-expanded='true'] {
+  background: var(--hair);
+}
+.orderGrip:active {
+  cursor: grabbing;
+}

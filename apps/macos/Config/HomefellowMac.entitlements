@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Hardened Runtime entitlements for Developer ID signed & notarized direct macOS distribution. -->
+	<!-- iCloud Documents (automatic backups, apps/ios/Core/Phone/Backups.swift) is NOT here on purpose: on a Mac it
+	     needs a provisioning profile, and a locally signed build carrying it is killed at launch.
+	     apps/macos/scripts/release-dmg.sh adds it, with the team's identifiers, from the Developer ID profile, and
+	     refuses a release without it. The associated domain for web invite links (applinks:homefellow.org)
+	     is added the same way, when the profile allows it. -->
+	<key>com.apple.security.personal-information.calendars</key>
+	<true/>
+	<!-- Contacts, for Home's "Choose from Contacts" (the system's picker; only the one contact chosen is read). Under
+	     the hardened runtime, Contacts framework access is refused without it. -->
+	<key>com.apple.security.personal-information.addressbook</key>
+	<true/>
+	<!-- The microphone, for a list's mic (OnDeviceSpeech.swift). Under the hardened runtime, audio input is refused
+	     without it. -->
+	<key>com.apple.security.device.audio-input</key>
+	<true/>
+</dict>
+</plist>

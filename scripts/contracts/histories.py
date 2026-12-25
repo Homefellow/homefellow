@@ -1,0 +1,47 @@
+"""Independently verify the complete PR history set from the simulation runner."""
+import json
+import os
+from pathlib import Path
+import sys
+
+# Keep these explicit. A shortened run or a changed Rust default must fail CI.
+HISTORIES = {
+    "review_q1::p10_": (5000, 200, 3),
+    "review_q2::p_plain_": (70000, 60, 5),
+    "review_q2::p_members_": (80000, 60, 5),
+    "review_q2::p_a_misbehaving_": (90000, 300, 5),
+}
+
+
+def context():
+    expected = dict(revision=os.getenv("GITHUB_SHA"), run=os.getenv("GITHUB_RUN_ID"),
+                    attempt=os.getenv("GITHUB_RUN_ATTEMPT"))
+    if any(expected.values()) and not all(expected.values()):
+        raise ValueError("Incomplete history run identity")
+    return expected
+
+
+def verify(root, expected):
+    files = {test: root / (test.replace("::", "-") + ".json") for test in HISTORIES}
+    if set(root.iterdir()) != set(files.values()):
+        raise ValueError("Expected exactly four history receipts")
+    for test, path in files.items():
+        start, total, devices = HISTORIES[test]
+        doc = json.loads(path.read_text())
+        required = dict(expected, test=test, steps=150, devices=devices)
+        if any(doc[key] != value for key, value in required.items()):
+            raise ValueError("Wrong run or parameters for " + test)
+        if len(doc["parts"]) != 2:
+            raise ValueError("Wrong number of history parts for " + test)
+        for i, part in enumerate(doc["parts"]):
+            seeds = list(range(start + i * total // 2, start + (i + 1) * total // 2))
+            elapsed = part["elapsed_ms"]
+            if (part["failed"] != [] or part["passed"] != seeds
+                    or any(type(seed) is not int for seed in part["passed"])
+                    or type(elapsed) is not int or elapsed < 0):
+                raise ValueError(f"Missing, failed or unexpected seed in {test} part {i + 1}")
+            print(f"{test} {seeds[0]} through {seeds[-1]} ({len(seeds)} passed, {elapsed} ms)")
+
+
+if __name__ == "__main__":
+    verify(Path(sys.argv[1]), context())

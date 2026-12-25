@@ -1,0 +1,189 @@
+/* A live roster above the calendars the person has chosen to share. */
+.mac .chosenWeek.card {
+  overflow: visible;
+  gap: 12px;
+  padding: 16px;
+}
+.chosenWeek header {
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.mac .chosenWeek h2 {
+  font-size: 15px;
+}
+.mac .chosenWeek .weekPeople {
+  overflow: auto;
+  max-width: 100%;
+  gap: 9px;
+  padding: 3px 0 6px;
+  scrollbar-width: thin;
+}
+.mac .chosenWeek .weekPeople > .stack {
+  flex: 1 0 88px;
+}
+.mac .chosenWeek .weekPeople > .stack > strong {
+  font-size: 13px;
+}
+.mac .chosenWeek .everyone {
+  width: 36px;
+  height: 36px;
+}
+.mac .weekOpen {
+  text-align: center;
+  color: var(--sub);
+  font-size: 12px;
+  margin-top: 3px;
+}
+.mac .chosenWeek .examplePlan {
+  padding: 6px;
+}
+.mac .chosenWeek :is(.sampleTown, .townSearch) {
+  max-width: 100%;
+  position: relative;
+  z-index: 1;
+}
+.mac .chosenWeek .townSearch label {
+  background: var(--paper);
+  gap: 5px;
+  padding: 1px 9px;
+  border-radius: 10px;
+}
+.mac .chosenWeek .townSearch label:focus-within {
+  outline: 2px solid #3680e1;
+}
+.mac .chosenWeek .townSearch input[type='search'] {
+  border: none;
+  background: none;
+  min-height: 30px;
+  padding: 0 3px;
+  font-size: 13px;
+  font-weight: 500;
+  outline: none;
+  box-shadow: none;
+}
+.mac .townOptions {
+  position: absolute;
+  inset-inline: 0;
+  background: var(--row);
+  box-shadow: 0 8px 24px #16203933;
+  padding: 5px;
+  border-radius: 12px;
+  border: 1px solid var(--hair);
+  gap: 0;
+}
+.townOptions button {
+  justify-content: flex-start;
+  gap: 7px;
+  font-size: 13px;
+  padding: 6px;
+}
+.townOptions small {
+  margin-left: auto;
+}
+.townOptions > small {
+  margin: 7px;
+}
+.townOptions button:hover {
+  background: var(--paper);
+}
+.mac .setupCalendar > label.row {
+  min-height: 32px;
+}
+.mac .setupCalendar .wrap {
+  margin-top: 5px;
+}
+.mac .setupCalendar .wrap .chip {
+  min-height: 35px;
+  font-size: 13px;
+}
+.mac .setupCalendar .wrap .chip[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+}
+.invitationRow {
+  display: grid;
+  gap: var(--gap);
+  grid-template-columns: minmax(0, 1fr);
+}
+.mac .invitationRow {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 216px), 1fr));
+}
+.mac .invitationRow .invitation {
+  padding: 34px 16px 16px;
+  justify-content: space-between;
+  position: relative;
+  gap: 20px;
+  overflow-wrap: anywhere;
+}
+.mac .invitation .invited {
+  align-self: flex-start;
+  padding: 4px 9px;
+  position: absolute;
+  left: 8px;
+  top: 6px;
+  background: var(--paper);
+  border-radius: 20px;
+}
+.mac .invitation > .line {
+  flex-direction: column;
+  gap: 12px;
+  text-align: center;
+}
+.mac .invitation > .line h2 {
+  font-size: 17px;
+}
+.mac .invitation:only-child {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 209px), 1fr));
+  align-items: center;
+}
+.mac .invitation .inviteActions .chip {
+  gap: 8px;
+  padding: 8px;
+  min-height: 37px;
+}
+.mac .invitation .inviteActions .chip svg {
+  flex: none;
+}
+.weekBar {
+  display: contents;
+}
+.mac .setupBody:has(.weekBar) {
+  scroll-padding-block: 50px 84px;
+}
+.mac .setupPage:has(.weekBar) {
+  padding-bottom: 0;
+  /* A keyboard user can still see the last owner and sharing choice
+     above the pinned controls, even when the available height is short. */
+}
+.mac .weekBar {
+  background: var(--sheet);
+  border-top: 1px solid var(--hair);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: auto;
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  padding: 16px 0;
+}
+.mac .weekBar .solid {
+  width: min(300px, 100%);
+}
+.mac .weekBar .chip {
+  min-height: 40px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  padding-inline: 21px;
+}
+@container (max-height:450px) {
+  .mac .weekBar {
+    position: static;
+    padding: 8px 0;
+  }
+}
+
+.mac .invite .setupPage > small {
+  font-size: 13px;
+}

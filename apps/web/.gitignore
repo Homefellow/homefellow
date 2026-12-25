@@ -1,0 +1,9 @@
+.build/
+dist/
+preview/
+gallery/
+node_modules/
+test-results/
+playwright-report/
+target/
+/ask-log.jsonl

@@ -1,0 +1,18 @@
+# Normalize line endings across platforms.
+* text=auto eol=lf
+*.sh text eol=lf
+*.bat text eol=crlf
+
+# Generated files: collapse in GitHub diffs and exclude from language stats.
+**/Cargo.lock linguist-generated=true
+
+# Binary fixtures and media assets.
+*.sqlite binary
+*.jpg binary
+*.jpeg binary
+*.png binary
+*.webp binary
+*.ttf binary
+*.otf binary
+*.woff2 binary
+*.jar binary

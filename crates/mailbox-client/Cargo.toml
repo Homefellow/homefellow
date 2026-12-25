@@ -1,0 +1,40 @@
+[package]
+name = "homefellow-mailbox-client"
+description = "A blocking HTTP and HTTPS client for the mailbox, implementing the protocol crate's Mailbox trait."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+# A home hub away from home, through its tunnel over iroh (`iroh://` addresses): the same iroh as side by side
+# (crates/near, pinned alike), and a small runtime for its connections. The apps' core and the hub's tests turn
+# it on.
+iroh = ["dep:iroh", "dep:tokio"]
+# Blocking RFC 6455 WebSocket client for `GET /v1/watch` (used by the home hub and Worker integration tests).
+watch = ["dep:base64", "dep:rand_core", "dep:rustls", "dep:webpki-roots"]
+
+[dependencies]
+homefellow-protocol = { path = "../protocol" }
+serde = "1"
+serde_json = "1"
+iroh = { version = "=1.4.1", optional = true }
+tokio = { version = "1", features = ["io-util", "macros", "rt-multi-thread", "sync", "time"], optional = true }
+base64 = { version = "0.22", optional = true }
+rand_core = { version = "0.6", features = ["getrandom"], optional = true }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"], optional = true }
+webpki-roots = { version = "1", optional = true }
+# No async runtime. TLS for https addresses: on Apple's systems through their Security framework (the
+# smallest there, and the system's own trust store); elsewhere rustls with ring and Mozilla's roots.
+[target.'cfg(target_vendor = "apple")'.dependencies]
+ureq = { version = "3", default-features = false, features = ["native-tls-no-default"] }
+
+[target.'cfg(not(target_vendor = "apple"))'.dependencies]
+ureq = { version = "3", default-features = false, features = ["rustls"] }
+
+[dev-dependencies]
+homefellow-core = { path = "../core" }
+tempfile = "3"

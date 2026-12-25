@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ask speed test · Homefellow</title>
+    <link rel="icon" href="/icon.svg" />
+    <link rel="stylesheet" href="./lab.css" />
+    <script type="module" src="./lab.js"></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <a href="/"><img alt="" src="/icon.svg" width="34" height="34" />Homefellow</a
+        ><span>Developer tools</span>
+      </header>
+      <h1>Ask speed test</h1>
+      <p>
+        Compare the same question with different settings on this device. Each run opens a fresh engine
+        and a temporary copy of the Riveras. Nothing is uploaded.
+      </p>
+      <section>
+        <div class="intro">
+          <div>
+            <small>Homefellow Ask 2B</small>
+            <h2>What breed is Biscuit?</h2>
+          </div>
+          <img alt="Biscuit" src="/art/faces/animal-01.jpg" width="60" height="60" />
+        </div>
+        <div class="settings">
+          <label
+            >Engine<select id="mode">
+              <option value="0">CPU</option>
+              <option value="12">WebGPU · 12 layers</option>
+              <option value="99">WebGPU · all layers</option>
+            </select></label
+          >
+          <label>CPU threads<select id="threads"></select></label>
+          <label
+            >Tool instructions<select id="prefix">
+              <option value="0">Read from scratch</option>
+              <option value="1">Reuse saved state</option>
+            </select></label
+          >
+        </div>
+        <p id="hint"></p>
+        <div class="actions">
+          <button id="download" hidden>Download</button>
+          <button id="run" disabled>Run test</button>
+          <button id="stop" hidden>Stop</button>
+        </div>
+        <progress hidden aria-label="Download progress"></progress>
+        <p role="status" id="status">Checking local files…</p>
+        <div id="answer" hidden></div>
+      </section>
+      <div class="heading">
+        <h2>Runs on this device</h2>
+        <button id="export" disabled>Save results</button>
+      </div>
+      <div id="results">
+        <p id="empty">Results appear here as you run tests. Save them before closing this tab.</p>
+      </div>
+      <footer>
+        First text measures the wait until the answer starts appearing. Total time includes opening the
+        engine, reading instructions, looking up records and generating the answer. Download time and
+        household setup are excluded.
+      </footer>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,20 @@
+{
+  "production": {
+    "applicationId": "org.homefellow.app",
+    "displayName": "Homefellow",
+    "scheme": "homefellow",
+    "label": ""
+  },
+  "staging": {
+    "applicationId": "org.homefellow.app.staging",
+    "displayName": "Homefellow Nightly",
+    "scheme": "homefellow-staging",
+    "label": "staging"
+  },
+  "development": {
+    "applicationId": "org.homefellow.app.dev",
+    "displayName": "Homefellow Dev",
+    "scheme": "homefellow-dev",
+    "label": "dev"
+  }
+}

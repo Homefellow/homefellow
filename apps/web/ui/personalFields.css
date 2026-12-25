@@ -1,0 +1,365 @@
+/* iPhone and iPad form sections, grouped within the scrolling body. */
+:is(.phone, .tablet) .sheet.creating:has(.personalTitle) {
+  border-top-left-radius: 32px;
+  border-top-right-radius: 32px;
+}
+:is(.phone, .tablet) .sheet.creating:has(.personalTitle) .sheetTop {
+  padding: 4px 16px 8px;
+}
+:is(.phone, .tablet) .creating:has(.personalTitle) .sheetBody {
+  padding: 6px 20px 24px;
+  gap: 24px;
+}
+:is(.phone, .tablet) .creating:has(.personalTitle) .sheetBody > h2:first-child {
+  margin: 0 -4px -15px;
+  font:
+    700 34px/1.22 system-ui,
+    Onest,
+    sans-serif;
+  letter-spacing: -0.025em;
+  color: var(--ink);
+}
+.personalForm {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+.personalSection {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.personalSection > h3,
+.creating .sheetBody:has(.personalTitle) > .stack:has(.eventDay) > h3 {
+  font-size: 15px;
+  font-weight: 600;
+  margin: 0 16px;
+}
+.creating .sheetBody:has(.personalTitle) > .stack:has(.eventDay) {
+  gap: 10px;
+}
+.creating .sheetBody:has(.personalTitle) .card,
+.aboutOptions {
+  box-shadow: none;
+  border-radius: 25px;
+}
+.personalTitle.card,
+.personalControl.card,
+.timingRows.card,
+.aboutOptions {
+  background: var(--row);
+  padding: 0 16px;
+}
+.personalControl.card > .row,
+.aboutButton.card {
+  min-height: 65px;
+}
+.personalTitle textarea {
+  field-sizing: content;
+  display: block;
+  resize: none;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font-size: 17px;
+  line-height: 1.36;
+  min-height: 64px;
+  max-height: calc(5.44em + 42px);
+  padding: 20px 0;
+}
+.personalTitle .personalLead {
+  font-size: 21px;
+  font-weight: 500;
+  min-height: 72px;
+  padding: 21px 0;
+}
+.personalTitle .personalLead + .personalText {
+  border-top: 1px solid var(--hair);
+  min-height: 72px;
+  padding-block: 23px;
+}
+.personalTitle textarea:focus-visible {
+  outline-offset: 5px;
+  border-radius: 12px;
+}
+.personalTitle textarea:focus:not(:focus-visible) {
+  outline: none;
+}
+.personalTitle textarea::placeholder {
+  color: var(--sub);
+}
+:is(.phone, .tablet) .creating:has(.personalTitle) .sheetSave {
+  font-size: 17px;
+  min-height: 54px;
+  margin-inline: 20px;
+}
+.creating:has(.personalTitle) .sheetSave:disabled {
+  color: var(--sub);
+  background: color-mix(in srgb, var(--sun) 40%, var(--paper));
+  opacity: 1;
+}
+.personalRemove {
+  min-height: 60px;
+  font-size: var(--item);
+}
+.personalSection .formFaceTiles,
+.aboutOptions .formFaceTiles {
+  display: flex;
+  align-items: start;
+  gap: 10px;
+  padding: 4px;
+  overflow-x: auto;
+  scroll-padding-inline: 8px;
+  scrollbar-width: thin;
+}
+.personalSection .formFaceTiles button,
+.aboutOptions .formFaceTiles button {
+  flex: 0 0 62px;
+  font-size: 14px;
+}
+.personalSection .formAnyone {
+  width: 48px;
+  height: 48px;
+  background: var(--paper);
+}
+.personalSection .formFaceTiles i,
+.aboutOptions .formFaceTiles i {
+  top: 32px;
+  width: 18px;
+  height: 18px;
+}
+.personalSection > .card:has(.formFaceTiles) {
+  padding: 12px 9px;
+}
+.aboutButton.card {
+  padding-inline: 16px;
+  font-size: var(--item);
+}
+.aboutButton svg {
+  width: 16px;
+  height: 16px;
+  color: var(--sub);
+}
+.aboutOptions .formFaceTiles {
+  flex-wrap: wrap;
+  padding-block: 14px;
+}
+.aboutOptions .row {
+  min-height: 58px;
+}
+
+.timingChoiceButton {
+  display: flex;
+  justify-content: space-between;
+  font-weight: 400;
+  width: 100%;
+  min-height: 72px;
+  color: var(--ink);
+  font-size: var(--item);
+  text-align: left;
+  padding: 12px 0;
+  gap: 10px;
+}
+.timingChoiceButton svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 2.35;
+  flex: none;
+}
+.timingChoiceButton small {
+  display: block;
+  margin-top: 4px;
+}
+.timingChoice + .timingChoice,
+.timingChoice > .timingGroup,
+.timingGroup .timingChoiceButton + .timingChoiceButton {
+  border-top: 1px solid var(--hair);
+}
+.timingGroup :is(h3, h4) {
+  font-size: 17px;
+  font-weight: 600;
+  margin: 0;
+  padding: 18px 0 4px;
+  scroll-margin-block: 30px;
+}
+.timingRows .timingGroup p {
+  margin: 10px 0;
+}
+.timingGroup .timingChoiceButton {
+  padding-left: 18px;
+  min-height: 56px;
+}
+.timingRows .eventDates {
+  margin-block: 0;
+  padding-bottom: 14px;
+}
+.timingRows .eventDates > .field {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.timingRows .eventDates input[type='date'] {
+  width: auto;
+  font-size: 16px;
+  padding: 6px 10px;
+  border: 0;
+  background: var(--paper);
+}
+.timingStep {
+  margin-left: 18px;
+  padding: 4px 0 12px;
+}
+.timingStep button {
+  background: var(--pale);
+}
+.timingCustom {
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  padding: 6px 0 14px;
+}
+.timingCustom .row {
+  flex: 1 1 auto;
+  width: auto;
+  border: 0;
+  padding: 0;
+  justify-content: flex-start;
+}
+.timingCustom .row span {
+  flex: none;
+}
+.timingCustom select {
+  background: var(--paper);
+  border-radius: 10px;
+  min-height: 40px;
+}
+.timingNote {
+  display: block;
+  color: var(--sub);
+}
+.timingRows .timingNote {
+  margin-bottom: 12px;
+}
+.personalSection > .timingNote {
+  margin: 0 16px;
+}
+.eventTiming .row,
+.eventTiming .field:has(input[type='date']) {
+  min-height: 60px;
+}
+.creating .eventTiming {
+  padding-block: 4px;
+  gap: 0;
+}
+.creating .eventTiming .eventHours,
+.creating .eventTiming .eventHours + .row {
+  margin-bottom: 0;
+}
+.creating .eventTiming .row + .field,
+.creating .eventTiming .field + .row {
+  border-top: 1px solid var(--hair);
+}
+
+.macTiming > :is(.timingGroup, .timingNote, small) {
+  margin-left: calc(var(--label) + 10px);
+}
+.macTiming .timingGroup {
+  padding: 3px 14px;
+  background: var(--row);
+  border-radius: 12px;
+  box-shadow: var(--card);
+}
+.macTiming .timingChoiceButton {
+  padding: 9px 0;
+  min-height: 38px;
+  font-size: 15px;
+}
+.macTiming .timingChoiceButton svg {
+  height: 16px;
+  width: 16px;
+}
+.macTiming h3 {
+  font-size: 15px;
+  padding: 10px 0 4px;
+}
+.macTiming .field {
+  flex-direction: row;
+  align-items: center;
+}
+.macTiming .timingGroup .field {
+  gap: 10px;
+  padding-block: 10px;
+}
+.macTiming .timingCustom .row {
+  flex: none;
+}
+.macTiming .timingCustom select {
+  min-height: 30px;
+  background: var(--paper);
+}
+.macTiming .macDateField > button[aria-haspopup] {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+@media (forced-colors: active) {
+  .timingChoiceButton[aria-pressed='true'] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
+
+/* Keep the short date visible on phone. The day strip can scroll
+   independently of the form without shrinking the tap targets. */
+.eventDay .dayTaps {
+  position: relative;
+  overflow-x: auto;
+  padding: 3px 1px;
+  margin: 0 -1px;
+  scroll-padding-inline: 6px;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+  gap: 8px;
+}
+.eventDay .dayChoices {
+  display: contents;
+}
+.eventDay .dayTaps .chip {
+  padding-inline: 14px;
+  white-space: nowrap;
+  font-size: 16px;
+  min-height: 44px;
+}
+.tablet .eventDay .dayTaps {
+  display: grid;
+  grid-template-columns: 0.86fr 1.22fr 1fr 1fr 1.28fr;
+  gap: 0;
+  min-height: 40px;
+  background: var(--paper);
+  border-radius: 12px;
+  padding: 3px;
+}
+.tablet .eventDay .dayTaps .chip {
+  font-size: 14px;
+  border: 0;
+  border-radius: 10px;
+  padding-inline: 4px;
+  color: var(--ink);
+  background: none;
+  min-height: 34px;
+  font-weight: 500;
+}
+.tablet .eventDay .dayTaps .chip[aria-pressed='true'] {
+  font-weight: 650;
+  background: var(--row);
+  box-shadow: 0 1px 4px #13203a30;
+}
+.tablet .eventDay .dayTaps .chip:focus-visible {
+  outline-offset: -2px;
+}
+@media (forced-colors: active) {
+  .eventDay .dayTaps button[aria-pressed='true'] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}

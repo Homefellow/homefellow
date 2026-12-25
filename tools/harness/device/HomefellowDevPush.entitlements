@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- A device test build that can be woken (tools/harness/device.py ios with HF_WAKE_RELAY): the same as
+	     HomefellowDev.entitlements, plus push matching the signing profile. The existing device harness sets
+	     development, while manual preview builds read the environment from the supplied profile. -->
+	<key>keychain-access-groups</key>
+	<array>
+		<string>$(AppIdentifierPrefix)$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+	</array>
+	<key>aps-environment</key>
+	<string>$(HF_PUSH_ENVIRONMENT)</string>
+</dict>
+</plist>

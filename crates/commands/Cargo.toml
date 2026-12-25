@@ -1,0 +1,21 @@
+[package]
+name = "homefellow-commands"
+description = "V1 commands shared by the native and WASI adapters"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+homefellow-core = { path = "../core" }
+homefellow-protocol = { path = "../protocol" }
+rusqlite = { version = "0.43", features = ["bundled"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+
+[dev-dependencies]
+tempfile = "3"

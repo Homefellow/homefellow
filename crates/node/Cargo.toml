@@ -1,0 +1,67 @@
+[package]
+name = "homefellow-node"
+description = "The always-on home hub: one more household device that keeps a copy, answers other devices, backs up and can host a mailbox."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+default = ["embedded-mailbox"]
+# The blind mailbox (crates/mailbox) in the same process, for a household started on its own mailbox.
+embedded-mailbox = ["dep:homefellow-mailbox"]
+
+[lib]
+name = "homefellow_node"
+path = "src/lib.rs"
+
+[[bin]]
+name = "homefellow-node"
+path = "src/main.rs"
+
+[dependencies]
+homefellow-core = { path = "../core" }
+homefellow-protocol = { path = "../protocol" }
+homefellow-mailbox-client = { path = "../mailbox-client", features = ["watch"] }
+homefellow-near = { path = "../near" }
+homefellow-mailbox = { path = "../mailbox", optional = true }
+base64 = "0.22"
+chacha20poly1305 = "0.10"
+hex = "0.4"
+# The tunnel for phones away from home: the same iroh as side by side (crates/near), pinned alike.
+iroh = "=1.4.1"
+# Webhook signatures.
+hmac = "0.12"
+# Calendar feeds' wall-clock times and zones: the zone database bundled, as the core has it.
+jiff = { version = "1", default-features = false, features = ["std", "tzdb-bundle-always"] }
+rand_core = { version = "0.6", features = ["getrandom"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+subtle = "2"
+# SIGTERM and SIGINT (a small runtime on its own thread waits for them), and the tunnel's connections (on side by
+# side's runtime).
+tokio = { version = "1", features = ["rt", "rt-multi-thread", "signal", "macros", "sync", "time", "io-util"] }
+toml = "1"
+# CalDAV replies must be complete, namespace-qualified XML documents.
+xml-rs = "0.8.29"
+zeroize = "1"
+
+# Outbound HTTP for Immich, calendar feeds and webhooks: the same blocking client (and TLS) as the mailbox client.
+[target.'cfg(target_vendor = "apple")'.dependencies]
+ureq = { version = "3", default-features = false, features = ["native-tls-no-default"] }
+
+[target.'cfg(not(target_vendor = "apple"))'.dependencies]
+ureq = { version = "3", default-features = false, features = ["rustls"] }
+
+[dev-dependencies]
+# A real mailbox over HTTP in process, for the household tests.
+homefellow-mailbox = { path = "../mailbox" }
+# Phones reaching the hub through its tunnel too, as the apps do.
+homefellow-mailbox-client = { path = "../mailbox-client", features = ["iroh"] }
+# Counting what the mailbox still holds, as its own tests do.
+rusqlite = { version = "0.43", features = ["bundled"] }
+tempfile = "3"

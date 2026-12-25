@@ -1,0 +1,29 @@
+.frameMeter {
+  position: absolute;
+  inset-block-start: max(2px, env(safe-area-inset-top));
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
+  z-index: 50;
+  pointer-events: none;
+  font-size: 11px;
+  background: var(--ink);
+  color: var(--paper);
+  padding: 2px 8px;
+  border-radius: 10px;
+  width: max-content;
+  max-width: 94%;
+  font-variant-numeric: tabular-nums;
+}
+button.testVersion {
+  justify-content: space-between;
+}
+.askWorking {
+  border-inline-start: 2px solid var(--hair);
+  padding: 0 10px;
+  font-size: var(--small);
+  overflow-wrap: anywhere;
+}
+.askWorking :is(code, textarea) {
+  user-select: text;
+  white-space: pre-wrap;
+}

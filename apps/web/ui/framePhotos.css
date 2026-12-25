@@ -1,0 +1,105 @@
+.frame .overlay[data-detail='framePhotos']:not(:has(.pin)) {
+  align-items: end;
+}
+.frame .overlay[data-detail='framePhotos'] .centerCard:not(:has(.pin)) {
+  text-align: start;
+  width: min(92%, clamp(736px, 65.5cqw, 1030px));
+  max-height: 94%;
+  color: var(--ink);
+  background: var(--sheet);
+  border-radius: 26px 26px 0 0;
+  --item: clamp(20px, 1.63cqw, 25px);
+  --body: clamp(19px, 1.54cqw, 23px);
+  --tap: clamp(48px, 4cqw, 60px);
+}
+.frame [data-detail='framePhotos'] .centerCard:not(:has(.pin)) .sheetBody {
+  align-items: stretch;
+  padding: clamp(18px, 2cqw, 30px);
+  gap: clamp(14px, 1.35cqh, 20px);
+}
+.frame [data-detail='framePhotos'] .centerCard:not(:has(.pin)) .sheetBody h2 {
+  font:
+    400 clamp(36px, 3.5cqw, 48px)/1.07 Gloock,
+    Georgia,
+    serif;
+  letter-spacing: -0.025em;
+}
+.frame [data-detail='framePhotos'] .sheetBody .row {
+  padding: 0;
+  min-height: var(--tap);
+  font-weight: 600;
+}
+.frame [data-detail='framePhotos'] .sheetBody :is(p, strong, .line span) {
+  font-size: var(--body);
+  color: var(--sub);
+}
+.frame [data-detail='framePhotos'] .sheetBody p {
+  line-height: 1.35;
+}
+.frame [data-detail='framePhotos'] .sheetBody .solid {
+  min-height: var(--tap);
+  font-size: var(--item);
+}
+.sourceChoices {
+  gap: 8px;
+}
+.sourceChoices .chip {
+  font-size: var(--item);
+  min-height: var(--tap);
+  padding: 5px 16px;
+}
+.sourceChoices .chip[aria-pressed='false'] {
+  background: var(--paper);
+}
+.frameExamples {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(114px, 100%), 1fr));
+  gap: 12px;
+}
+.frameImportActions {
+  position: sticky;
+  bottom: 0;
+  background: var(--sheet);
+  padding-block: 10px;
+}
+.frame [data-detail='framePhotos'] .sheetBody:has(.frameImportActions) {
+  scroll-padding-bottom: 88px;
+}
+.frameExamples button {
+  position: relative;
+  aspect-ratio: 1;
+  width: 100%;
+  max-width: 182px;
+  border-radius: 16px;
+  overflow: hidden;
+}
+.frameExamples img {
+  object-fit: cover;
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+}
+.frameExamples button > span {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--glass);
+  color: var(--ink);
+  display: grid;
+  place-items: center;
+}
+.frameExamples button[aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 4px solid var(--sun);
+  border-radius: inherit;
+}
+.frameExamples button[aria-pressed='true'] > span {
+  background: var(--sun);
+  color: #14203a;
+}

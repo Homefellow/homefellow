@@ -1,0 +1,86 @@
+{
+  "models": [
+    {
+      "id": "homefellow-ask-0.8b",
+      "name": "Homefellow Ask 0.8B",
+      "file": "homefellow-ask-0.8b-v1-q4_k_m-split.gguf",
+      "bytes": 534704128,
+      "sha256": "a4452fefe99601e4479734667301504b353a72f569da6c8a6aa18360bcf156ce",
+      "size_words": "about 535 MB",
+      "line": "Smallest, fastest on older phones, about 535 MB",
+      "notice": "Homefellow Ask 0.8B, fine-tuned on Qwen3.5-0.8B by Alibaba Cloud. Apache License 2.0.",
+      "memory_needed": 2500000000,
+      "can_think": false,
+      "recommended": true
+    },
+    {
+      "id": "homefellow-ask-2b",
+      "name": "Homefellow Ask 2B",
+      "file": "homefellow-ask-2b-v1-q4_k_m-split.gguf",
+      "bytes": 1285210016,
+      "sha256": "915bc99753058b264a82da422a6ce8a88f6eb049bf86a1fa7aabd01e1c634f0b",
+      "size_words": "about 1.3 GB",
+      "line": "Balanced for everyday phones, about 1.3 GB",
+      "notice": "Homefellow Ask 2B, fine-tuned on Qwen3.5-2B by Alibaba Cloud. Apache License 2.0.",
+      "memory_needed": 5000000000,
+      "can_think": true,
+      "recommended": true
+    },
+    {
+      "id": "homefellow-ask-4b-compact",
+      "name": "Homefellow Ask 4B Compact",
+      "file": "homefellow-ask-4b-compact-v1-iq3_xs-split.gguf",
+      "bytes": 2111003424,
+      "sha256": "badc3100935e6f04794097cb11b25dcf3431d6ae7a2ab641159cd8589039b1c6",
+      "size_words": "about 2.1 GB",
+      "line": "Stronger on 8 GB phones, about 2.1 GB",
+      "notice": "Homefellow Ask 4B Compact, fine-tuned on Qwen3.5-4B by Alibaba Cloud. Apache License 2.0.",
+      "memory_needed": 6500000000,
+      "can_think": true,
+      "recommended": true,
+      "platforms": ["ios", "android"]
+    },
+    {
+      "id": "homefellow-ask-4b",
+      "name": "Homefellow Ask 4B",
+      "file": "homefellow-ask-4b-v1-q5_k_m-split.gguf",
+      "bytes": 3091698624,
+      "sha256": "3e155da5df42e30352a45c208da6d7e3950ee89f62ca09d09abc29b172872383",
+      "size_words": "about 3.1 GB",
+      "line": "Highest accuracy for tablets and 8 GB Macs, about 3.1 GB",
+      "notice": "Homefellow Ask 4B, fine-tuned on Qwen3.5-4B by Alibaba Cloud. Apache License 2.0.",
+      "memory_needed": 8500000000,
+      "can_think": true,
+      "recommended": true
+    },
+    {
+      "id": "homefellow-ask-9b",
+      "name": "Homefellow Ask 9B",
+      "file": "homefellow-ask-9b-v1-q4_k_m-split.gguf",
+      "bytes": 5681013600,
+      "sha256": "9d10a3055baa5f278e3ba7a408ba62bb4a1f0219f7aa53ebcc8dfb609638c91a",
+      "size_words": "about 5.7 GB",
+      "line": "Desktop model for 16 GB+ Macs, about 5.7 GB",
+      "notice": "Homefellow Ask 9B, fine-tuned on Qwen3.5-9B by Alibaba Cloud. Apache License 2.0.",
+      "memory_needed": 12000000000,
+      "can_think": true,
+      "recommended": true,
+      "platforms": ["macos"]
+    },
+    {
+      "id": "qwen3.5-27b",
+      "name": "Qwen3.5-27B",
+      "file": "Qwen3.5-27B-Q4_K_M.gguf",
+      "bytes": 16740812704,
+      "sha256": "84b5f7f112156d63836a01a69dc3f11a6ba63b10a23b8ca7a7efaf52d5a2d806",
+      "size_words": "about 16.7 GB",
+      "line": "Optional general model for 32 GB+ Macs, about 16.7 GB",
+      "notice": "Qwen3.5-27B by the Qwen team, Alibaba Cloud (GGUF quantization by Unsloth). Apache License 2.0.",
+      "memory_needed": 28000000000,
+      "can_think": false,
+      "recommended": false,
+      "platforms": ["macos"],
+      "url": "https://huggingface.co/unsloth/Qwen3.5-27B-GGUF/resolve/3221f178a6b842d04f1fb42f1c413534adcc0a6a/Qwen3.5-27B-Q4_K_M.gguf"
+    }
+  ]
+}

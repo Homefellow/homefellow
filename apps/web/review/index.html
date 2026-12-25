@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <title>Homefellow · Native and web</title>
+    <link rel="icon" href="/icon.svg" />
+    <link rel="stylesheet" href="review.css" />
+    <script type="module" src="review.js"></script>
+  </head>
+  <body>
+    <header>
+      <a href="/" class="brand"><img src="/icon.svg" alt="" />Homefellow</a><span>Screen review</span
+      ><a class="open" href="/">Open app ↗</a>
+    </header>
+    <main>
+      <div class="tools">
+        <label>Layout<select id="layout"></select></label
+        ><label>Screen<select id="screen"></select></label
+        ><label class="filter"
+          >Show<select id="coverage">
+            <option value="all">All screens</option>
+            <option value="pairs">With native</option>
+            <option value="missing">Missing native</option>
+          </select></label
+        ><button id="prev" aria-label="Previous comparison">
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 20 20"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <path d="M18 10H2 M10 2l-8 8 8 8" />
+          </svg></button
+        ><button id="next" aria-label="Next comparison">
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 20 20"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <path d="M2 10H18 M10 2l8 8-8 8" />
+          </svg></button
+        ><span id="counter"></span>
+      </div>
+      <div id="layoutNotice" role="status"></div>
+      <section id="detail">
+        <div class="title">
+          <h1></h1>
+          <span id="status"></span>
+          <div class="inspectActions">
+            <button id="inspect">Inspect</button><a id="try" class="open">Try this screen ↗</a>
+          </div>
+        </div>
+        <p id="notes"></p>
+        <div class="pair">
+          <figure>
+            <figcaption>
+              <b id="nativeLabel">Native</b
+              ><select hidden aria-label="Native reference" id="platform"></select
+              ><span id="size"></span>
+            </figcaption>
+            <a id="left" target="_blank"></a><small id="source"></small>
+          </figure>
+          <figure>
+            <figcaption>
+              <b id="browserLabel">Browser</b>
+              <select hidden aria-label="Browser view" id="browserView">
+                <option value="panel">Popover</option>
+                <option value="web">Window</option>
+              </select>
+              <span id="viewport"></span>
+            </figcaption>
+            <a id="right" target="_blank"></a
+            ><small
+              >Playwright · Chromium · local WASM · December 14, 2026<br /><span id="journey"></span
+            ></small>
+          </figure>
+        </div>
+      </section>
+      <section>
+        <div class="browse">
+          <h2 id="groupTitle">Screens on this layout</h2>
+          <input
+            id="filterScreens"
+            type="search"
+            aria-label="Find a screen"
+            placeholder="Find a screen…"
+            autocomplete="off"
+          />
+        </div>
+        <p id="noMatches" hidden>No screens match on this layout.</p>
+        <div id="grid"></div>
+      </section>
+      <footer>
+        Fictional households only. Select an image to see it at full size. Use the arrow keys for the
+        next or previous pair. The web links start in a separate, temporary session.
+      </footer>
+    </main>
+    <dialog id="viewer" aria-labelledby="viewerTitle">
+      <div class="viewerBar">
+        <h2 id="viewerTitle" aria-live="polite"></h2>
+        <button id="viewerPrev" aria-label="Inspect previous screen"></button>
+        <button id="viewerNext" aria-label="Inspect next screen"></button>
+        <button id="closeViewer" autofocus>Done</button>
+      </div>
+      <div class="viewerTools">
+        <div id="mode" role="group" aria-label="View screenshots">
+          <button data-mode="left">Native</button><button data-mode="right">Browser</button
+          ><button data-mode="pair">Both</button><button data-mode="slide">Slide</button>
+        </div>
+        <div class="zoom">
+          <button id="smaller" aria-label="Zoom out">−</button
+          ><button id="resetZoom" aria-label="Fit images">Fit</button
+          ><button id="larger" aria-label="Zoom in">+</button>
+        </div>
+      </div>
+      <div id="slide" hidden>
+        <div class="slideLabels">
+          <strong id="slideNative">Native</strong>
+          <input
+            id="divider"
+            type="range"
+            min="0"
+            max="100"
+            value="50"
+            aria-label="Native share of the comparison"
+          />
+          <strong>Browser</strong>
+        </div>
+        <div id="pan" role="region" tabindex="0" aria-label="Overlapping screenshots">
+          <div id="surface">
+            <img alt="" draggable="false" />
+            <img alt="" draggable="false" />
+            <div id="handle" aria-hidden="true"><span>↔</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="images">
+        <section>
+          <div class="caption">
+            <strong id="leftLabel">Native</strong><a target="_blank" rel="noopener">Full size ↗</a>
+          </div>
+          <div role="region" tabindex="0" class="photo" aria-label="Native screenshot">
+            <img alt="" />
+          </div>
+        </section>
+        <section>
+          <div class="caption">
+            <strong id="rightLabel">Browser</strong><a target="_blank" rel="noopener">Full size ↗</a>
+          </div>
+          <div role="region" tabindex="0" class="photo" aria-label="Browser screenshot">
+            <img alt="" />
+          </div>
+        </section>
+      </div>
+    </dialog>
+  </body>
+</html>

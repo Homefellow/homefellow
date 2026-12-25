@@ -1,0 +1,81 @@
+# Rust
+target/
+
+# Node / JS
+node_modules/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Secrets, keys, and local env
+.env
+.env.*
+*.dev.vars
+*.jks
+*.keystore
+*.p12
+*.p8
+*.pem
+*.key
+*.mobileprovision
+*.cer
+# The home hub's secret files (services/node/docker-compose.yml): never committed.
+immich_api_key
+
+# Local LLM weights
+*.gguf
+
+# Private held-out benchmark suites & local fine-tuning datasets (never committed to public repo)
+bench-private/
+train-private/
+
+# iOS / Xcode build outputs
+apps/apple/.build/
+apps/apple/.swiftpm/
+apps/ios/Generated/
+apps/ios/build/
+apps/ios/*.xcodeproj/
+apps/ios/Config/Local.xcconfig
+*.ipa
+*.xcarchive
+*.dmg
+DerivedData/
+apps/macos/out/
+
+# Android / Gradle build outputs
+apps/android/app/src/main/jniLibs
+apps/android/app/build/
+apps/android/.gradle/
+apps/android/build/
+apps/android/out/
+apps/android/local.properties
+*.apk
+*.aab
+
+# Harness & Service build outputs
+tools/harness/out/
+services/mailbox/build*/
+services/mailbox/target/
+services/mailbox/.wrangler/
+services/wake/build*/
+services/wake/target/
+services/wake/.wrangler/
+services/relay/check/target/
+services/node/out/
+
+# IDEs, editors, and OS files
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
+*.log
+
+# Local benchmark runs and generated exports
+/bench/output/
+/bench/results/
+
+# Checkout-local preview logs and mailbox
+/.homefellow/

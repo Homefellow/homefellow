@@ -1,0 +1,563 @@
+/* Android PageHeading measures its own pane. A tablet can have a compact
+   index beside a roomy collection, or the same one-page layout as a phone. */
+.viewport[data-android]
+  .scroll:has(
+    .appLibrary,
+    .shopping,
+    .listIndex,
+    .library,
+    .collectionList,
+    .photoCollection,
+    .contactList,
+    .contactPage,
+    .settingsPage,
+    .choresPage,
+    .taskSections
+  ) {
+  --tap: 48px;
+  --pad: 16px;
+  --gap: 16px;
+  --corner: 18px;
+  --card: 0 2px 3px #14203a26, 0 0 0 1px #14203a0b;
+}
+.viewport[data-android] .scroll [data-app-heading] {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  --icon: 22px;
+}
+.viewport[data-android] .scroll [data-app-heading] .back {
+  margin-left: -10px;
+}
+.viewport[data-android] .scroll [data-app-heading] .pill:not(.household) {
+  box-shadow: none;
+  backdrop-filter: none;
+  background: transparent;
+  gap: 0;
+}
+.viewport[data-android] [data-app-heading] .sun {
+  min-height: 48px;
+  padding: 10px 18px;
+  font-size: var(--body);
+}
+.viewport[data-android] .scroll [data-app-heading] > .line {
+  align-self: center;
+  gap: 0;
+}
+.viewport[data-android] .scroll [data-app-heading] > .grow {
+  flex: 1 1 0;
+  margin: 0;
+}
+.viewport[data-android] .scroll [data-app-heading] h1 {
+  font-size: var(--title);
+}
+.viewport[data-android] .scroll [data-app-heading] p {
+  margin-top: 0;
+  font-size: var(--body);
+}
+.viewport[data-android] .scroll > :is(.collectionList, .contactList, .listIndex, .appLibrary) {
+  width: 100%;
+  max-width: 730px;
+  margin-inline: auto;
+}
+.viewport[data-android] .appLibrary {
+  padding-top: 0;
+  gap: 16px;
+}
+.viewport[data-android] .appLibrary .appTile {
+  background: var(--row);
+  box-shadow: none;
+  padding: 14px;
+  gap: 6px;
+  border-radius: 18px;
+}
+.viewport[data-android] .appLibrary .appTile > svg {
+  display: none;
+}
+.viewport[data-android] .appLibrary .appInfo small {
+  font-weight: 400;
+}
+.viewport[data-android] .appLibrary .search,
+.viewport[data-android] .contactList .search {
+  min-height: 56px;
+  background: transparent;
+  border: 1px solid var(--hair);
+  border-radius: 18px;
+}
+.viewport[data-android] .contactList .search {
+  background: var(--row);
+}
+.viewport[data-android] .appLibrary input[type='search']::-webkit-search-cancel-button {
+  display: none;
+}
+.viewport[data-android] .appLinks .card {
+  padding: 0;
+  display: grid;
+  gap: 12px;
+  background: none;
+  box-shadow: none;
+}
+.viewport[data-android] .appLinks .row {
+  padding: 6px 16px;
+  gap: 10px;
+  background: var(--row);
+  border-radius: 14px;
+  border: 0;
+}
+.viewport[data-android] .appLinks strong {
+  background: none;
+  color: var(--sub);
+  font-size: var(--small);
+  padding: 0;
+}
+.tablet[data-android] .scroll:has(> :is(.library, .listsSplit)) {
+  padding: 0;
+  background: var(--paper);
+}
+.tablet[data-android] .scroll > :is(.library, .listsSplit, .splitSettings) {
+  grid-template-columns: var(--index-width) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 0;
+  min-height: 0;
+  height: 100%;
+}
+.tablet[data-android] .scroll > :is(.library, .listsSplit) > :first-child {
+  padding: 16px;
+  border-right: 1px solid var(--hair);
+}
+.tablet[data-android] .scroll > :is(.library, .listsSplit) > :last-child {
+  background: var(--row);
+  box-shadow: none;
+  border-radius: 0;
+  padding: 16px 20px;
+}
+.tablet[data-android] .scroll .listsSplit > .shopping {
+  padding-bottom: 0;
+}
+.viewport[data-android] .listIndex > .card {
+  background: none;
+  box-shadow: none;
+  display: grid;
+  gap: 4px;
+  padding: 2px;
+}
+.viewport[data-android] .scroll .listIndex .indexRow {
+  display: flex;
+  border: none;
+  color: var(--ink);
+  box-shadow: none;
+  background: none;
+  min-height: 62px;
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  border-radius: 12px;
+  padding: 10px 12px;
+  gap: 12px;
+  font-weight: 500;
+}
+.viewport[data-android][data-text] .scroll .listIndex .indexRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 6px;
+}
+.viewport[data-android][data-text] .listIndex .indexRow .arrow {
+  display: none;
+}
+.viewport[data-android] .listIndex .tileIcon {
+  background: none;
+  border-radius: 50%;
+}
+.viewport[data-android] .scroll .listIndex .indexRow[aria-pressed='true'] {
+  box-shadow: var(--card);
+  background: var(--row);
+}
+.viewport[data-android] .listIndex .indexRow[aria-pressed='true'] .tileIcon {
+  background: var(--ink);
+  color: var(--row);
+}
+.viewport[data-android] .listIndex .indexRow .grow {
+  overflow: visible;
+  white-space: normal;
+  font-weight: 500;
+}
+.viewport[data-android] .listIndex .indexRow .contributors {
+  display: flex;
+}
+.viewport[data-android] .listIndex .indexRow .contributors:empty {
+  display: none;
+}
+.viewport[data-android] .indexRow small {
+  font-size: var(--body);
+  font-weight: 400;
+}
+.viewport[data-android] .scroll:has(> .stack > .shopping) {
+  padding-inline: 0;
+}
+.viewport[data-android] .scroll:has(> .stack > .shopping) > .stack {
+  flex-grow: 1;
+}
+.viewport[data-android] .scroll > .stack > .shopping > :not(.tickedDrawer) {
+  margin-inline: var(--margin);
+}
+.viewport[data-android] .shopping {
+  gap: 12px;
+  --rule: color-mix(in srgb, #ae7d61 23%, transparent);
+}
+.viewport[data-android] .shopping .addItem {
+  min-height: 60px;
+  border: 1px solid var(--hair);
+  background: color-mix(in srgb, var(--paper) 55%, var(--row));
+}
+.viewport[data-android] .shopping .ruled {
+  flex: 1 0 auto;
+  margin-top: -12px;
+  padding-inline: 0;
+}
+.viewport[data-android] .shopping .rulesHeader {
+  font-size: var(--heading);
+  min-height: 46px;
+  gap: 8px;
+  padding-inline: 12px;
+  border-bottom: 1px solid var(--rule);
+}
+.viewport[data-android] :is(.shopping .rulesHeader span, .indexCount) {
+  display: inline-block;
+  color: var(--sub);
+  font-size: var(--small);
+  font-weight: 600;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+  padding: 2px 8px;
+}
+.viewport[data-android] .listIndex .indexRow[aria-pressed='true'] .indexCount {
+  background: var(--sun);
+  color: #14203a;
+}
+.viewport[data-android] .shopping .ruled .listRow {
+  border-bottom: 1px solid var(--rule);
+  min-height: 56px;
+  padding-inline: 12px;
+}
+.viewport[data-android] .shopping .tickedDrawer {
+  padding: 0 20px;
+  margin-inline: 0;
+}
+.tablet[data-android] .listsSplit .shopping .tickedDrawer {
+  margin-inline: -20px;
+}
+.viewport[data-android] .tickedDrawer button {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+}
+.viewport[data-android] .collectionList .collectionCard:not(.selected),
+.viewport[data-android] .contactList .contactRow:not(.selected) {
+  box-shadow: none;
+  background: none;
+}
+.viewport[data-android] .collectionList .collectionCard {
+  padding: 6px 12px;
+  border-radius: 12px;
+}
+.viewport[data-android] .contactList .contactRow {
+  padding: 8px;
+}
+.viewport[data-android] .contactList .contactRow .cardMarks {
+  flex-wrap: wrap;
+}
+.viewport[data-android] .contactList .chip {
+  min-height: 48px;
+  border-radius: 26px;
+}
+.viewport[data-android] .contactList .chip[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--sun) 35%, var(--row));
+  color: var(--ink);
+  border-color: transparent;
+}
+.viewport[data-android] .holidayYear {
+  gap: 9px;
+}
+.viewport[data-android] .segments.year {
+  background: none;
+  border: 1px solid var(--hair);
+}
+.viewport[data-android] .segments.year button {
+  min-height: 42px;
+}
+.viewport[data-android] .photoCollection .cardBanner {
+  background: color-mix(in srgb, var(--sun) 24%, var(--row));
+  border-radius: var(--corner);
+  padding: 16px;
+}
+.tablet[data-android] .bottom .content:has(.settingsPage) {
+  margin-bottom: calc(80px + env(safe-area-inset-bottom));
+}
+.viewport[data-android] .device .scroll:has(.phoneSettings) {
+  padding-top: env(safe-area-inset-top);
+  background: var(--paper);
+}
+.viewport[data-android] :is(.phoneSettings, .settingsDetail) > header {
+  display: flex;
+  justify-content: start;
+  padding: 16px 20px;
+  border: none;
+  background: var(--paper);
+  min-height: 76px;
+  gap: 4px;
+}
+.viewport[data-android] .phoneSettings header .back {
+  background: none;
+  box-shadow: none;
+  margin-left: -12px;
+}
+.viewport[data-android] .phoneSettings header h1,
+.viewport[data-android] .settingsDetail > header h2 {
+  font:
+    400 var(--title)/1.18 Gloock,
+    serif;
+}
+.viewport[data-android] .homeIdentity h2 {
+  font:
+    600 var(--lead)/1.3 Onest,
+    sans-serif;
+}
+.tablet[data-android] .settingsMenu {
+  background: var(--paper);
+  gap: 16px;
+  padding: 24px 16px;
+}
+.tablet[data-android] .settingsMenu .homeIdentity {
+  margin: 0;
+  padding: 16px;
+  background: var(--row);
+  border-radius: var(--corner);
+  box-shadow: var(--card);
+}
+.tablet[data-android] .settingsMenu .card {
+  padding: 0;
+}
+.tablet[data-android] .settingsMenu h3 {
+  padding: 12px 16px;
+  font-size: var(--body);
+}
+.tablet[data-android] .settingsMenu .card .row {
+  border-radius: 0;
+  padding: 12px 16px;
+  min-height: 56px;
+}
+.tablet[data-android] .settingsMenu .card .row[aria-current] {
+  background: var(--rail);
+}
+.tablet[data-android] .settingsSections {
+  width: 100%;
+  padding-top: 6px;
+}
+@container (width >= 600px) {
+  .viewport[data-android]:not([data-text])
+    .scroll
+    > :is(.contactList, .collectionList, .listIndex, .appLibrary, .choresPage)
+    h1,
+  .viewport[data-android]:not([data-text])
+    :is(.libraryDetail, .listsSplit .shopping)
+    [data-app-heading]
+    h1 {
+    font-size: var(--display);
+  }
+}
+@container (width < 360px) {
+  .viewport[data-android]:not([data-text]) .scroll [data-app-heading] h1 {
+    font-size: 24px;
+  }
+}
+.viewport[data-android][data-text] .scroll [data-app-heading] {
+  flex-wrap: wrap;
+}
+.viewport[data-android][data-text] .scroll [data-app-heading] > .line {
+  flex-basis: 100%;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+.viewport[data-android] .contactPage > .card:has(.address),
+.viewport[data-android] .contactPage > .card.stack {
+  background: var(--paper);
+  padding: 16px;
+  gap: 8px;
+  border: 0;
+  border-radius: var(--corner);
+}
+.viewport[data-android] .contactPage .bookSection .card {
+  border: 1px solid var(--hair);
+  padding-inline: 16px;
+  box-shadow: none;
+  border-radius: 16px;
+  background: var(--row);
+}
+.viewport[data-android] .contactPage .bookField {
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 2px;
+  padding-block: 8px;
+}
+.viewport[data-android] .contactPage .bookField > :first-child {
+  font-size: var(--small);
+}
+.viewport[data-android] .contactPage .bookField > :last-child {
+  text-align: left;
+}
+.viewport[data-android] .checkAddress {
+  gap: 8px;
+}
+.viewport[data-android] .checkAddress button {
+  min-height: 48px;
+  padding: 10px 16px;
+  font-size: var(--body);
+}
+.viewport[data-android] .contactList .yearCaption {
+  border: 0;
+  padding: 0;
+}
+
+/* Android keeps All to-dos in a fixed list pane when a detail opens.
+   Closing the selection doesn't shift the checkboxes under the pointer. */
+.tablet[data-android] .device > .content:has([data-task-panes]) {
+  flex: 0 0 var(--index-width);
+}
+.tablet[data-android] .device:has([data-task-panes]) > .inspector,
+.tablet[data-android] .device:has([data-task-panes]):not(:has(> .inspector))::after {
+  content: '';
+  min-width: 0;
+  flex: 1;
+  background: var(--row);
+  border-left: 1px solid var(--hair);
+}
+.tablet[data-android] .device:has([data-task-panes]) > .inspector .sheet,
+.tablet[data-android] .device:has([data-task-panes]) > .inspector .sheetBody {
+  width: 100%;
+  max-width: none;
+  background: var(--row);
+}
+.tablet[data-android] .inspector .detailSummary h1 {
+  font:
+    600 20px/1.3 Onest,
+    sans-serif;
+}
+.viewport[data-android] .taskListPage .pageHeader > .line {
+  flex: 0 0 auto;
+}
+.viewport[data-android] .taskListPage .pageHeader .icon {
+  width: 48px;
+}
+.viewport[data-android] .taskListPage .taskSections {
+  gap: 16px;
+  margin: 0 auto;
+  width: min(100%, 680px);
+}
+.viewport[data-android] .taskListPage .taskSections .smallGap {
+  padding: 0;
+  background: var(--row);
+  box-shadow: var(--card);
+  border-radius: var(--corner);
+  gap: 0;
+}
+.viewport[data-android] .taskListPage .taskSections .card {
+  gap: 0;
+  margin: 0;
+}
+.viewport[data-android] .taskListPage .taskSections .sectionTitle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--ink);
+  padding: 10px 16px;
+}
+.viewport[data-android] .device .taskListPage .taskSections .todoRow {
+  box-shadow: none;
+  background: transparent;
+  border-top: 1px solid var(--hair);
+  border-radius: 0;
+  --gap: 10px;
+}
+.viewport[data-android] .device.inspecting .taskListPage .taskSections .todoRow:has([aria-current]) {
+  background: var(--rail);
+  border-radius: 0;
+  box-shadow: none;
+}
+.viewport[data-android] .taskListPage .todoRow .danger {
+  color: var(--sub);
+}
+.viewport[data-android] .taskListPage .todoRow .grow small {
+  font-size: var(--body);
+  font-weight: 400;
+}
+.viewport[data-android] .taskListPage .taskSections .todoRow .grow {
+  padding-block: 6px;
+}
+.viewport[data-android] .taskListPage .todoRow:last-child {
+  border-radius: 0 0 var(--corner) var(--corner);
+}
+.viewport[data-android] .choresPage {
+  margin-inline: auto;
+  width: min(100%, 1160px);
+}
+.viewport[data-android] .choresPage .pageHeader .grow {
+  display: block;
+}
+.viewport[data-android] .choresPage .pageHeader .soft {
+  margin-right: 8px;
+  font-size: var(--body);
+  background: var(--row);
+  border: 1px solid var(--hair);
+  min-height: 48px;
+}
+.viewport[data-android] .choresPage .personalChores .kid {
+  padding: 0;
+  gap: 0;
+}
+.viewport[data-android] .personalChores .kid > .line {
+  padding: 12px 16px;
+  border-radius: 18px 18px 0 0;
+  background: color-mix(in srgb, var(--tint) 9%, var(--row));
+}
+.viewport[data-android] .choresPage .kid .stars {
+  background: color-mix(in srgb, var(--sun) 38%, var(--row));
+}
+.viewport[data-android] .personalChores .kid > div + div {
+  padding-inline: 12px;
+}
+.viewport[data-android] .choresPage .goals .columns {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.viewport[data-android] .choresPage .goals h3 .indexCount {
+  margin-left: 8px;
+}
+.viewport[data-android] .choresPage .goal {
+  border-radius: 12px;
+  padding: 12px 16px;
+  background: color-mix(in srgb, var(--paper) 70%, var(--row));
+}
+.viewport[data-android] .starTrack svg {
+  max-width: 16px;
+}
+.viewport[data-android] .choresPage :is(.starTrack .earned, .stars svg) {
+  color: light-dark(#ca8b00, var(--sun));
+}
+.viewport[data-android] .goal progress {
+  appearance: none;
+  height: 10px;
+  border: 0;
+  background: var(--hair);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.viewport[data-android] .goal progress::-webkit-progress-bar {
+  background: transparent;
+}
+.viewport[data-android] .goal progress::-webkit-progress-value {
+  background: light-dark(#ca8b00, var(--sun));
+  border-radius: 8px;
+}

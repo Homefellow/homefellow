@@ -1,0 +1,50 @@
+# The wake relay: a Worker and two Durable Objects, built for WebAssembly with worker-build, with the same
+# versions as the mailbox's Worker (services/mailbox/). Its own workspace, so the root's `cargo test` and clippy never
+# build it; check.sh builds and tests it.
+[workspace]
+
+[package]
+name = "homefellow-wake"
+description = "The wake relay: turns a POST to an unguessable URL into one empty background push to one device."
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[features]
+# Lets a request name its own namespace (its own shards and rate limits) and its own limits. Only for
+# `wrangler dev` under check.sh (wrangler.local.toml); the deploy configuration never enables it.
+test-hooks = []
+
+[dependencies]
+homefellow-wake-client = { path = "../../crates/wake-client", default-features = false }
+worker = "=0.8.7"
+wasm-bindgen = "0.2.130"
+js-sys = "0.3"
+wasm-bindgen-futures = "0.4"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+hex = "0.4"
+base64 = "0.22"
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
+# ES256 for APNs' token. Deterministic signatures (RFC 6979), so every copy of the Worker makes the very same
+# token in the same period: Apple refuses a sender whose token changes too often.
+p256 = { version = "0.14", default-features = false, features = ["ecdsa", "pkcs8", "pem", "std"] }
+# Wake ids are drawn through getrandom 0.2, which needs this on wasm32-unknown-unknown.
+getrandom = { version = "0.2", features = ["js"] }
+# p256 0.14 pulls in getrandom 0.4, which needs wasm_js on wasm32-unknown-unknown.
+getrandom_04 = { package = "getrandom", version = "0.4", features = ["wasm_js"] }
+
+[dev-dependencies]
+ureq = { version = "3", default-features = false, features = ["rustls"] }
+
+[profile.release]
+lto = true
+# No strip: wasm-bindgen reads the wasm features section; wasm-opt shrinks the output instead.
+strip = false
+codegen-units = 1
+opt-level = "s"

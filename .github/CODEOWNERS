@@ -1,0 +1,24 @@
+# Maintainer and fallback. Review responsibilities are in CONTRIBUTING.md.
+* @johncantrell97
+
+# Household, protocol, shared commands, peer and compatibility tests
+/crates/ @johncantrell97
+/assets/ @johncantrell97
+/docs/ @johncantrell97
+
+# Client owners, including Apple code used by both native targets
+/apps/apple/ @johncantrell97
+/apps/ios/ @johncantrell97
+/apps/macos/ @johncantrell97
+/apps/android/ @johncantrell97
+/apps/web/ @johncantrell97
+
+# Self-hosted services and home node
+/services/ @johncantrell97
+
+# Tooling, dependencies, fixtures, packaging and publishing
+/tools/ @johncantrell97
+/bench/ @johncantrell97
+/vendor/ @johncantrell97
+/scripts/ @johncantrell97
+/.github/ @johncantrell97

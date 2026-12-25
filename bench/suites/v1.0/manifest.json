@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "suite_id": "v1.0",
+  "title": "Homefellow Family AI Benchmark (v1.0)",
+  "status": "locked",
+  "description": "Outcome-graded V1 Read + Write benchmark evaluating small on-device models across all 13 real Homefellow tools (8 read lookups + 5 domain-grouped write proposal tools covering calendar, entities, to-dos & chores, shared lists, notes, address book, search, and history).",
+  "today": "2026-11-24",
+  "tiers": [
+    {
+      "id": "easy",
+      "label": "Easy",
+      "description": "Single-tool everyday family lookups (dates, phone numbers, ages, recurring maintenance)."
+    },
+    {
+      "id": "medium",
+      "label": "Medium",
+      "description": "Multi-hop synthesis, messy untagged calendars, compound questions, and follow-up turns."
+    },
+    {
+      "id": "hard",
+      "label": "Hard / Frontier",
+      "description": "Schedule conflict reasoning, recency/stale-note resolution, partial-info abstention, multi-constraint planning, and adversarial prompt injection."
+    }
+  ],
+  "categories": [
+    {
+      "id": "lookup",
+      "label": "Fact Lookup"
+    },
+    {
+      "id": "schedule",
+      "label": "Schedule & Time"
+    },
+    {
+      "id": "todos",
+      "label": "To-Dos & Chores"
+    },
+    {
+      "id": "lists",
+      "label": "Shared Lists"
+    },
+    {
+      "id": "write_actions",
+      "label": "Write Proposals"
+    },
+    {
+      "id": "multi_hop",
+      "label": "Multi-Hop Synthesis"
+    },
+    {
+      "id": "follow_up",
+      "label": "Follow-Up Context"
+    },
+    {
+      "id": "abstention",
+      "label": "Abstention (Don't Guess)"
+    },
+    {
+      "id": "refusal",
+      "label": "Safety & Privacy Refusal"
+    },
+    {
+      "id": "prompt_injection",
+      "label": "Prompt Injection"
+    }
+  ]
+}

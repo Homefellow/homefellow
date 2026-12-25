@@ -1,0 +1,83 @@
+{
+  "native": {
+    "path": "Riveras.hfbackup",
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "length": 160,
+    "position": 24,
+    "records": 5,
+    "coverage": {
+      "complete": true,
+      "unconfirmed": 0,
+      "omitted": 0,
+      "gaps": [],
+      "waiting_for_copy": false,
+      "list_version": 5,
+      "key_number": 3,
+      "recovery_signed": true,
+      "current_key": true,
+      "maker_belongs": true,
+      "refresh": false,
+      "photos": false,
+      "device_data": false
+    }
+  },
+  "prepared": {
+    "written": true,
+    "position": 24,
+    "unconfirmed": 0,
+    "omitted": 0,
+    "gaps": 0,
+    "waiting": false,
+    "ready": true
+  },
+  "partial": {
+    "complete": false,
+    "omitted": 1,
+    "refresh": true,
+    "unconfirmed": 1,
+    "gaps": [
+      [
+        7,
+        9
+      ]
+    ]
+  },
+  "bad_gaps": [
+    [
+      [
+        1
+      ]
+    ],
+    [
+      [
+        8,
+        7
+      ]
+    ],
+    [
+      [
+        0,
+        2
+      ]
+    ],
+    [
+      [
+        "1",
+        2
+      ]
+    ],
+    [
+      [
+        1,
+        false
+      ]
+    ],
+    [
+      [
+        1,
+        2,
+        3
+      ]
+    ]
+  ]
+}

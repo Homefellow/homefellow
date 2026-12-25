@@ -1,0 +1,5 @@
+# Everything build.sh makes.
+/Generated/
+/build/
+/Homefellow.xcodeproj/
+/Config/Local.xcconfig

@@ -1,0 +1,113 @@
+.tablet .placeSearch {
+  color: var(--sub);
+  --icon: 19px;
+  width: clamp(176px, 31cqi, 248px);
+  min-height: 44px;
+  gap: 9px;
+  padding: 0 0 0 15px;
+  font-size: 16px;
+}
+.tablet .placeSearch input[type='search'] {
+  outline: none;
+  background: transparent;
+  border: 0;
+  padding: 0 12px 0 0;
+  min-width: 0;
+  flex: 1;
+  height: 44px;
+  color: var(--ink);
+}
+.placeSearch:focus-within {
+  box-shadow:
+    0 0 0 2px #4086e4,
+    var(--float);
+}
+.placeSearch input::-webkit-search-cancel-button {
+  display: none;
+}
+.placeSearch button {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+.tablet .home .pageHeader {
+  flex-direction: column-reverse;
+  gap: var(--gap);
+  align-items: stretch;
+  margin: 0;
+}
+.tablet .home .pageHeader > .line {
+  justify-content: flex-end;
+}
+.tablet .home:has(.placeResults) .pageHeader > .grow {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.tablet .home:has(.placeResults) .pageHeader {
+  margin-bottom: 18px;
+}
+.tablet .actions .pill .icon {
+  width: 58px;
+}
+.tablet .boardHeader .dateTitle {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+.placeResults .sectionTitle {
+  margin-bottom: 6px;
+}
+.placeResults .card {
+  padding-block: 9px;
+}
+.placeResults .row {
+  min-height: 56px;
+}
+.placeResults .empty {
+  overflow-wrap: anywhere;
+}
+@container (max-width:610px) {
+  .tablet .today .boardHeader > .line:first-child {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    gap: 9px;
+  }
+  .tablet .actions {
+    justify-content: flex-end;
+  }
+  .tablet .actions .pill .icon {
+    width: 44px;
+  }
+  .tablet .placeSearch {
+    flex: 1;
+    max-width: 248px;
+  }
+}
+@container (max-width:350px) {
+  .tablet .placeSearch {
+    min-width: 0;
+    gap: 4px;
+    padding-left: 9px;
+  }
+  .tablet .placeSearch input[type='search'] {
+    padding-right: 0;
+  }
+}
+
+.searchDrawer .search {
+  flex: 1;
+  min-width: 0;
+}
+.searchDrawer .search input {
+  min-width: 0;
+}
+.searchDrawer > button {
+  min-height: var(--tap);
+}
+.device.inspecting .placeResults .row[aria-current] {
+  background: var(--hair);
+  border-radius: 12px;
+}

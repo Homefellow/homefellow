@@ -1,0 +1,2999 @@
+@import './designTokens.css';
+
+@font-face {
+  font-family: Gloock;
+  src: url(/art/fonts/Gloock-Regular.ttf);
+}
+@font-face {
+  font-family: Onest;
+  src: url(/art/fonts/Onest-Regular.ttf);
+  font-weight: 400;
+}
+@font-face {
+  font-family: Onest;
+  src: url(/art/fonts/Onest-Medium.ttf);
+  font-weight: 500;
+}
+@font-face {
+  font-family: Onest;
+  src: url(/art/fonts/Onest-SemiBold.ttf);
+  font-weight: 600;
+}
+@font-face {
+  font-family: Onest;
+  src: url(/art/fonts/Onest-Bold.ttf);
+  font-weight: 700;
+}
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+html,
+body,
+#root,
+.lab {
+  margin: 0;
+  height: 100%;
+  width: 100%;
+  overscroll-behavior: none;
+}
+body {
+  font-family: Onest, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+  overflow: hidden;
+}
+.lab {
+  --soft: #ede5de;
+  --rail: #eee9dd;
+  --glass: #fffbeeeb;
+  --float: 0 4px 30px #271f0912, 0 1px 3px #19130706;
+  --card: 0 2px 9px #39230008, 0 0 0 1px #14203a09;
+  display: flex;
+  flex-direction: column;
+  background: #252a36;
+  color: var(--ink);
+  position: relative;
+  color-scheme: light;
+}
+.lab.dark {
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  .lab.system {
+    color-scheme: dark;
+  }
+}
+.lab {
+  --soft: light-dark(#ede5de, #394669);
+  --rail: light-dark(#eee9dd, #152047);
+  --glass: light-dark(#fffbeeeb, #243462eb);
+}
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+  max-width: 100%;
+}
+button {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  padding: 0;
+  font-weight: 500;
+  line-height: 1.25;
+  min-height: var(--tap);
+  overflow-wrap: anywhere;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    filter 0.15s,
+    background-color 0.2s;
+}
+button:disabled {
+  opacity: 0.46;
+  cursor: default;
+}
+button:active:not(:disabled) {
+  filter: brightness(0.87);
+}
+:focus-visible {
+  outline: 3px solid #4086e4;
+  outline-offset: 1px;
+}
+:is(button, select, input[type='checkbox'], a) {
+  touch-action: manipulation;
+}
+button svg,
+svg {
+  height: var(--icon, 20px);
+  width: var(--icon, 20px);
+  flex-shrink: 0;
+  stroke-width: 1.85;
+}
+input:not([type='checkbox'], [type='radio']),
+textarea {
+  background: var(--row);
+  border: 1px solid var(--hair);
+  border-radius: 12px;
+  width: 100%;
+  padding: 0.72em 0.85em;
+  line-height: 1.35;
+}
+input::placeholder,
+textarea::placeholder {
+  color: var(--sub);
+  opacity: 1;
+}
+textarea {
+  min-height: 6em;
+  resize: vertical;
+}
+input[type='checkbox'] {
+  appearance: none;
+  border: 0;
+  background: var(--hint);
+  border-radius: 40px;
+  width: 2.6em;
+  height: 1.56em;
+  padding: 0.15em;
+  flex-shrink: 0;
+  cursor: pointer;
+  margin: 0;
+  transition: background 0.2s;
+}
+input[type='checkbox']:after {
+  content: '';
+  display: block;
+  background: var(--row);
+  border-radius: 50%;
+  width: 1.26em;
+  height: 1.26em;
+  transition: transform 0.2s;
+}
+input[type='checkbox']:checked {
+  background: var(--ink);
+}
+input[type='checkbox']:checked:after {
+  transform: translateX(1.04em);
+}
+select {
+  border: 0;
+  padding: 0.35em;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  max-width: 62%;
+  text-overflow: ellipsis;
+}
+option {
+  background: var(--row);
+  color: var(--ink);
+}
+.srOnly {
+  position: absolute !important;
+  padding: 0 !important;
+  border: 0 !important;
+  width: 1px !important;
+  height: 1px !important;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+h1,
+h2,
+h3,
+p,
+small {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+h1 {
+  font:
+    400 var(--display, 34px)/1.13 Gloock,
+    Georgia,
+    serif;
+  letter-spacing: -0.025em;
+}
+h2 {
+  font:
+    600 var(--lead, 20px)/1.3 Onest,
+    sans-serif;
+}
+h3,
+.sectionTitle {
+  font-size: var(--heading, 15px);
+  font-weight: 600;
+  line-height: 1.32;
+}
+strong,
+.strong {
+  font-weight: 600;
+}
+p {
+  font-size: var(--body);
+  line-height: 1.45;
+}
+small {
+  display: block;
+  font:
+    500 var(--small)/1.4 Onest,
+    sans-serif;
+  color: var(--sub);
+}
+.muted {
+  color: var(--sub);
+}
+.danger,
+[role='alert'] {
+  color: var(--danger);
+}
+.grow {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+}
+.line,
+.wrap,
+.stack {
+  display: flex;
+  gap: var(--gap, 12px);
+  align-items: center;
+}
+.wrap {
+  flex-wrap: wrap;
+}
+.stack {
+  flex-direction: column;
+  align-items: stretch;
+}
+.smallGap {
+  gap: 8px;
+}
+.stack > *,
+.scroll > * {
+  flex-shrink: 0;
+}
+.columns {
+  display: grid;
+  gap: var(--gap);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr));
+}
+.icon {
+  width: var(--tap);
+  height: var(--tap);
+  flex-shrink: 0;
+  border-radius: 50%;
+}
+.solid,
+.soft,
+.pill,
+.chip,
+.sun,
+.explore,
+.swatch {
+  font-weight: 500;
+  border-radius: 50px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+button.solid,
+.sun {
+  background: var(--sun);
+  color: #14203a;
+  font-weight: 600;
+  padding: 0 1em;
+}
+button.danger.solid {
+  background: var(--danger);
+  color: var(--row);
+}
+.soft {
+  background: var(--soft);
+  padding: 0.42em 0.85em;
+  min-height: 2.2em;
+}
+.pill {
+  background: var(--glass);
+  box-shadow: var(--float);
+  backdrop-filter: blur(20px);
+}
+button.pill:not(.icon) {
+  padding: 0 1em;
+}
+.chip {
+  border: 1px solid var(--hair);
+  background: var(--row);
+  padding: 0.38em 0.75em;
+  font-size: var(--body);
+  min-height: 2.35em;
+}
+.chip[aria-pressed='true'],
+.choreDot[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--sheet);
+}
+a.appLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
+  color: var(--ink);
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.back {
+  align-self: flex-start;
+  gap: 4px;
+}
+.phone .back.icon {
+  --icon: 25px;
+  padding: 0;
+}
+.card {
+  background: var(--row);
+  border-radius: var(--corner);
+  padding: var(--pad);
+  box-shadow: var(--card);
+  overflow-wrap: anywhere;
+}
+.row {
+  display: flex;
+  gap: var(--gap);
+  text-align: left;
+  align-items: center;
+  min-height: var(--tap);
+  padding: 0.52em 0;
+  width: 100%;
+  justify-content: flex-start;
+  font-size: var(--item);
+  overflow-wrap: anywhere;
+}
+.row + .row {
+  border-top: 1px solid var(--hair);
+}
+.row small {
+  margin-top: 3px;
+}
+.arrow {
+  color: var(--hint);
+  width: 1em;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: var(--body);
+  font-weight: 500;
+}
+.field input,
+.field textarea {
+  font-size: var(--item);
+}
+.empty {
+  padding: 0.8em 0;
+}
+.face {
+  display: inline-grid;
+  position: relative;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: 50%;
+  overflow: hidden;
+  color: var(--fixed-ink);
+  font-weight: 600;
+}
+.face img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.face,
+.eventRow,
+.kid,
+.myChores,
+.swatch {
+  --tint: light-dark(var(--tint-light), var(--tint-dark));
+}
+.face.ring {
+  box-shadow:
+    0 0 0 1px var(--row),
+    0 0 0 2.5px var(--tint);
+}
+.swatch {
+  height: 36px;
+  width: 36px;
+  min-height: 36px;
+  background: var(--tint);
+  color: var(--row);
+}
+.search,
+.addItem {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  background: var(--paper);
+  border-radius: 12px;
+  padding: 0 0.65em;
+  min-height: var(--tap);
+  color: var(--sub);
+}
+.search {
+  background: var(--hair);
+  border-radius: 24px;
+}
+.search input[type='search'],
+.addItem input:not([type]) {
+  border: 0;
+  background: transparent;
+  padding: 0.52em 0.2em;
+  flex: 1;
+  color: var(--ink);
+  width: auto;
+  outline: none;
+}
+.search:focus-within,
+.addItem:focus-within {
+  box-shadow: 0 0 0 2px #4086e4;
+}
+.dev {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  background: #202632;
+  color: #edf1fa;
+  padding: 5px 10px;
+  min-height: 42px;
+  font:
+    500 12px Onest,
+    sans-serif;
+  --tap: 30px;
+  --icon: 15px;
+  z-index: 9;
+  flex: none;
+  border-bottom: 1px solid #ffffff20;
+}
+.dev button,
+.dev a,
+.dev select {
+  font-size: 12px;
+  min-height: 30px;
+  padding: 4px 7px;
+  border-radius: 8px;
+  color: #edf1fa;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  text-decoration: none;
+}
+/* A native WebKit popup paints its own light face even on the dark
+   preview strip. Keep the OS picker but draw its closed appearance. */
+.dev select {
+  color-scheme: dark;
+  appearance: none;
+  -webkit-appearance: none;
+  padding-inline-end: 22px;
+  background:
+    linear-gradient(45deg, transparent 50%, currentColor 50%) right 12px center / 4px 4px no-repeat,
+    linear-gradient(-45deg, transparent 50%, currentColor 50%) right 8px center / 4px 4px no-repeat,
+    #323948;
+  max-width: 140px;
+}
+.dev :is(option, optgroup) {
+  color: #edf1fa;
+  background-color: #323948;
+}
+@media (forced-colors: active) {
+  .dev select {
+    appearance: auto;
+    padding-inline-end: 7px;
+  }
+}
+.dev :is(button, a, select):hover,
+.dev .active {
+  background-color: #4a5264;
+}
+.devMore {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 1;
+}
+.dev:not(.expanded) .devMore {
+  display: none;
+}
+@media (min-width: 1001px) {
+  .dev:not(.expanded) > .icon:last-child {
+    margin-left: auto;
+  }
+}
+.previewLine {
+  display: contents;
+}
+.devMore a:first-child {
+  margin-left: auto;
+}
+.dev select[aria-label='Screen'] {
+  width: 98px;
+}
+.dev:not(.expanded) .devTitle,
+.devTitle[aria-expanded='true']:hover {
+  background: #323948;
+}
+@media (pointer: coarse) {
+  .dev button,
+  .dev a,
+  .dev select {
+    min-height: 38px;
+  }
+}
+/* Keep the leading edge clear for Back and the Chats drawer. */
+.devTab {
+  position: fixed;
+  z-index: 20;
+  right: env(safe-area-inset-right, 0px);
+  top: 45%;
+  color: white;
+  width: 18px;
+  height: 50px;
+  --icon: 13px;
+  border-radius: 10px 0 0 10px;
+  opacity: 0.62;
+  isolation: isolate;
+}
+.devTab:before {
+  content: '';
+  position: absolute;
+  right: 0;
+  inset-block: 4px;
+  width: 12px;
+  background: #202632;
+  border-radius: 8px 0 0 8px;
+  z-index: -1;
+  transition: width 0.16s;
+}
+.devTab svg {
+  transform: translateX(3px);
+  width: 10px;
+}
+.devTab:is(:focus-visible, :hover) {
+  opacity: 1;
+  width: 28px;
+}
+.devTab:is(:focus-visible, :hover):before {
+  width: 100%;
+}
+.devTab:is(:focus-visible, :hover) svg {
+  transform: none;
+  width: 16px;
+}
+
+.labError {
+  z-index: 10;
+  background: var(--pale);
+  padding: 12px;
+  display: flex;
+  gap: 10px;
+}
+.stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  gap: 12px;
+}
+.pane {
+  flex: 1;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* A focused row may scroll the product. The device frame itself stays put. */
+  overflow: clip;
+}
+.viewport {
+  flex: none;
+  min-width: unset;
+  position: absolute;
+  container-type: size;
+  overflow: clip;
+  background: var(--paper);
+  --tap: 44px;
+  --gap: 12px;
+  --pad: 14px;
+  --corner: 16px;
+  --item: 17px;
+  --body: 15px;
+  --small: 13px;
+  --heading: 15px;
+  --icon: 21px;
+  --display: 34px;
+  --title: 28px;
+  --lead: 20px;
+  --margin: 16px;
+  font-size: var(--item);
+  line-height: 1.35;
+}
+.viewport.mac {
+  --tap: 32px;
+  --gap: 12px;
+  --pad: 14px;
+  --corner: 15px;
+  --item: 13px;
+  --body: 13px;
+  --small: 11px;
+  --heading: 13px;
+  --icon: 16px;
+  --display: 26px;
+  --title: 22px;
+  --lead: 16px;
+  --margin: 24px;
+}
+.viewport.frame {
+  container-name: frame-display;
+  --tap: 50px;
+  --gap: 16px;
+  --pad: 18px;
+  --corner: 18px;
+  --item: 19px;
+  --body: 17px;
+  --small: 15px;
+  --heading: 18px;
+  --icon: 25px;
+  --display: 40px;
+  --title: 36px;
+  --lead: 23px;
+  --margin: 20px;
+}
+.launch {
+  position: absolute;
+  inset: 0;
+  background: #1a2150;
+  color: #fff6e5;
+  display: grid;
+  place-items: center;
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity 0.24s ease-out,
+    visibility 0s 0.24s;
+  pointer-events: none;
+  z-index: 22;
+}
+.launch.splash {
+  visibility: visible;
+  opacity: 1;
+  transition: none;
+  pointer-events: auto;
+}
+@media (min-width: 1001px) and (max-width: 1290px) {
+  .dev select {
+    max-width: 116px;
+  }
+  .dev .hubDemoLink {
+    font-size: 0;
+    gap: 0;
+  }
+  .devMore {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 1000px) {
+  .dev {
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+  .devMore {
+    flex-wrap: wrap;
+    flex-basis: 100%;
+    order: 2;
+  }
+  .dev select {
+    max-width: 124px;
+  }
+}
+/* A landscape phone has room for two rows, with the links at the end. */
+@media (min-width: 551px) and (max-width: 1000px) and (max-height: 480px) {
+  .dev.expanded {
+    justify-content: flex-start;
+    column-gap: 4px;
+    padding-inline: 6px;
+  }
+  .dev.expanded .devMore {
+    display: contents;
+  }
+  .dev .previewAppearance {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .dev.expanded > .icon:last-child {
+    margin-left: auto;
+  }
+}
+@media (max-width: 550px) {
+  .devTitle {
+    font-size: 0 !important;
+    gap: 0 !important;
+  }
+  .dev {
+    gap: 4px;
+    padding: 5px 6px;
+    --tap: 36px;
+    --icon: 17px;
+  }
+  .dev > a {
+    flex-basis: 100%;
+    min-height: 28px;
+    justify-content: center;
+  }
+  .devMore .previewLine {
+    display: flex;
+    align-items: center;
+    flex: 1 0 100%;
+    gap: 4px;
+  }
+  .dev select[aria-label] {
+    max-width: none;
+    width: 0;
+    flex: 1 1 0;
+    font-size: clamp(12px, 3.85vw, 16px);
+  }
+  .dev select[aria-label='Layout'] {
+    flex-grow: 1.7;
+    padding-inline: 5px 19px;
+  }
+  .dev select:is([aria-label='Household'], [aria-label='Text size']) {
+    flex-grow: 1.4;
+  }
+  .previewLine a:first-child:not(:last-child) {
+    margin-left: 0;
+  }
+  .previewLine a:last-child {
+    margin-left: auto;
+  }
+  .devMore button:not(.icon),
+  .devMore a {
+    font-size: clamp(12px, 3.6vw, 14px);
+  }
+  .dev :is(button:focus-visible, select:focus-visible, a:focus-visible) {
+    outline-color: white;
+  }
+}
+/* Setup */
+.setup {
+  height: 100%;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.painting {
+  container-type: size;
+  height: clamp(36cqw, 27cqh, 60cqw);
+  background: var(--night);
+  overflow: hidden;
+  position: relative;
+}
+.welcome .painting {
+  height: clamp(36cqw, 39cqh, 60cqw);
+}
+.nightHouse {
+  --art-width: clamp(100cqw, 212cqh, 210cqw);
+  width: var(--art-width);
+  aspect-ratio: 2;
+  background: url(/art/paintings/plate-night.jpg) center/100% 100%;
+  position: absolute;
+  bottom: 0;
+  left: max(100cqw - var(--art-width), 50cqw - 0.745 * var(--art-width));
+  transform: translateY(14%);
+  mask-image: linear-gradient(transparent, #000 18%);
+}
+.nightHouse i {
+  position: absolute;
+  background: #121636;
+  filter: blur(0.6px);
+  transition: opacity 0.65s;
+}
+.setupBody {
+  display: flex;
+  flex-direction: column;
+}
+.setupPage {
+  width: min(100%, 690px);
+  margin: auto;
+  padding: 24px 20px;
+  gap: 16px;
+  font-size: 17px;
+  --tap: 44px;
+  --body: 15px;
+  --small: 13px;
+  --item: 17px;
+  --display: 34px;
+  --lead: 20px;
+  --pad: 16px;
+  --corner: 20px;
+}
+.setupPage .solid,
+.explore {
+  min-height: 54px;
+}
+.setupPage input:not([type='checkbox']) {
+  font-size: 20px;
+  font-weight: 600;
+  border-radius: 14px;
+  padding: 0.65em 0.8em;
+}
+.setupPage label input {
+  margin-top: 6px;
+}
+.welcome .setupPage {
+  max-width: 510px;
+}
+.explore {
+  background: var(--row);
+  border: 1px solid var(--hair);
+  gap: 12px;
+  font-weight: 600;
+}
+.portraits {
+  display: flex;
+  padding-left: 9px;
+}
+.portraits .face {
+  margin-left: -9px;
+  border: 2px solid var(--row);
+}
+.cast {
+  align-items: flex-start;
+  gap: 18px;
+  padding-top: 10px;
+}
+.cast button {
+  flex-direction: column;
+  width: 88px;
+  gap: 9px;
+}
+:is(.tablet, .phone) .familyRow {
+  gap: 8px;
+}
+:is(.tablet, .phone) .familyRow .cast {
+  padding: 3px 0 0;
+  gap: 16px;
+}
+:is(.tablet, .phone) .familyRow .cast:empty {
+  display: none;
+}
+:is(.tablet, .phone) .familyRow .cast button {
+  width: 110px;
+  gap: 6px;
+}
+:is(.tablet, .phone) .familyRow .cast [data-cast] {
+  width: 92px;
+}
+:is(.tablet, .phone) .familyRow .cast .face {
+  margin: 3px;
+  box-shadow:
+    0 0 0 1.5px var(--row),
+    0 0 0 4.5px var(--tint);
+}
+:is(.tablet, .phone) .familyRow .cast .chip {
+  align-self: center;
+  flex-direction: row;
+  width: auto;
+  min-width: 88px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .setup.meet .setupPage {
+    animation: appear 0.52s;
+  }
+  .setup.week .setupPage {
+    animation: appear 0.6s;
+  }
+  .setup .cast [data-cast] .face {
+    animation: faceArrives 0.48s cubic-bezier(0.3, 0.7, 0.2, 1);
+  }
+  .setup .addFace > span {
+    animation: faceArrives 0.25s cubic-bezier(0.3, 0.7, 0.2, 1);
+  }
+  @keyframes faceArrives {
+    from {
+      opacity: 0;
+      transform: scale(0.74);
+    }
+  }
+}
+.addFace {
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  border: 1.7px dashed var(--ink);
+  display: grid;
+  place-items: center;
+}
+.phone .tabletOnly,
+.mac .tabletOnly {
+  display: none;
+}
+@container (min-width:720px) and (min-aspect-ratio: 96/100) {
+  .setup {
+    display: flex;
+    overflow: hidden;
+  }
+  .setup .painting {
+    height: 100%;
+    width: min(35%, 100% - 440px);
+  }
+  .setup.welcome .painting {
+    width: min(45%, 100% - 440px);
+  }
+  .setupBody {
+    flex: 1;
+    overflow: auto;
+  }
+  .setupPage {
+    padding: 32px;
+  }
+}
+/* Keep both entry paths above the fold on a phone held sideways. Even
+   a 568 pt display has space beside the painting for the two actions. */
+@container (width >= 530px) and (height < 500px) and (aspect-ratio > 4/3) {
+  .phone:not([data-text]) .welcome {
+    display: flex;
+    overflow: hidden;
+  }
+  .phone:not([data-text]) .welcome .painting {
+    height: 100%;
+    width: min(45%, 100% - 355px);
+  }
+  .phone:not([data-text]) .welcome .setupBody {
+    flex: 1;
+    overflow: auto;
+  }
+  .phone:not([data-text]) .welcome .setupPage {
+    padding: clamp(10px, 6cqh - 9px, 20px) 18px 24px;
+    gap: 10px;
+    --display: 30px;
+    --lead: 17px;
+  }
+  .phone:not([data-text]) .welcome form {
+    gap: 9px;
+  }
+  .phone:not([data-text]) .welcome :is(.solid, .explore) {
+    min-height: 48px;
+  }
+}
+@container (width < 360px) {
+  .phone:not([data-text]) .welcome .explore {
+    font-size: 16px;
+    gap: 6px;
+  }
+  .phone:not([data-text]) .welcome .portraits .face {
+    max-width: 30px;
+    max-height: 30px;
+  }
+}
+/* Navigation and panels */
+.device {
+  height: 100%;
+  display: flex;
+  position: relative;
+  outline: none;
+}
+.content {
+  flex: 1;
+  container-type: inline-size;
+}
+.scroll {
+  height: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  padding: var(--margin);
+}
+.bottom .scroll {
+  padding-bottom: calc(92px + env(safe-area-inset-bottom));
+}
+nav {
+  display: flex;
+  flex-shrink: 0;
+  background: var(--rail);
+  padding: 8px;
+  gap: 4px;
+}
+nav button {
+  gap: 5px;
+  font-weight: 500;
+  min-height: var(--tap);
+  padding: 6px 8px;
+  border-radius: 10px;
+  font-size: var(--body);
+}
+nav button[aria-current] {
+  background: var(--row);
+  box-shadow: var(--card);
+  font-weight: 600;
+}
+.rail {
+  flex-direction: column;
+  width: 202px;
+  border-right: 1px solid var(--hair);
+  overflow: auto;
+  scrollbar-width: none;
+}
+.rail button {
+  justify-content: flex-start;
+  gap: 12px;
+}
+.folded .rail {
+  width: 84px;
+}
+.folded .rail button,
+.dock button {
+  flex-direction: column;
+  justify-content: center;
+  font-size: 12px;
+  gap: 4px;
+  min-height: 56px;
+}
+.folded .rail button {
+  padding: 6px 0;
+}
+.rail > small {
+  font-weight: 600;
+  margin: 15px 10px 4px;
+}
+.mac .rail {
+  width: 220px;
+  padding: 22px 12px 10px;
+  gap: 1px;
+}
+.mac .folded .rail {
+  width: 84px;
+}
+.sideTop {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.sideTop button {
+  text-align: left;
+}
+.folded .sideTop {
+  flex-direction: column;
+}
+.folded .sideTop span:not(.face),
+.folded .rail > small {
+  display: none;
+}
+.dock {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  align-items: center;
+  justify-content: space-evenly;
+  padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--hair);
+}
+.dock button {
+  flex: 1;
+}
+.phone .dock {
+  margin: 0 auto;
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  left: clamp(12px, 5cqw, 22px);
+  right: clamp(12px, 5cqw, 22px);
+  padding: 4px;
+  max-width: 500px;
+  border-radius: 44px;
+  border: 1px solid #ffffff5c;
+  background: var(--glass);
+  backdrop-filter: blur(22px);
+  box-shadow: var(--float);
+  --icon: 25px;
+}
+.phone .dock button {
+  font-size: 10px;
+  min-height: 52px;
+  border-radius: 50px;
+  font-weight: 600;
+  padding: 3px;
+  gap: 2px;
+}
+.phone .dock button[data-place='home'] {
+  flex-grow: 1.23;
+  white-space: nowrap;
+}
+.phone .dock button[aria-current] {
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+  box-shadow: none;
+}
+.pageHeader {
+  display: flex;
+  gap: var(--gap);
+  align-items: center;
+  margin: 6px 2px;
+}
+.pageHeader p {
+  color: var(--sub);
+  margin-top: 5px;
+}
+.overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #0e152847;
+  animation: appear 0.18s;
+}
+.sheet {
+  background: var(--paper);
+  width: min(520px, 100%);
+  border-radius: 24px;
+  box-shadow: 0 18px 80px #0c112448;
+  max-height: 94%;
+  outline: none;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  animation: raise 0.23s;
+}
+.sheet form {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.sheetTop {
+  display: grid;
+  grid-template-columns: 1fr minmax(0, 2fr) 1fr;
+  align-items: center;
+  text-align: center;
+  gap: 4px;
+  padding: 12px;
+  flex-shrink: 0;
+}
+.sheetTop button {
+  justify-self: start;
+  background: var(--glass);
+  padding: 0 0.8em;
+  border-radius: 24px;
+  box-shadow: var(--float);
+}
+.sheetTop button:last-child {
+  justify-self: end;
+}
+.sheetBody {
+  padding: 12px 20px calc(28px + env(safe-area-inset-bottom));
+  overflow: auto;
+  overscroll-behavior: contain;
+  gap: 16px;
+}
+.phone .overlay {
+  align-items: flex-end;
+}
+.phone .sheet {
+  border-radius: 26px 26px 0 0;
+}
+.handle {
+  display: none;
+}
+.phone .handle {
+  display: block;
+  width: 38px;
+  height: 5px;
+  background: var(--hair);
+  border-radius: 10px;
+  margin: 7px auto 0;
+  flex: none;
+}
+.inspector {
+  width: 355px;
+  background: var(--row);
+  border-left: 1px solid var(--hair);
+}
+.mac .inspector {
+  width: 320px;
+}
+.inspector .sheet {
+  height: 100%;
+  max-height: 100%;
+  border-radius: 0;
+  box-shadow: none;
+  background: var(--sheet);
+}
+.toast {
+  position: absolute;
+  bottom: 90px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 8;
+  padding: 6px 10px 6px 18px;
+  background: var(--ink);
+  color: var(--sheet);
+  border-radius: 22px;
+  box-shadow: var(--float);
+  max-width: 95%;
+  width: max-content;
+  font-size: var(--body);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  animation: appear 0.15s;
+}
+.side .toast {
+  bottom: 25px;
+}
+.toast button {
+  font-weight: 700;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes raise {
+  from {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *:before,
+  *:after {
+    scroll-behavior: auto !important;
+    transition: none !important;
+    animation: none !important;
+  }
+}
+/* Today */
+.today {
+  height: 100%;
+  min-height: 0;
+  flex: 1;
+  --gap: 14px;
+}
+.boardHeader {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.dateTitle {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.dateTitle h1 {
+  font-size: var(--title);
+}
+.dateTitle span {
+  font-weight: 500;
+  color: var(--sub);
+  font-size: var(--body);
+}
+.phone .dateTitle {
+  display: block;
+  line-height: 1;
+}
+.phone .dateTitle span {
+  font-size: 13px;
+}
+.actions {
+  gap: 10px;
+}
+.actions .pill {
+  gap: 0;
+  min-height: 44px;
+}
+.actions .pill .icon {
+  width: 66px;
+  --icon: 23px;
+}
+button.household {
+  padding: 0 10px !important;
+  align-items: center;
+  justify-content: center;
+}
+.household span {
+  display: block;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: url(/art/paintings/golden-plate.jpg) 84% 56%/420% auto;
+  box-shadow: 0 0 0 1px var(--hair);
+}
+.filters {
+  display: flex;
+  overflow-x: auto;
+  gap: 6px;
+  flex: 1;
+  scrollbar-width: none;
+  align-items: center;
+}
+.filters .chip {
+  flex: none;
+  white-space: nowrap;
+  font-size: var(--small);
+  padding: 4px 8px;
+  min-height: 32px;
+  font-weight: 600;
+  gap: 6px;
+}
+.filters .chip:first-child {
+  padding: 4px 12px;
+}
+.phone .filters .chip {
+  min-height: 35px;
+}
+/* On compact Today the visual capsule sits in a taller touch target. */
+.phone .peopleFilters {
+  gap: 5px;
+  min-height: 44px;
+}
+.phone .peopleFilters .chip {
+  position: relative;
+  gap: 4px;
+  padding: 4px 9px 4px 4px;
+  border: 0;
+  box-shadow: inset 0 0 0 1px var(--hair);
+  font-size: 14px;
+}
+.phone .peopleFilters .chip:first-child {
+  padding-left: 13px;
+}
+.phone .peopleFilters .chip::after {
+  content: '';
+  position: absolute;
+  inset: -4.5px -1px;
+}
+.mac .filters {
+  margin-top: 7px;
+}
+.mac .filters .chip {
+  min-height: 26px;
+  padding: 3px 8px;
+}
+.mac .filters .face {
+  height: 16px !important;
+  width: 16px !important;
+  font-size: 9px !important;
+}
+.mac .dateTitle h1 {
+  font-size: 28px;
+}
+.mac .boardHeader .pill {
+  background: var(--row);
+}
+.connect {
+  padding: 8px var(--pad);
+  gap: 9px;
+}
+.connect > svg {
+  background: var(--pale);
+  width: 29px;
+  height: 29px;
+  padding: 6px;
+  border-radius: 9px;
+}
+.connect .soft {
+  min-height: 34px;
+}
+.phone .connect > svg {
+  display: none;
+}
+.phone .connect {
+  padding: 6px 11px;
+}
+.phone .connect button {
+  min-width: 32px;
+}
+.mac .connect {
+  padding: 6px 12px;
+}
+.mac .connect .soft {
+  background: var(--row);
+  box-shadow: 0 1px 6px var(--hair);
+}
+.mac .today {
+  --gap: 16px;
+}
+.board {
+  flex: 1;
+  min-height: 0;
+  gap: var(--gap);
+}
+.board.fitted,
+.boardRows,
+.boardBand {
+  display: grid;
+  min-height: 0;
+}
+.board.fitted,
+.boardBand {
+  grid-template-rows: minmax(0, 1fr);
+}
+.boardRows.tight {
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.widget {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-height: 0;
+  gap: 7px;
+}
+.board.stacked {
+  display: flex;
+  flex-direction: column;
+}
+/* A narrow Today scrolls the offer and all cards in one column. Keep the
+   date, search and people available above it, as in TodayBoard.swift. */
+@container (max-width:619px) {
+  :is(.phone, .tablet) .today:has(> .board.stacked) {
+    height: auto;
+    min-height: 100%;
+    flex: 0 0 auto;
+  }
+  :is(.phone, .tablet) .today > .board.stacked {
+    flex: auto;
+  }
+}
+@container (max-width:619px) and (min-height:270px) {
+  :is(.phone, .tablet) .scroll:has(.today > .board.stacked) {
+    padding-top: 0;
+    scroll-padding-top: var(--today-tools);
+  }
+  :is(.phone, .tablet) .today:has(> .board.stacked) > .boardHeader {
+    position: sticky;
+    z-index: 2;
+    top: 0;
+    padding: var(--margin) var(--margin) 9px;
+    margin: 0 calc(-1 * var(--margin)) -9px;
+    background: var(--paper);
+  }
+}
+.board.stacked .addItem {
+  scroll-margin-block: 10px;
+}
+.stacked .widget {
+  flex: none;
+}
+.stacked .photoButton {
+  min-height: 220px;
+}
+.stacked .cardScroll,
+.stacked .timeline {
+  overflow: visible;
+}
+.scheduleColumns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 195px), 1fr));
+  gap: 14px;
+}
+.frame .scheduleColumns {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 226px), 1fr));
+}
+.scheduleColumns .eventRow {
+  align-items: stretch;
+  flex-direction: column;
+  gap: 4px;
+  padding-inline: 24px 8px;
+}
+.scheduleColumns .eventRow:before {
+  left: 10px;
+}
+.scheduleColumns .eventRow .face {
+  display: none;
+}
+.scheduleColumns .eventTime {
+  padding-left: 0;
+}
+.widget .choreDot.named {
+  color: color-mix(in srgb, var(--tint) 68%, var(--ink));
+  width: 100%;
+  min-height: 40px;
+  height: auto;
+  justify-content: start;
+}
+.widget .choreDot.named[aria-pressed='true'] {
+  text-decoration: line-through;
+}
+.widget .named svg {
+  flex-shrink: 0;
+}
+.widget .cardScroll,
+.widget .timeline {
+  overscroll-behavior: auto;
+}
+.cardHead {
+  gap: 6px;
+  min-height: 30px;
+  flex-shrink: 0;
+}
+.cardHead button {
+  font-size: var(--small);
+  color: var(--sub);
+  gap: 1px;
+  min-height: 32px;
+  --icon: 15px;
+}
+.cardHead .icon {
+  width: 34px;
+  height: 32px;
+}
+.count {
+  border-radius: 24px;
+  background: var(--hair);
+  padding: 0.1em 0.5em;
+  font-size: var(--small);
+  font-weight: 600;
+  color: color-mix(in srgb, var(--sub), var(--ink) 12%);
+}
+.cardScroll,
+.timeline {
+  overflow: auto;
+  scrollbar-width: thin;
+  min-height: 0;
+}
+.cardScroll > * {
+  flex-shrink: 0;
+}
+.eventRow {
+  display: flex;
+  justify-content: flex-start;
+  gap: 12px;
+  background: color-mix(in srgb, var(--tint) 8%, var(--row));
+  border: 1px solid color-mix(in srgb, var(--tint) 22%, var(--row));
+  border-radius: 12px;
+  min-height: 62px;
+  padding: 11px;
+  position: relative;
+  flex-shrink: 0;
+}
+.eventRow:before {
+  content: '';
+  display: block;
+  position: absolute;
+  top: 10px;
+  bottom: 10px;
+  left: 12px;
+  width: 4px;
+  border-radius: 9px;
+  background: var(--tint);
+}
+.eventRow.quiet {
+  border-color: transparent;
+  background: transparent;
+}
+.eventTime {
+  font-size: var(--small);
+  color: var(--sub);
+  min-width: 24%;
+  padding-left: 14px;
+  text-align: left;
+}
+.eventRow small {
+  margin-top: 3px;
+}
+.eventRow > .face + .face {
+  margin-left: -17px;
+  outline: 1px solid var(--row);
+}
+.timeline.stack .eventTime {
+  font-variant-numeric: tabular-nums;
+}
+.viewport:not([data-text]):is(.phone, .tablet) .timeline.stack .eventTime {
+  flex: 0 0 110px;
+  min-width: 0;
+}
+.timeline.stack .quiet {
+  min-height: 44px;
+  padding-block: 6px;
+}
+/* General and portrait iPad rows share the height of the board equally.
+   Use the card's short top inset and keep tomorrow's first line in view. */
+.tablet .fitted .boardBand .schedule {
+  padding-top: 4px;
+  gap: 6px;
+}
+.tablet .fitted .boardBand .timeline.stack {
+  gap: 6px;
+}
+.tablet .fitted .boardBand .timeline.stack .eventRow:not(.quiet) {
+  padding-block: 7px;
+  min-height: 56px;
+}
+.tablet .fitted .boardBand .timeline.stack .divider {
+  margin-top: 6px;
+}
+@container (max-width:399px) {
+  .viewport:not([data-text]):is(.phone, .tablet) .timeline.stack .eventRow {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 3px 8px;
+    padding-left: 25px;
+  }
+  .viewport:not([data-text]):is(.phone, .tablet) .timeline.stack .eventTime {
+    padding-left: 0;
+  }
+  .viewport:not([data-text]):is(.phone, .tablet) .timeline.stack .grow {
+    grid-column: 1;
+  }
+  .viewport:not([data-text]):is(.phone, .tablet) .timeline.stack .face {
+    grid-area: 1 / 2 / 3 / 3;
+    justify-self: end;
+  }
+  .viewport:not([data-text]):is(.phone, .tablet) .timeline.stack .face:has(+ .face) {
+    margin-right: 20px;
+  }
+}
+.eventRow.live:before {
+  background: #cd3d20;
+}
+.timeLabel {
+  display: block;
+  background: var(--sun);
+  color: #102043;
+  padding: 2px 7px;
+  border-radius: 16px;
+  font-size: 0.89em;
+  font-weight: 650;
+  margin-top: 4px;
+  width: fit-content;
+}
+.timeLabel.current {
+  background: #cd3d20;
+  color: white;
+}
+.mac .eventRow {
+  min-height: 56px;
+}
+.mac .timeline.stack .quiet {
+  min-height: 32px;
+  padding-block: 3px;
+}
+.mac .timeline.stack .quiet:before {
+  top: 6px;
+  bottom: 6px;
+}
+.now,
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--small);
+  font-weight: 600;
+}
+.divider {
+  color: var(--sub);
+  margin-top: 10px;
+}
+.now {
+  color: #d04023;
+}
+.now span {
+  color: white;
+  background: #cd3d20;
+  border-radius: 26px;
+  font-size: 0.92em;
+  padding: 3px 8px;
+}
+.now:after,
+.divider:after {
+  content: '';
+  height: 1px;
+  flex: 1;
+  background: currentColor;
+}
+.divider:after {
+  background: var(--hair);
+}
+.todoRow,
+.listRow {
+  gap: 6px;
+  align-items: center;
+}
+.todoRow button.grow,
+.listRow button.grow {
+  justify-content: flex-start;
+  display: block;
+  padding: 6px 0;
+  overflow-wrap: anywhere;
+}
+.todoRow small {
+  padding-top: 3px;
+}
+.checkButton {
+  width: var(--tap);
+  flex-shrink: 0;
+}
+.checkButton span {
+  width: 1.4em;
+  height: 1.4em;
+  border-radius: 50%;
+  border: 1.45px solid var(--ink);
+  display: grid;
+  place-items: center;
+}
+.checkButton[aria-checked='true'] span {
+  background: var(--ink);
+  color: var(--row);
+  --icon: 1em;
+}
+.checked .grow {
+  text-decoration: line-through;
+  color: var(--sub);
+}
+.kid {
+  background: color-mix(in srgb, var(--tint) 7%, var(--row));
+  border-radius: 12px;
+  padding: 8px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.kid .line {
+  min-height: 34px;
+}
+.kid .wrap {
+  gap: 7px;
+}
+.kid small {
+  margin-left: auto;
+}
+.choreDot {
+  height: 38px;
+  min-width: 38px;
+  min-height: 38px;
+  padding: 0 8px;
+  color: var(--tint);
+  background: var(--row);
+  border-radius: 12px;
+}
+.stars {
+  background: var(--pale);
+  gap: 6px;
+  border-radius: 22px;
+  padding: 3px 10px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  font-size: var(--body);
+}
+.stars svg {
+  color: var(--gold);
+  --icon: 1em;
+}
+.twocol {
+  display: grid;
+  align-content: start;
+  column-gap: 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.twocol .listRow {
+  break-inside: avoid;
+  gap: 2px;
+}
+.twocol .listRow .face {
+  display: none;
+}
+.widget.photo {
+  padding: 0;
+}
+.photoButton {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  flex: 1;
+  background: var(--night);
+}
+.personalPhoto {
+  container: frame-photo / size;
+  overflow: hidden;
+}
+/* Anchor the fade to the caption, so even a white photo behind the
+   first line has enough contrast on short and wide cards. */
+.photoButton .shade {
+  --fade: clamp(40px, 32cqh, 148px);
+  inset: auto 0 0;
+  padding: var(--fade) 16px 16px;
+  background: linear-gradient(transparent, #0009 var(--fade), #000a);
+}
+.personalPhoto .shade {
+  gap: 3px;
+}
+.personalPhoto .shade strong {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: var(--body);
+  overflow-wrap: anywhere;
+}
+.mac .personalPhoto .shade strong {
+  -webkit-line-clamp: 1;
+}
+.mac .personalPhoto .shade,
+.mac .personalPhoto .shade small {
+  color: #fff6e5;
+}
+.mac .personalPhoto .shade {
+  background: linear-gradient(transparent, #1a2150b3 var(--fade), #1a2150bf);
+}
+.sample {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.shade {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-end;
+  text-align: left;
+  background: linear-gradient(transparent 50%, #112033bb);
+  color: white;
+  padding: var(--pad);
+}
+.shade small {
+  color: white;
+}
+.widget.note,
+.widget.note textarea {
+  background: var(--pale);
+}
+.widget.note textarea {
+  border: none;
+}
+.clock {
+  font-size: var(--title);
+  font-variant-numeric: tabular-nums;
+}
+.ruled {
+  flex: 1;
+  background: repeating-linear-gradient(transparent 0 55px, var(--hair) 55px 56px);
+  min-height: 160px;
+}
+.ruled .listRow {
+  min-height: 56px;
+  border-bottom: 1px solid var(--hair);
+  background: var(--paper);
+}
+.rest {
+  background: var(--night) url(/art/paintings/golden-plate.jpg) center/cover;
+  width: 100%;
+  height: 100%;
+  color: #fff6e5;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: flex-start;
+  padding: 7%;
+  text-shadow: 0 2px 18px #14203a88;
+}
+.rest.night {
+  background-image: url(/art/paintings/plate-night.jpg);
+}
+.rest time {
+  font: 9cqw Gloock;
+}
+.rest small {
+  margin-top: auto;
+  color: #fff6e5;
+}
+@container (max-width:599px) {
+  .eventRow {
+    min-height: 68px;
+  }
+  .filters {
+    min-height: 38px;
+  }
+  .cardHead .icon {
+    min-width: 30px;
+  }
+}
+@container (max-width:380px) {
+  .actions .pill .icon {
+    width: 42px;
+  }
+  .actions {
+    gap: 5px;
+  }
+  .boardHeader .line {
+    gap: 6px;
+  }
+  .phone .peopleFilters {
+    gap: 4px;
+  }
+  .phone .peopleFilters .chip {
+    padding-right: 8px;
+    font-size: 13px;
+  }
+  .dateTitle h1 {
+    font-size: 24px;
+  }
+  .cardHead {
+    gap: 3px;
+  }
+  .cardHead button {
+    font-size: 12px;
+  }
+  .cardHead .sectionTitle {
+    font-size: 14px;
+  }
+  .card {
+    padding: 11px;
+  }
+  .connect {
+    flex-wrap: wrap;
+  }
+  .connect .sectionTitle {
+    font-size: 14px;
+  }
+}
+/* Keep the board bounded by its own device, including when several devices share the browser. */
+.content {
+  container-type: size;
+}
+.frame .today .board .kid {
+  padding: 6px 10px;
+}
+.frame .widget {
+  --gap: 10px;
+  --pad: 14px;
+  --tap: 44px;
+  --item: clamp(18px, 2.6cqmin, 23px);
+  --heading: var(--item);
+  --small: clamp(14px, 2cqmin, 18px);
+  font-size: var(--item);
+}
+.frame .boardHeader {
+  gap: 8px;
+}
+.widget .eventRow.past {
+  background: color-mix(in srgb, var(--tint) 4%, var(--row));
+}
+.widget .eventRow.past strong {
+  font-weight: 500;
+}
+.frame .widget .choreDot {
+  min-width: 46px;
+  min-height: 46px;
+}
+.frame .widget .kid .wrap > small {
+  display: none;
+}
+.frame .widget .todoRow .danger {
+  color: var(--sub);
+}
+.frame .widget .todoRow .grow,
+.frame .widget .listRow .grow {
+  font-weight: 600;
+}
+.frame .widget .todoRow,
+.frame .widget .listRow {
+  min-height: 54px;
+}
+.frame .widget .eventRow {
+  min-height: 68px;
+}
+.frame .widget.schedule:has(.timeline.stack) {
+  padding-top: 5px;
+  gap: 6px;
+}
+.frame .widget .timeline.stack .eventTime {
+  flex: 0 0 calc(14px + 6.5em);
+  min-width: 0;
+  text-wrap: balance;
+}
+.frame .widget .timeline.stack .eventRow:not(.quiet) {
+  padding-block: 8px;
+}
+.frame .widget .timeline.stack .divider {
+  margin-top: 6px;
+}
+.frame .widget .eventRow.quiet {
+  padding: 7px;
+  min-height: 48px;
+}
+.frame .widget .eventRow.quiet:before {
+  top: 7px;
+  bottom: 7px;
+  left: 7px;
+}
+@container (max-width:940px) {
+  .frame .scheduleColumns.byPersonSchedule {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.frame .widget .photoButton {
+  container: frame-photo / size;
+  overflow: hidden;
+  background: var(--night);
+}
+.frame .widget .photoButton .shade {
+  font-size: var(--small);
+}
+.frameSlide,
+.frameArt {
+  position: absolute;
+  inset: 0;
+}
+/* Android PaintingPlacement keeps the house in view as the card changes
+   shape. In tall cards extend the sky and fade the path into the ground. */
+.frameArt {
+  --plate-width: max(100cqw, 200cqh);
+  --sky: #0e163b;
+  --ground: #10163a;
+  background: var(--sky);
+}
+.frameArt[data-plate='ending-night'] {
+  --sky: #101443;
+  --ground: #101444;
+}
+.frameArt[data-plate='hero-plate'] {
+  --sky: #2b3172;
+  --ground: #161b41;
+}
+.frameArt[data-plate='plate-day'] {
+  --sky: #4e9bdf;
+  --ground: #244b1f;
+}
+.frameArt[data-plate='plate-midday'] {
+  --sky: #5490cb;
+  --ground: #35482a;
+}
+.frameArt[data-plate='golden-plate'] {
+  --sky: #f59958;
+  --ground: #381939;
+}
+.frameArt .sample {
+  position: absolute;
+  bottom: 0;
+  width: var(--plate-width);
+  height: auto;
+  max-width: none;
+  left: clamp(calc(100cqw - var(--plate-width)), calc(62cqw - 0.73 * var(--plate-width)), 0px);
+}
+/* TodayPhoto uses PaintingView(windowAbove: 32). All six paintings
+   are 2:1 and the window ends 74% down the image. */
+@container frame-photo (aspect-ratio >= 5/4) {
+  .personalPhoto .frameArt .sample {
+    top: clamp(
+      calc(100cqh - 0.5 * var(--plate-width)),
+      calc(100cqh - 32px - 0.37 * var(--plate-width)),
+      0px
+    );
+    bottom: auto;
+  }
+}
+@container frame-photo (aspect-ratio < 5/4) {
+  .frameArt {
+    --plate-width: max(100cqw, 110cqh);
+  }
+  .frameArt .sample {
+    bottom: 16cqh;
+  }
+  .frameArt::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(transparent max(78.5cqh, calc(84cqh - 32px)), var(--ground) 84cqh);
+  }
+}
+.frame .widget .listRow .face,
+.frame .widget .todoRow .face {
+  width: 31px !important;
+  height: 31px !important;
+}
+.frame .clock {
+  line-height: 1;
+}
+.frame .scroll {
+  padding-top: 14px;
+}
+/* The tablet inspector and the main column both end above the bottom bar.
+   A final action below the source line must stay clickable. */
+.bottom .content,
+.bottom .inspector {
+  margin-bottom: calc(80px + env(safe-area-inset-bottom));
+}
+.bottom .scroll {
+  padding-bottom: var(--margin);
+}
+.phone .bottom:has(.entityPage) .content {
+  margin-bottom: 0;
+}
+.bottom .scroll:has(.home) {
+  scroll-padding-bottom: 86px;
+}
+.toast {
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+.toast button {
+  pointer-events: auto;
+  flex-shrink: 0;
+}
+.toast > span {
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+.toast.rewardPreview {
+  padding-block: 10px;
+  border-radius: 22px;
+}
+.toast.rewardPreview b {
+  display: block;
+  font-size: var(--small);
+}
+.phone .content > .rewardPreview,
+.viewport[data-text] .content > .rewardPreview {
+  flex-wrap: wrap;
+}
+.phone .content > .rewardPreview > span,
+.viewport[data-text] .content > .rewardPreview > span {
+  width: 100%;
+  padding-right: 8px;
+  -webkit-line-clamp: 3;
+}
+.setup.calendars .row select {
+  text-align: end;
+}
+.setup.calendars .card > label.row select {
+  max-width: 48%;
+}
+.setupCalendar .wrap {
+  margin-top: 8px;
+  gap: 6px;
+}
+.setupCalendar .wrap .chip {
+  min-height: 44px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  padding-inline: 10px;
+}
+.weekSample .eventTime {
+  border-left: 3px solid;
+  padding: 5px 10px;
+  min-width: 85px;
+  font-variant-numeric: tabular-nums;
+}
+.weekSample .row {
+  padding-inline: 0;
+}
+.draftFace {
+  display: flex;
+  justify-content: center;
+}
+
+/* LaunchStill uses the bare 120 pt crane. MacOpeningView uses 108 pt. */
+.launch img {
+  position: relative;
+  height: auto;
+}
+.launch[data-layout='mac'] img {
+  width: 108px;
+}
+@media (min-width: 1100px) and (pointer: fine) {
+  #root > .launch img {
+    width: 108px;
+  }
+}
+.launch :is(small, noscript) {
+  position: absolute;
+  top: calc(50% + 62px);
+  text-align: center;
+  padding: 0 24px;
+  font:
+    500 16px Onest,
+    sans-serif;
+  color: #f5f0e4c0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .launch:not([data-layout='mac'])::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle, rgb(242 166 90 / 22%) 8px, transparent 200px);
+  }
+  .splash::before {
+    animation: appear 0.65s ease-out;
+  }
+  .splash[data-layout='mac'] img {
+    animation: craneIn 0.5s ease-out;
+  }
+  /* Keep the slow-session progress label available to assistive technology. */
+  .splash small {
+    animation: appear 0.25s ease-out 2.5s backwards;
+  }
+}
+@keyframes craneIn {
+  from {
+    opacity: 0.85;
+  }
+}
+.labError {
+  flex-wrap: wrap;
+  align-items: center;
+  padding: 6px 14px;
+  font-size: 14px;
+}
+.labError span {
+  flex: 1 1 240px;
+}
+.labError.diskFull {
+  z-index: 23;
+  color: var(--ink);
+  line-height: 1.35;
+  gap: 4px;
+}
+.diskFull button {
+  min-height: 44px;
+  text-decoration: underline;
+}
+.labError a,
+.labError button {
+  font-weight: 600;
+  color: inherit;
+}
+
+.rail button.household > span {
+  width: 38px;
+  height: 38px;
+  flex: none;
+}
+.device:not(.folded) .rail button.household {
+  justify-content: flex-start;
+  text-align: left;
+  gap: 10px;
+  min-height: 66px;
+}
+.device:not(.folded) .rail button.household > span {
+  width: 44px;
+  height: 44px;
+}
+.rail .household :is(strong, small) {
+  display: block;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.syncNote {
+  flex-shrink: 0;
+  margin: 0 2px;
+  line-height: 1.3;
+  color: var(--sub);
+}
+.boardHeader .syncNote {
+  margin-top: 6px;
+}
+.content:has(> .pullSync) {
+  position: relative;
+}
+.pullSync {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 32px);
+  z-index: 5;
+  padding: 8px 14px;
+  background: var(--row);
+  border-radius: 24px;
+  box-shadow: var(--float);
+  pointer-events: none;
+}
+.syncNote svg {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+}
+
+.mac .detailPopover {
+  background: transparent;
+}
+.mac .detailPopover .sheet {
+  position: absolute;
+  max-height: calc(100% - 28px);
+  width: min(370px, 90%);
+  border: 1px solid var(--hair);
+  border-radius: 19px;
+  background: var(--sheet);
+  box-shadow: 0 12px 52px #151e3938;
+}
+.mac .detailPopover .sheetTop {
+  background: transparent;
+}
+.mac .detailPopover .sheetBody {
+  padding: 10px 18px 20px;
+}
+.mac .inspector[data-detail='askAbout'] {
+  width: 360px;
+}
+
+/* The undo notice floats above the tabs. Keep the last action reachable. */
+.device:has(> .toast) .scroll:has(.home, .entityPage, .taskSections) {
+  padding-bottom: calc(106px + env(safe-area-inset-bottom));
+  scroll-padding-bottom: 100px;
+}
+
+/* Keep feedback (and Undo) in the dialog's tab order without covering a field. */
+.sheet > .toast {
+  position: static;
+  transform: none;
+  flex: none;
+  align-self: center;
+  margin-block: 4px max(10px, env(safe-area-inset-bottom));
+  padding: 5px 9px 5px 15px;
+  column-gap: 8px;
+}
+.sheet > .toast button:not(.icon) {
+  max-width: 36%;
+}
+
+/* A phone event opens at the smaller detent. Other details size to their content. */
+.phone .overlay:is([data-detail='event'], [data-detail='todo']) > .sheet {
+  width: calc(100% - 16px);
+  margin-bottom: 8px;
+  border-radius: 36px;
+}
+.phone .sheet[data-detent='medium'] {
+  max-height: min(94%, max(54%, 340px));
+}
+.phone .sheet[data-detent='full'] {
+  height: 94%;
+}
+.phone .sheet[data-detent='full'] form {
+  flex: 1;
+}
+.phone :is(.sheet, .phoneSettings):has(> .sheetGrip) {
+  position: relative;
+  padding-top: 12px;
+  transition: translate 0.18s ease-out;
+}
+.phone :is(.sheet, .phoneSettings)[data-dragging='true'] {
+  transition: none;
+}
+.phone :is(.sheet, .phoneSettings) button.sheetGrip {
+  touch-action: none;
+  position: absolute;
+  z-index: 1;
+  margin: 0;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(100px, 30%);
+  height: 25px;
+  min-height: 25px;
+  padding: 0;
+  cursor: grab;
+  border-radius: 12px;
+  background: transparent;
+}
+.phone .sheetGrip:active {
+  cursor: grabbing;
+}
+.phone .sheetGrip:before {
+  position: absolute;
+  content: '';
+  top: 7px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 38px;
+  height: 5px;
+  border-radius: 5px;
+  background: var(--hair);
+}
+
+.weekWelcome {
+  padding: 12px;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+  max-height: 46%;
+  overflow-y: auto;
+}
+.weekWelcome h2 {
+  font-size: var(--heading);
+  overflow-wrap: anywhere;
+}
+.weekFaces {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0;
+}
+.weekFaces .face + .face {
+  margin-inline-start: -4px;
+}
+.weekWelcome button {
+  min-height: 44px;
+}
+.today > .connect {
+  flex: none;
+}
+.today > .connect .sectionTitle {
+  font-size: 15px;
+}
+.today > .connect button {
+  flex: none;
+  min-height: 38px;
+}
+@container (max-height:480px) {
+  .weekWelcome {
+    max-height: 36%;
+  }
+}
+
+/* Leave room for a camera inset in landscape, and keep the whole editor,
+   including Save, above a keyboard which overlays the layout viewport. */
+#root {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+  padding-top: env(safe-area-inset-top);
+}
+#root[data-keyboard] {
+  position: fixed;
+  top: var(--keyboard-top);
+  height: var(--keyboard-height);
+  padding-top: 0;
+}
+#root[data-keyboard] .phone .dock {
+  display: none;
+}
+#root[data-keyboard] .phone .content {
+  margin-bottom: 0;
+}
+#root[data-keyboard] .phone .toast {
+  bottom: 6px;
+}
+#root[data-keyboard] .phone .sheet.creating {
+  max-height: 100%;
+  height: 100%;
+}
+#root[data-keyboard] .phone .sheetBody {
+  padding-bottom: 12px;
+}
+#root[data-keyboard] .phone .sheetSave {
+  margin-block: 4px 8px;
+  min-height: 44px;
+}
+#root[data-keyboard] .phone .sheetTop {
+  padding-block: 4px;
+}
+#root[data-keyboard] :is(input, textarea) {
+  scroll-margin: 12px;
+}
+
+/* Family setup uses the native desktop painting and page measures. */
+.finishFamily {
+  display: contents;
+}
+.painting::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 42px;
+  background: linear-gradient(var(--night), transparent);
+}
+.nightHouse i {
+  border-radius: 2px;
+}
+.samplePeople,
+.samplePeople .line {
+  gap: 6px;
+}
+.weekColumns.card {
+  padding: 20px;
+  gap: 16px;
+  overflow-wrap: anywhere;
+}
+.weekColumns > .line {
+  align-items: flex-start;
+  gap: 8px;
+}
+.weekColumns .stack {
+  flex: 1 1 0;
+}
+.weekColumns .stack > :is(strong, .face, .everyone) {
+  align-self: center;
+  text-align: center;
+}
+.weekColumns .everyone {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: #14203a;
+  background: var(--sun);
+}
+.weekColumns .examplePlan {
+  --marker: light-dark(var(--tint-light, var(--gold)), var(--tint-dark, var(--gold)));
+  border-left: 3px solid var(--marker);
+  background: color-mix(in srgb, var(--marker) 10%, var(--row));
+  padding: 8px;
+  border-radius: 4px 9px 9px 4px;
+  font-size: 12px;
+}
+.weekColumns .examplePlan small {
+  color: var(--ink);
+  font-size: 11px;
+  margin-top: 2px;
+}
+.mac .setup {
+  display: flex;
+  overflow: hidden;
+  background: var(--sheet);
+}
+.mac .setup .painting {
+  height: 100%;
+  width: clamp(300px, 34%, 520px);
+  flex-shrink: 0;
+}
+.mac .setup.welcome .painting {
+  width: clamp(360px, 56%, 900px);
+}
+.mac .setup .nightHouse {
+  --art-width: max(100cqw, min(200cqh, (100cqw - 48px) / 0.43));
+  transform: none;
+}
+.mac .setupBody {
+  flex: 1;
+  overflow: auto;
+  scrollbar-width: thin;
+  scroll-padding-block: 60px 85px;
+}
+.mac .setupPage {
+  --gap: 12px;
+  --body: 15px;
+  --item: 13px;
+  --small: 11px;
+  --heading: 13px;
+  --lead: 16px;
+  --tap: 32px;
+  --corner: 15px;
+  --display: 30px;
+  width: min(100%, 624px);
+  font-size: 13px;
+  padding: calc(64px + clamp(0px, 30cqh - 192px, 120px)) 32px 20px;
+  margin: 0 auto;
+  gap: 16px;
+  min-height: 100%;
+}
+.setupBack {
+  display: contents;
+}
+.mac .setupPage > .setupBack:first-child {
+  display: flex;
+  align-self: stretch;
+  position: sticky;
+  top: 0;
+  background: var(--sheet);
+  z-index: 2;
+  margin-top: calc(-48px - clamp(0px, 30cqh - 192px, 120px));
+  margin-bottom: clamp(0px, 30cqh - 192px, 120px);
+  box-shadow: 0 0 0 6px var(--sheet);
+}
+.mac .setupBack > button.back {
+  padding: 0;
+}
+.mac .setupPage input:not([type='checkbox']) {
+  min-height: 38px;
+  font-size: 16px;
+  padding: 8px 12px;
+  font-weight: 500;
+  border-radius: 10px;
+}
+.mac .setupPage :is(.solid, .explore) {
+  min-height: 40px;
+  font-size: 14px;
+}
+.mac .setupPage > .solid {
+  align-self: flex-start;
+  width: min(100%, 300px);
+}
+.mac .welcome .setupPage {
+  --display: 44px;
+  padding: 32px 24px;
+  width: min(100%, 348px);
+  min-height: 0;
+  margin: auto;
+  gap: 12px;
+}
+.mac .welcome .setupPage h1 {
+  letter-spacing: -0.015em;
+}
+.mac .welcome .setupPage h2 {
+  font-size: 15px;
+  line-height: 1.45;
+  font-weight: 500;
+  margin-top: -4px;
+  text-wrap: pretty;
+}
+.mac .welcome .setupPage form {
+  margin-top: 18px;
+}
+.mac .welcome .setupPage label {
+  font-weight: 600;
+}
+.mac .welcome .setupPage .solid {
+  align-self: stretch;
+  width: auto;
+}
+.mac .welcomeWays {
+  padding: 0 14px;
+  margin-top: 8px;
+}
+.mac .welcomeWays .row {
+  min-height: 44px;
+}
+.mac .welcome .explore {
+  background: var(--row);
+  gap: 10px;
+}
+.mac .setup.meet .setupPage {
+  gap: 0;
+  padding-bottom: 0;
+}
+.mac .meet input.familyTitle {
+  min-width: 0;
+  font:
+    30px/1.2 Gloock,
+    Georgia,
+    serif;
+  letter-spacing: -0.02em;
+  border: none;
+  border-bottom: 1px solid transparent;
+  padding: 6px 0;
+  border-radius: 0;
+  background: transparent;
+}
+.mac .meet input.familyTitle:focus {
+  outline: none;
+  border-bottom-color: var(--ink);
+  box-shadow: none;
+}
+.mac .meet .whoLives {
+  justify-content: space-between;
+  align-items: baseline;
+  margin: 8px 0 12px;
+}
+.mac .meet h1 {
+  font:
+    500 15px/1.3 Onest,
+    sans-serif;
+  letter-spacing: normal;
+  color: var(--sub);
+}
+.mac .familyRow {
+  display: grid;
+  grid-template-columns: 92px 1fr auto;
+  align-items: start;
+  gap: 0;
+  padding: 14px 0 11px;
+  margin: 0;
+  background: transparent;
+  box-shadow: none;
+  border: none;
+  border-radius: 0;
+  overflow: visible;
+}
+.mac .familyRow + .familyRow {
+  border-top: 1px solid var(--hair);
+}
+.mac .familyRow > h2 {
+  font-size: 13px;
+  margin-top: 29px;
+}
+.mac .familyRow > .chip {
+  grid-column: 3;
+  grid-row: 1;
+  margin-top: 22px;
+}
+.mac .familyRow .cast {
+  padding: 0;
+  gap: 14px 6px;
+}
+.mac .familyRow .cast:empty {
+  display: none;
+}
+.mac .familyRow .cast button {
+  gap: 6px;
+  padding: 0 2px;
+  overflow-wrap: anywhere;
+}
+.mac .familyRow .cast button small {
+  margin-top: -4px;
+}
+.mac .familyRow .addFace {
+  color: var(--sub);
+  border-color: var(--sub);
+  width: 76px;
+  height: 76px;
+}
+.mac .addMember {
+  grid-column: 2 / -1;
+  display: grid;
+  grid-template-columns: 88px 1fr;
+  align-items: end;
+  margin-top: 6px;
+  gap: 2px 8px;
+}
+.mac .addMember .addFace {
+  align-self: center;
+  justify-self: center;
+  grid-row: 1 / 3;
+  font-size: 23px;
+  background: var(--paper);
+}
+.mac .addMember .line {
+  align-self: start;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.mac .addMember .line small {
+  margin-right: auto;
+}
+.mac .finishFamily {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  position: sticky;
+  z-index: 2;
+  bottom: 0;
+  margin-top: auto;
+  padding: 16px 0;
+  background: var(--sheet);
+  border-top: 1px solid var(--hair);
+}
+.mac .finishFamily button {
+  order: -1;
+  width: min(100%, 300px);
+  flex-shrink: 1;
+}
+@container (max-width: 850px) {
+  .mac .setup .painting {
+    width: min(34%, 100% - 370px);
+  }
+  .mac .setup.welcome .painting {
+    width: min(56%, 100% - 350px);
+  }
+}
+@container (max-width: 650px) {
+  .mac .setup .painting {
+    display: none;
+  }
+}
+
+/* On iPhone and iPad the confirmation belongs to the content column.
+   Give it its own row above the tabs so a tap cannot hit a covered item. */
+.content:has(> .toast) {
+  display: flex;
+  flex-direction: column;
+}
+.content:has(> .toast) > .scroll {
+  height: auto;
+  min-height: 0;
+  flex: 1;
+}
+.content > .toast {
+  flex: none;
+  position: static;
+  transform: none;
+  width: min(680px, calc(100% - 32px));
+  margin: 5px auto;
+  padding: 4px 6px 4px 18px;
+  color: var(--ink);
+  background: var(--row);
+  border: 1px solid var(--hair);
+  border-radius: 32px;
+  pointer-events: auto;
+  font-size: var(--item);
+  font-weight: 500;
+  gap: 4px;
+  max-height: max(75px, 36cqh);
+  overflow-y: auto;
+}
+.side .content > .toast {
+  margin-bottom: max(18px, env(safe-area-inset-bottom));
+}
+.content > .toast > span {
+  margin-right: auto;
+}
+.content > .toast > button:not(.icon) {
+  min-height: var(--tap);
+  border-radius: 24px;
+  padding: 6px 14px;
+  background: var(--paper);
+}
+.content > .toast > .icon {
+  --icon: 17px;
+  color: var(--sub);
+}
+.content > .toast:has(button:nth-of-type(3)),
+.viewport[data-text] .content > .toast {
+  flex-wrap: wrap;
+  border-radius: 22px;
+  padding-block: 9px;
+}
+.content > .toast:has(button:nth-of-type(3)) > span,
+.viewport[data-text] .content > .toast > span {
+  width: 100%;
+  padding-right: 8px;
+  -webkit-line-clamp: 2;
+}
+.content > .toast > .icon:last-child {
+  margin-left: auto;
+}
+.content > .toast > span + button:not(.icon) + .icon {
+  margin-left: 0;
+}
+.viewport[data-text] .content > .toast > button {
+  flex-shrink: 1;
+  font-size: min(var(--item), 24px);
+}
+
+/* A sheet can keep its own confirmation and Undo above the keyboard.
+   Stack the message above the controls and let a long notice scroll. */
+.viewport[data-text] :is(.content, .sheet) > .toast {
+  flex-wrap: wrap;
+  pointer-events: auto;
+  font-size: min(var(--body), 24px);
+  max-height: max(90px, 36cqh);
+  overflow-y: auto;
+  gap: 4px;
+}
+.viewport[data-text] :is(.content, .sheet) > .toast > span {
+  display: block;
+  flex-basis: 100%;
+  overflow: visible;
+  -webkit-line-clamp: unset;
+}
+.viewport[data-text] .sheet > .toast > button:not(.icon) {
+  min-height: 44px;
+  max-width: 100%;
+  font-size: min(var(--item), 24px);
+}
+.viewport[data-text] .sheet > .toast > .icon {
+  margin-left: auto;
+}
+
+/* Confirm over the intact editor. Its controls are inert until the
+   decision is made, including for keyboard and assistive technology. */
+.overlay:not(.detailPopover) .sheet[data-confirming] {
+  position: relative;
+  min-height: min(240px, 90%);
+}
+.discardLayer {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  padding: 14px;
+  display: grid;
+  place-items: center;
+  overflow-y: auto;
+  background: #0e152830;
+}
+.discardPrompt {
+  width: min(322px, 100%);
+  text-align: center;
+  display: grid;
+  gap: 6px;
+  border-radius: 26px;
+  padding: 16px 12px 12px;
+  color: var(--ink);
+  background: var(--glass);
+  backdrop-filter: blur(25px);
+  box-shadow: var(--float);
+}
+.discardPrompt h2 {
+  font-size: var(--item);
+  font-weight: 600;
+  padding: 4px 5px 10px;
+  overflow-wrap: anywhere;
+}
+.discardPrompt button {
+  min-height: var(--tap);
+  font-weight: 600;
+  font-size: var(--item);
+  background: var(--soft);
+  padding: 6px;
+  border-radius: 24px;
+}
+.phone .discardLayer {
+  align-items: start;
+  padding-top: 20px;
+}
+.phone .discardPrompt {
+  width: min(265px, 100%);
+}
+.viewport[data-text] .discardPrompt {
+  --item: clamp(22px, 6cqw, 30px);
+}
+
+/* When only a shallow strip remains above the phone keyboard, put the
+   primary action next to Cancel so a field and its cursor fit below them. */
+@container (height < 270px) {
+  #root[data-keyboard] .phone .sheet:not(.quickMenu) {
+    max-height: 100%;
+  }
+  #root[data-keyboard] .phone .sheet .handle {
+    display: none;
+  }
+  #root[data-keyboard] .phone .sheet:has(> .sheetGrip) {
+    padding-top: 0;
+  }
+  #root[data-keyboard] .phone .sheet.creating > form:has(.sheetSave) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(0, 1fr);
+    height: 100%;
+  }
+  #root[data-keyboard] .phone .creating .sheetTop {
+    display: flex;
+    padding-inline: 12px;
+  }
+  #root[data-keyboard] .phone .creating .sheetSave {
+    grid-column: 2;
+    grid-row: 1;
+    max-width: 60cqw;
+    margin: 4px 12px 4px 0;
+    font-size: 16px;
+    padding-inline: 18px;
+  }
+  #root[data-keyboard] .phone .creating .sheetBody {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    min-height: 0;
+  }
+  #root[data-keyboard] .phone .tickedDrawer {
+    position: relative;
+    bottom: auto;
+  }
+}
+.craneMark {
+  flex: none;
+  display: grid;
+  width: 34px;
+  height: 25px;
+}
+.craneMark i {
+  background: currentColor;
+}
+.phone .todayFilters.hasShortcuts {
+  gap: 4px;
+}
+.phone .todayFilters.hasShortcuts:has(.weather) {
+  flex-wrap: wrap;
+}
+.phone .todayFilters.hasShortcuts:has(.weather) .peopleFilters {
+  flex-basis: 100%;
+}
+.phone .todayFilters.hasShortcuts .weather {
+  margin-inline-start: auto;
+}

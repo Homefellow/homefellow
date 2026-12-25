@@ -1,0 +1,69 @@
+[package]
+name = "homefellow-core"
+description = "The household's database on one device: tables from descriptions, the one door, which change wins, undo and held entries."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+# Secure storage as plain files, for the thin build's simulators and tests only. Never enabled by the app.
+simulator-file-keys = []
+# Ask's agent on a computer, for Ask's own tests and checks:
+#   cargo test -p homefellow-core -p homefellow-ffi --features homefellow-core/agent
+agent = ["dep:oi-kit-agent", "dep:oi-kit-providers", "dep:rmcp", "dep:tokio", "dep:tokio-util", "dep:futures", "dep:anyhow", "dep:async-trait"]
+# Ask's agent with rustls TLS for talking to a model over https without OpenSSL (Android and Linux).
+agent-rustls = ["agent", "oi-kit-providers/rustls-tls"]
+# Ask's agent with Apple's native TLS (macOS).
+agent-native = ["agent", "oi-kit-providers/native-tls"]
+# And the small model on the device (llama.cpp), to check or measure it on a computer.
+local-model = ["agent", "oi-kit-providers/local-inference"]
+# Ask's agent plus on-device llama.cpp and Apple's native TLS (native macOS app).
+local-model-apple = ["local-model", "agent-native"]
+
+[dependencies]
+homefellow-protocol = { path = "../protocol" }
+rusqlite = { version = "0.43", features = ["bundled"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+unicode-normalization = "0.1"
+sha2 = "0.10"
+hex = "0.4"
+zeroize = "1"
+# Time zones for working out repeats: the zone database bundled in, so every device and test uses the same one.
+jiff = { version = "1", default-features = false, features = ["std", "tzdb-bundle-always"] }
+
+# Ask's agent (src/ask): Goose's library, pinned exactly because it is alpha; nothing from it leaves src/ask. An
+# iPhone build always has it. Elsewhere it is the `agent` feature, off by default, only because its few hundred
+# crates would slow every build of the workspace's tests.
+[target.'cfg(not(target_os = "ios"))'.dependencies]
+oi-kit-agent = { version = "=0.1.0-alpha.15", default-features = false, optional = true }
+oi-kit-providers = { version = "=0.1.0-alpha.15", default-features = false, optional = true }
+rmcp = { version = "3.11", default-features = false, features = ["server"], optional = true }
+tokio = { version = "1", default-features = false, features = ["rt", "rt-multi-thread", "sync", "time", "macros"], optional = true }
+tokio-util = { version = "0.7", default-features = false, optional = true }
+futures = { version = "0.3", default-features = false, features = ["std"], optional = true }
+anyhow = { version = "1", optional = true }
+async-trait = { version = "0.1", optional = true }
+
+# On an iPhone: the agent, the small model on the device, and https through Apple's own TLS for a model at an
+# address.
+[target.'cfg(target_os = "ios")'.dependencies]
+oi-kit-agent = { version = "=0.1.0-alpha.15", default-features = false }
+oi-kit-providers = { version = "=0.1.0-alpha.15", default-features = false, features = ["local-inference", "native-tls"] }
+rmcp = { version = "3.11", default-features = false, features = ["server"] }
+tokio = { version = "1", default-features = false, features = ["rt", "rt-multi-thread", "sync", "time", "macros"] }
+tokio-util = { version = "0.7", default-features = false }
+futures = { version = "0.3", default-features = false, features = ["std"] }
+anyhow = "1"
+async-trait = "0.1"
+
+[dev-dependencies]
+tempfile = "3"
+# Counting the statements a read runs, so Home's lists stay one query a table; tests only.
+rusqlite = { version = "0.43", features = ["bundled", "trace"] }
+# An independent reading of RFC 5545 (a port of python-dateutil), to check repeats against; tests only.
+rrule = { version = "0.14", default-features = false }

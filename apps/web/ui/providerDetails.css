@@ -1,0 +1,37 @@
+.pageColumns .policyGroup {
+  order: -5;
+}
+.pageColumns .contactGroup {
+  order: -4;
+}
+.providerDetail + .providerDetail {
+  border-top: 1px solid var(--hair);
+}
+.providerDetail > .line {
+  width: 100%;
+  text-align: left;
+  padding: 12px 0;
+  font-size: var(--body);
+  justify-content: space-between;
+}
+.providerDetail > .line > span {
+  align-items: start;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.providerDetail > .line > svg {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--soft);
+  padding: 7px;
+  flex-shrink: 0;
+}
+.providerDetail .contactChoices,
+.providerDetail > .chip {
+  margin-bottom: 12px;
+}
+.contactChoices > span {
+  user-select: text;
+  overflow-wrap: anywhere;
+}

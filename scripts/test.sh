@@ -1,0 +1,305 @@
+#!/usr/bin/env bash
+# Tiered local test runner for Homefellow. No model downloads or cloud credentials. The browser build may fetch wasi-libc on first use.
+#
+#   scripts/test.sh focus    Explain affected PR jobs and available edit checks
+#   scripts/test.sh [dev]    Rust development checks and guards (default)
+#   scripts/test.sh full     Broader Rust checks and available tools (see --help for skips)
+#   scripts/test.sh android  Kotlin bindings and Android JVM tests (no Android native library build)
+#   scripts/test.sh growth   Release-optimized calendar, backlog and recovery checks
+#   scripts/test.sh browser  Browser build and WASI checks (see apps/web/README.md for setup)
+#   scripts/test.sh --help   Show usage and what each tier runs
+set -euo pipefail
+
+usage() {
+    cat <<'EOF'
+Usage: scripts/test.sh [focus|dev|full|android|browser|growth|--help]
+
+Tiers (default: dev):
+  focus [--base COMMIT | --path FILE ...] [--run CHECK]
+        Explain PR selection and show edit checks. Dry run unless --run names a suggested check.
+
+  dev   Rust development checks and guards:
+          - cargo test --locked --workspace --exclude homefellow-sim --exclude homefellow-near --quiet
+          - cargo test --locked -p homefellow-core --features agent --lib ask:: --quiet
+          - cargo check --locked -p homefellow-ffi --no-default-features --quiet
+          - cargo check --locked -p homefellow-mailbox --no-default-features --quiet
+          - scripts/check-contracts.sh
+
+  full [--require-all]  Broader local check (browser and installed clients run separately):
+          - --require-all fails on missing tools and verifies all 620 history seeds.
+          - Everything in dev
+          - Standalone mailbox check (requires rustup target add wasm32-unknown-unknown)
+          - cargo fmt --check across all 5 Cargo workspaces
+          - cargo clippy --locked --workspace --all-targets -- -D warnings (+ ask-agent & service crates)
+          - cargo test --locked -p homefellow-sim -p homefellow-near --quiet (avoids re-running dev tests)
+          - cargo test --locked -p homefellow-core -p homefellow-ffi --features homefellow-ffi/ask-agent --quiet
+          - cargo test --locked -p homefellow-ffi --no-default-features --test open_versions --quiet
+          - cargo check --locked -p homefellow-ffi --no-default-features --features ask-local --quiet
+          - shellcheck -S warning on all tracked *.sh scripts (when shellcheck is installed)
+          - cargo deny --locked check across all 5 Cargo workspaces (when cargo-deny is installed)
+          - services/relay/check-config.sh (on Linux with systemd-analyze)
+          - apps/android/gradlew :app:testDebugUnitTest (when Java and ANDROID_HOME or ~/Android/Sdk are available)
+          - Swift screen inventory (when Node is installed)
+
+  growth  Time the multi-year calendar, foreground saves during sync and offline backup restore.
+          - Runs seven named tests in release mode. Requires no model or external endpoint.
+          - HF_GROWTH_TASKS selects the foreground workload (100, 3300 or 20000, default 3300).
+
+  android [--tests CLASS.METHOD]
+           Generate Kotlin bindings from the host Rust library and run the JVM tests.
+           Requires Java and the Android SDK. No Android native toolchain is needed.
+
+  browser  Browser client (requires Node, npm ci in apps/web, WASI and wasm-bindgen, see apps/web/README.md):
+          - TypeScript, Prettier, Rust formatting and Clippy for both WebAssembly targets
+          - Locked browser build and offline core integration tests
+          - Install Chromium and WebKit and run (cd apps/web && npm run test:smoke) separately
+          - For all standard UI specs run (cd apps/web && npm test)
+
+Environment:
+  CARGO_TARGET_DIR   Preserved if set by the caller.
+  TMPDIR             Preserved if set; otherwise uses tmpfs (/dev/shm) on Linux for faster SQLite tests.
+EOF
+}
+
+tier="${1:-dev}"
+case "$tier" in
+    focus)
+        shift
+        exec python3 -IB "$(dirname "$0")/contracts/focus.py" "$@"
+        ;;
+    dev|full|android|browser|growth) ;;
+    -h|--help|help)
+        usage
+        exit 0
+        ;;
+    *)
+        echo "unknown tier: $tier" >&2
+        echo "run 'scripts/test.sh --help' for usage." >&2
+        exit 64
+        ;;
+esac
+
+require_all=0
+android_options=(-PskipCore)
+if [[ "$tier" = full && "$#" = 2 && "$2" = --require-all ]]; then
+    require_all=1
+elif [[ "$tier" = android && "$#" = 3 && "$2" = --tests && "$3" =~ ^[[:alnum:]_.]+$ ]]; then
+    android_options+=(--rerun --tests "$3")
+elif [ "$#" -gt 1 ]; then
+    echo "unexpected extra arguments: ${*:2}" >&2
+    exit 64
+fi
+
+root="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$root"
+export PATH="$HOME/.cargo/bin:$PATH"
+if [ -n "${CARGO_TARGET_DIR:-}" ]; then
+    export CARGO_TARGET_DIR
+fi
+
+# Put SQLite test temp files on tmpfs (/dev/shm) when available so commits don't wait on disk fsync.
+created_tmp=""
+if [ -z "${TMPDIR:-}" ] && [ -d /dev/shm ] && [ -w /dev/shm ]; then
+    created_tmp="$(mktemp -d /dev/shm/homefellow-test.XXXXXX)"
+    export TMPDIR="$created_tmp"
+    trap 'rm -rf "$created_tmp"' EXIT
+fi
+
+started="$(date +%s)"
+step() { printf '==> %s\n' "$*"; }
+
+growth_case() {
+    local name="$1"
+    shift
+    step "$name"
+    # Cargo succeeds on an empty filter. Require the individual result.
+    cargo test --locked --release "$@" "$name" -- --ignored --exact --nocapture --format=pretty --color=never |
+        awk '{ print } /^test result: ok\. 1 passed; 0 failed; 0 ignored;/ { seen=1 } END { exit !seen }'
+}
+
+run_growth() {
+    growth_case tests::calendar_size::six_thousand_events_over_four_years -p homefellow-core --lib
+    growth_case tests::calendar_size::three_thousand_events_read_and_read_again -p homefellow-core --lib
+    growth_case tests::screens::a_year_of_the_agenda_for_a_busy_household -p homefellow-core --lib
+    growth_case complete::earlier_events_keep_all_appointments_from_ics -p homefellow-node --test calendars
+    growth_case complete::earlier_events_keep_all_appointments_from_caldav -p homefellow-node --test calendars
+    growth_case exchange::foreground_during_catchup -p homefellow-ffi --test keychain
+    growth_case tests::handle::growth::reader_replacement_and_recovery_over_time -p homefellow-ffi --lib
+}
+
+run_dev() {
+    step "cargo test (core workspace, excluding sim and near)"
+    cargo test --locked --workspace --exclude homefellow-sim --exclude homefellow-near --quiet
+
+    step "cargo test (homefellow-core Ask agent unit tests)"
+    cargo test --locked -p homefellow-core --features agent --lib ask:: --quiet
+
+    step "cargo check (homefellow-ffi without file-keys)"
+    cargo check --locked -p homefellow-ffi --no-default-features --quiet
+
+    step "cargo check (homefellow-mailbox without default features)"
+    cargo check --locked -p homefellow-mailbox --no-default-features --quiet
+
+    step "contract checks"
+    scripts/check-contracts.sh
+
+}
+
+run_android() {
+    local sdk="${ANDROID_HOME:-$HOME/Android/Sdk}"
+    local target="${CARGO_TARGET_DIR:-$root/target}"
+    local bindings="$root/apps/android/app/build/generated/uniffi"
+    # JVM tests compile the Kotlin API without loading any Android library. Use
+    # the host's UniFFI metadata with the same key-store boundary as the APK.
+    step "Android JVM bindings (host Rust library)"
+    cargo build --locked --no-default-features -p homefellow-ffi --features bindgen \
+        --target-dir "$target" --lib --bin uniffi-bindgen
+    "$target/debug/uniffi-bindgen" generate --library "$target/debug/libhomefellow_ffi.a" \
+        --language kotlin --out-dir "$bindings" --no-format
+    step "Android JVM unit tests"
+    (cd "$root/apps/android" && ANDROID_HOME="$sdk" ./gradlew :app:testDebugUnitTest "${android_options[@]}")
+}
+
+# A release rehearsal needs the complete local set. A normal full run
+# continues to report tools unavailable on this developer's platform.
+unavailable() {
+    if [ "$require_all" -eq 1 ]; then
+        echo "Required check unavailable: $1" >&2
+        exit 1
+    fi
+    step "$1"
+}
+
+require_inputs() {
+    local key
+    for key in FROM RUNS STEPS DEVICES HOMEFELLOW_SEED HOMEFELLOW_ROUGH_RUNS HOMEFELLOW_SYNC_RANDOM_RUNS HOMEFELLOW_SIM_MAILBOX; do
+        if [ -n "${!key:-}" ]; then
+            echo "Full history coverage requires the default inputs. Unset $key." >&2
+            exit 1
+        fi
+    done
+    for key in shellcheck cargo-deny systemd-analyze java node npm; do
+        command -v "$key" >/dev/null || unavailable "$key"
+    done
+    [ -d "${ANDROID_HOME:-$HOME/Android/Sdk}" ] || unavailable "Android SDK"
+}
+
+run_simulations() (
+    if [ "$require_all" -eq 1 ]; then
+        export HF_HISTORY_PARTS=2
+        if [ -z "${HF_HISTORY_RECEIPTS:-}" ]; then
+            HF_HISTORY_RECEIPTS="$(mktemp -d)"
+            trap 'rm -rf -- "$HF_HISTORY_RECEIPTS"' EXIT
+        else
+            # An old receipt must never fill a hole in this run.
+            mkdir -- "$HF_HISTORY_RECEIPTS"
+        fi
+        HF_HISTORY_RECEIPTS="$(cd "$HF_HISTORY_RECEIPTS" && pwd)"
+        export HF_HISTORY_RECEIPTS
+    fi
+    cargo test --locked -p homefellow-sim -p homefellow-near --quiet
+    if [ "$require_all" -eq 1 ]; then
+        python3 -IB scripts/contracts/histories.py "$HF_HISTORY_RECEIPTS"
+    fi
+)
+
+run_full() {
+    if [ "$require_all" -eq 1 ]; then require_inputs; fi
+    run_dev
+
+    step "cargo check (standalone mailbox for WebAssembly)"
+    cargo check --locked -p homefellow-mailbox --no-default-features --target wasm32-unknown-unknown
+
+    step "cargo fmt (all 5 Cargo workspaces)"
+    cargo fmt --all --check
+    cargo fmt --manifest-path services/mailbox/Cargo.toml --check
+    cargo fmt --manifest-path apps/web/Cargo.toml --check
+    cargo fmt --manifest-path services/wake/Cargo.toml --check
+    cargo fmt --manifest-path services/relay/check/Cargo.toml --check
+
+    step "cargo clippy (workspace + ask-agent + standalone service crates)"
+    cargo clippy --locked --workspace --all-targets -- -D warnings
+    cargo clippy --locked -p homefellow-core -p homefellow-ffi --features homefellow-ffi/ask-agent --all-targets -- -D warnings
+    cargo clippy --locked --manifest-path services/mailbox/Cargo.toml --all-targets -- -D warnings
+    cargo clippy --locked --manifest-path services/wake/Cargo.toml --all-targets -- -D warnings
+    cargo clippy --locked --manifest-path services/relay/check/Cargo.toml --all-targets -- -D warnings
+
+    step "cargo test (homefellow-sim, homefellow-near, and service unit tests)"
+    run_simulations
+    cargo test --locked --manifest-path services/mailbox/Cargo.toml --lib --quiet
+    cargo test --locked --manifest-path services/wake/Cargo.toml --lib --quiet
+
+    step "cargo test (homefellow-core + homefellow-ffi with ask-agent)"
+    cargo test --locked -p homefellow-core -p homefellow-ffi --features homefellow-ffi/ask-agent --quiet
+
+    step "refuse unsupported household rules without simulator controls"
+    cargo test --locked -p homefellow-ffi --no-default-features --test open_versions --quiet
+
+    step "cargo check (homefellow-ffi with ask-local, no file-keys)"
+    cargo check --locked -p homefellow-ffi --no-default-features --features ask-local --quiet
+
+    if command -v shellcheck >/dev/null 2>&1; then
+        step "shellcheck (all tracked *.sh scripts)"
+        git ls-files -z '*.sh' | xargs -0 shellcheck -S warning
+    else
+        unavailable "shellcheck (skipped: shellcheck not installed)"
+    fi
+
+    if command -v cargo-deny >/dev/null 2>&1; then
+        step "cargo deny (all 5 Cargo workspaces)"
+        cargo deny --locked check
+        cargo deny --locked --manifest-path services/mailbox/Cargo.toml --config deny.toml check
+        cargo deny --locked --manifest-path apps/web/Cargo.toml --config deny.toml check
+        cargo deny --locked --manifest-path services/wake/Cargo.toml --config deny.toml check
+        cargo deny --locked --manifest-path services/relay/check/Cargo.toml --config deny.toml check
+    else
+        unavailable "cargo deny (skipped: cargo-deny not installed)"
+    fi
+
+    if command -v systemd-analyze >/dev/null 2>&1; then
+        step "relay config check"
+        services/relay/check-config.sh
+    else
+        unavailable "relay config check (skipped: systemd-analyze not available)"
+    fi
+
+    local android_sdk="${ANDROID_HOME:-$HOME/Android/Sdk}"
+    if [ -d "$android_sdk" ] && command -v java >/dev/null 2>&1; then
+        run_android
+    else
+        unavailable "Android JVM unit tests (skipped: Android SDK or Java not available)"
+    fi
+
+    if command -v node >/dev/null 2>&1; then
+        step "Swift screen inventory"
+        (cd apps/web && node scripts/coverage.mjs)
+    else
+        unavailable "Swift screen inventory (skipped: Node unavailable)"
+    fi
+
+
+}
+
+case "$tier" in
+    dev) run_dev ;;
+    full) run_full ;;
+    growth) run_growth ;;
+    android) run_android ;;
+    browser)
+        step "browser client (types, formatting, WASI build and integration)"
+        (
+            cd apps/web
+            npm run check
+            npm run check:format
+            cargo fmt --check
+            cargo fmt --manifest-path agent/Cargo.toml --check
+            cargo clippy --locked --manifest-path agent/Cargo.toml --release --target wasm32-unknown-unknown -- -D warnings
+            npm run check:rust
+            npm run build
+            npm run test:core
+        )
+        ;;
+esac
+
+elapsed=$(( $(date +%s) - started ))
+printf 'PASS: scripts/test.sh %s (%ss)\n' "$tier" "$elapsed"

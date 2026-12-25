@@ -1,0 +1,436 @@
+.sheetTop.detailToolbar {
+  grid-template-columns: auto 1fr auto;
+  padding-block: 8px;
+}
+.sheetTop.detailToolbar > .line {
+  gap: 0;
+  border-radius: 26px;
+  background: var(--glass);
+  box-shadow: var(--float);
+}
+.sheetTop.detailToolbar > .line button {
+  background: transparent;
+  box-shadow: none;
+}
+.sheetTop.detailToolbar .icon {
+  padding: 0;
+}
+.sheet:has(.detailSummary) {
+  background: var(--sheet);
+}
+.sheet:has(.detailSummary) .sheetBody {
+  padding-top: 12px;
+  gap: 18px;
+}
+.detailSummary h1 {
+  font-size: var(--title, 28px);
+  line-height: 1.2;
+  margin-bottom: 6px;
+}
+.detailSummary p:empty {
+  display: none;
+}
+.detailSummary .struck {
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+}
+.doneSplit {
+  display: flex;
+  align-items: center;
+  align-self: flex-start;
+  background: var(--sun);
+  color: #14203a;
+  border-radius: 36px;
+}
+.doneSplit button {
+  font-size: var(--item);
+  padding-inline: 20px;
+  min-height: max(48px, var(--tap));
+  font-weight: 600;
+}
+.doneSplit button + button {
+  padding-inline: 14px;
+  position: relative;
+}
+.doneSplit button + button::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  width: 1px;
+  height: 55%;
+  background: #14203a40;
+}
+.detailGroup > h2 {
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--hair);
+}
+.detailGroup .row {
+  min-height: max(44px, var(--tap));
+}
+.viewport[data-text] .detailGroup .appointmentAction {
+  font-size: min(var(--item), 10cqw);
+}
+.detailGroup .line {
+  gap: 9px;
+}
+.detailGroup .wrap {
+  justify-content: flex-start;
+}
+.taskAssign {
+  position: relative;
+  cursor: pointer;
+}
+.taskAssign select {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  cursor: pointer;
+}
+.taskAssign:has(:focus-visible) {
+  outline: 3px solid #4086e4;
+  outline-offset: 1px;
+  border-radius: 6px;
+}
+
+.taskLink {
+  display: inline;
+  min-height: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--hair);
+  text-underline-offset: 3px;
+}
+.taskLink:hover {
+  text-decoration-color: currentColor;
+}
+
+.todoRow.held > button.grow {
+  text-decoration: line-through;
+  color: var(--sub);
+}
+.todoRow.held > button.grow small {
+  display: none;
+}
+.todoRow.held > .face {
+  opacity: 0.6;
+}
+
+.device.inspecting .scroll :is(.todoRow:has(> [aria-current]), .eventRow[aria-current]) {
+  background: var(--hair);
+  border-radius: 12px;
+}
+.recentTask button.grow {
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+}
+
+/* The 760 pt threshold uses the room left after the sidebar and inspector. */
+.mac .scroll:has(.taskSplit),
+.mac .device:has(> .toast) .scroll:has(.taskSplit) {
+  padding: 0;
+  overflow: hidden;
+}
+.taskSplit {
+  height: 100%;
+  display: grid;
+  grid-template-columns: 340px 1fr;
+  grid-template-rows: minmax(0, 1fr);
+}
+.taskSplit .taskIndex {
+  gap: 0;
+  border-right: 1px solid var(--hair);
+}
+.taskSplit .taskIndex > .search {
+  margin: 8px 18px 0;
+}
+.line.taskBar {
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.taskBar h1 {
+  font-size: var(--title);
+  margin-bottom: 2px;
+}
+.taskBar .grow {
+  min-width: 90px;
+}
+.taskSplit .taskBar .soft {
+  padding-inline: 9px;
+}
+.taskSplit .taskBar .grow {
+  flex-basis: 90px;
+}
+.taskBar button.icon {
+  padding: 0;
+}
+.taskBar .soft {
+  background: var(--row);
+}
+.taskSplit .taskBar {
+  padding: 23px 14px 15px 22px;
+  border-bottom: 1px solid var(--hair);
+}
+.taskSplit .taskSections,
+.taskDetailPane {
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.taskSplit .taskSections {
+  padding: 16px 14px 32px 18px;
+  flex: 1;
+  min-height: 0;
+}
+.mac .taskSections .sectionTitle {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin-left: 6px;
+}
+.taskSplit .taskSections .card {
+  background: transparent;
+  box-shadow: none;
+  border: none;
+  padding: 0;
+  border-radius: 0;
+  overflow: visible;
+}
+.taskSplit .todoRow {
+  padding: 3px 7px 3px 0;
+  border-radius: 10px;
+}
+.taskSplit .todoRow:hover {
+  background: var(--hair);
+}
+.taskSplit .todoRow:has(> [aria-current]) {
+  background: var(--row);
+  box-shadow: var(--card);
+}
+.taskDetailPane {
+  background: var(--row);
+}
+.taskDetailPane > .muted {
+  display: grid;
+  place-content: center;
+  font-size: var(--lead);
+  min-height: 100%;
+}
+.stack.taskInPane {
+  max-width: 700px;
+  min-height: 100%;
+  padding: 36px 26px 20px;
+  margin-inline: auto;
+  gap: 16px;
+  position: relative;
+  overflow-wrap: anywhere;
+}
+.line.taskPaneActions {
+  position: absolute;
+  right: 22px;
+  top: 34px;
+  gap: 6px;
+}
+.taskPaneActions button {
+  border-radius: 22px;
+  background: var(--paper);
+  padding-inline: 10px;
+}
+.taskInPane .detailSummary h1 {
+  padding-right: 107px;
+  min-height: 32px;
+}
+.taskInPane .detailGroup,
+.taskInPane .card {
+  background: transparent;
+  box-shadow: none;
+}
+.taskInPane .detailGroup {
+  padding-bottom: 2px;
+}
+.taskInPane .detailGroup .row {
+  border: none;
+}
+.taskInPane > small:last-child {
+  margin-top: auto;
+}
+.taskZero {
+  text-align: center;
+  align-items: center;
+  padding: 44px;
+}
+.device:has(> .toast) .taskSplit :is(.taskSections, .taskInPane) {
+  padding-bottom: 96px;
+}
+
+/* To-dos is pushed on top of Today. Compact puts a large title below
+   the tools, while the regular iPad bar has an inline title. */
+.phone .taskListPage .pageHeader {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 12px;
+  margin: 0 0 10px;
+}
+.phone .taskListPage .pageHeader > .grow {
+  grid-row: 2;
+  grid-column: 1/-1;
+}
+.phone .taskListPage .pageHeader > .line {
+  grid-column: 2;
+}
+.phone .taskListPage .pageHeader > .icon {
+  justify-self: start;
+}
+.phone .taskListPage .pageHeader h1 {
+  font-size: var(--display);
+}
+.phone .taskListPage .pageHeader p {
+  margin-top: 22px;
+}
+.phone .taskListPage .pageHeader .pill .icon {
+  width: 50px;
+}
+:is(.phone, .tablet) .taskListPage .taskSections {
+  gap: 26px;
+  margin-top: 12px;
+}
+:is(.phone, .tablet) .taskListPage .taskSections .sectionTitle {
+  font-weight: 600;
+  color: var(--sub);
+}
+:is(.phone, .tablet) .taskListPage .taskSections .smallGap {
+  gap: 12px;
+}
+:is(.phone, .tablet) .taskListPage .taskSections .card {
+  padding: 0;
+  margin-inline: -7px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: transparent;
+  box-shadow: none;
+}
+:is(.phone, .tablet) .taskListPage .todoRow {
+  padding: 6px 14px 6px 8px;
+}
+.phone .taskListPage .todoRow,
+.tablet .device.inspecting .taskListPage .taskSections .todoRow:has([aria-current]) {
+  background: var(--row);
+  border-radius: 14px;
+  box-shadow: var(--card);
+}
+:is(.phone, .tablet) .taskListPage .todoRow .grow {
+  padding-block: 10px;
+}
+.tablet .taskListPage .pageHeader > .line {
+  gap: 8px;
+}
+.tablet .taskListPage .pageHeader .pill .icon {
+  width: 55px;
+}
+@container (max-width:715px) {
+  .tablet .taskListPage .pageHeader {
+    flex-wrap: wrap;
+  }
+  .tablet .taskListPage .pageHeader > .line {
+    flex: 1 0 100%;
+    justify-content: flex-end;
+  }
+  .tablet .taskListPage .pageHeader .placeSearch {
+    flex: 1;
+    max-width: 248px;
+  }
+}
+
+.tablet .inspector:has(.detailSummary) .sheetTop button,
+.tablet .inspector:has(.detailSummary) .sheetTop .line {
+  box-shadow: none;
+  background: transparent;
+}
+.tablet .inspector:has(.detailSummary) .sheetTop > .icon {
+  padding: 0;
+}
+.tablet .inspector:has(.detailSummary) .sheet form,
+.tablet .inspector:has(.detailSummary) .sheetBody {
+  flex: 1;
+}
+.tablet .inspector .detailSummary h1 {
+  font-size: 32px;
+}
+.tablet .inspector .detailSource {
+  margin-top: auto;
+  padding-top: 12px;
+}
+@container (max-width:430px) {
+  .tablet .inspector .detailSummary h1 {
+    font-size: var(--title);
+  }
+}
+
+/* The row keeps its measured height and the primary action stays a real
+   checkbox. Horizontal swipes are optional on personal touch layouts. */
+.todoRow[data-task-swipe] {
+  touch-action: pan-y pinch-zoom;
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+.todoRow:has(> .taskSwipeActions) {
+  position: relative;
+  overflow: clip;
+}
+.todoRow:has(> .taskSwipeActions) > :not(.taskSwipeActions) {
+  translate: var(--task-shift) 0;
+}
+.taskSwipeActions {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  max-width: 100%;
+  z-index: 1;
+}
+.taskSwipeActions[data-side='leading'] {
+  left: 0;
+  translate: calc(-100% + var(--task-shift)) 0;
+}
+.taskSwipeActions[data-side='trailing'] {
+  right: 0;
+  translate: calc(100% + var(--task-shift)) 0;
+}
+.taskSwipeActions button {
+  flex: 1;
+  min-height: 0;
+  padding-inline: 6px;
+  font-size: clamp(14px, var(--small), 17px);
+  color: var(--row);
+  background: var(--ink);
+  line-height: 1.12;
+}
+.taskSwipeActions[data-side='trailing'] button:last-child {
+  color: var(--sheet);
+  background: var(--sub);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .todoRow:has(> .taskSwipeActions):not([data-sliding]) > * {
+    transition: translate 0.16s ease-out;
+  }
+}
+.viewport[data-text] .taskSwipeActions button span {
+  position: sticky;
+  top: 80px;
+  bottom: 80px;
+}
+@keyframes taskFade {
+  to {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.taskSections, .calendar) .todoRow.held {
+    animation: taskFade 0.2s linear 1.1s forwards;
+  }
+}

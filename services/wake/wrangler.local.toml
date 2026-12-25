@@ -1,0 +1,44 @@
+# For `wrangler dev` under check.sh only. check.sh first builds the Worker with the test hooks (a test names its
+# own namespace and limits) into build-local/:
+#   worker-build --release -d build-local . --features test-hooks
+# and passes the push key made for the run, and the scripted stand-in for Apple, with --var.
+#
+# Never deploy with this file, and a deploy with it fails: there's nowhere to deploy to (no route, no
+# workers.dev address) and its account id is not an account's.
+name = "homefellow-wake-local-never-deploy"
+main = "build-local/index.js"
+compatibility_date = "2026-08-01"
+account_id = "local-only-not-an-account"
+workers_dev = false
+preview_urls = false
+
+# As deployed: no invocation logs and no traces, so nothing here keeps a request's URL.
+[observability]
+enabled = true
+
+[observability.logs]
+enabled = true
+invocation_logs = false
+
+[observability.traces]
+enabled = false
+
+[[durable_objects.bindings]]
+name = "SHARD"
+class_name = "Shard"
+
+[[durable_objects.bindings]]
+name = "LIMIT"
+class_name = "Limit"
+
+[[durable_objects.bindings]]
+name = "TALLY"
+class_name = "Tally"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Shard", "Limit", "Tally"]
+
+[vars]
+# Short enough that a test can wait one out.
+WAKE_CONFIG = """{"ring_interval_ms": 2000, "ring_burst": 2, "max_registrations": 100000, "topics": ["org.homefellow.app"], "sandbox": true}"""

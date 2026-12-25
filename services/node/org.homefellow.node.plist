@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  The Homefellow home hub on a Mac that stays on (docs/home-node.md, "macOS"). A LaunchAgent: it runs while you're
+  logged in. Replace YOU with your short user name, then:
+
+    mkdir -p ~/Library/LaunchAgents ~/Library/Logs
+    cp org.homefellow.node.plist ~/Library/LaunchAgents/
+    launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/org.homefellow.node.plist
+
+  Before that: `homefellow-node init` with its data folder under ~/Library/Application Support (FileVault keeps it
+  encrypted), and a master key from `homefellow-node gen-master-key` kept outside that folder. Stop it with
+  `launchctl bootout gui/$(id -u)/org.homefellow.node`.
+-->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>org.homefellow.node</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/usr/local/bin/homefellow-node</string>
+        <string>run</string>
+        <string>--config</string>
+        <string>/Users/YOU/Library/Application Support/Homefellow Hub/node.toml</string>
+    </array>
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>HOMEFELLOW_NODE_MASTER_KEY_FILE</key>
+        <string>/Users/YOU/.config/homefellow/master.key</string>
+    </dict>
+    <key>RunAtLoad</key>
+    <true/>
+    <!-- Started again if it stops on its own; not after it's asked to stop. -->
+    <key>KeepAlive</key>
+    <dict>
+        <key>SuccessfulExit</key>
+        <false/>
+    </dict>
+    <key>ThrottleInterval</key>
+    <integer>30</integer>
+    <key>ProcessType</key>
+    <string>Background</string>
+    <key>Umask</key>
+    <integer>63</integer>
+    <key>StandardOutPath</key>
+    <string>/Users/YOU/Library/Logs/homefellow-node.log</string>
+    <key>StandardErrorPath</key>
+    <string>/Users/YOU/Library/Logs/homefellow-node.log</string>
+</dict>
+</plist>

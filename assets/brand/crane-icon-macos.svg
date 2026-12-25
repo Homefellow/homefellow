@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="sky-mac" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#253272"/>
+      <stop offset="100%" stop-color="#121A3F"/>
+    </linearGradient>
+    <radialGradient id="glow-mac" cx="50%" cy="48%" r="50%">
+      <stop offset="0%" stop-color="#F2A65A" stop-opacity="0.30"/>
+      <stop offset="100%" stop-color="#F2A65A" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="dock-shadow" x="-12%" y="-8%" width="124%" height="128%">
+      <feDropShadow dx="0" dy="18" stdDeviation="20" flood-color="#070A1A" flood-opacity="0.38"/>
+    </filter>
+    <clipPath id="squircle">
+      <rect x="100" y="100" width="824" height="824" rx="185" ry="185"/>
+    </clipPath>
+  </defs>
+  <g filter="url(#dock-shadow)">
+    <rect x="100" y="100" width="824" height="824" rx="185" ry="185" fill="url(#sky-mac)"/>
+  </g>
+  <g clip-path="url(#squircle)">
+    <rect x="100" y="100" width="824" height="824" fill="url(#glow-mac)"/>
+    <rect x="101.5" y="101.5" width="821" height="821" rx="183.5" ry="183.5" fill="none" stroke="#FFF6E5" stroke-opacity="0.14" stroke-width="3"/>
+    <g transform="translate(227 347) scale(4.75)" fill="#FFF6E5" stroke="#FFF6E5" stroke-width="2" stroke-linejoin="round">
+      <polygon points="26.2,2.2 60,36 68.6,47.6 41.6,47.6 25.6,3.6"/>
+      <polygon points="81.6,6.6 73.4,47 63.6,33.8"/>
+      <polygon points="2.4,25.8 40.6,51.6 72.6,51.6 103.6,17.6 106,17.6 117.6,28 103,25.6 84.6,55.6 60,66.2 33.2,56"/>
+    </g>
+  </g>
+</svg>

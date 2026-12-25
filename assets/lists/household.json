@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "equipment": {
+    "kitchen": ["fridge", "dishwasher", "oven"],
+    "systems": ["furnace", "air_conditioner", "water_heater", "smoke_alarm", "solar_panels", "inverter", "home_battery", "washer", "dryer"]
+  },
+  "room": {"kind": "other", "match": "kitchen", "area": "kitchen", "bookmark": "systems"},
+  "filters": ["furnace", "air_conditioner"],
+  "vehicles": ["car", "bicycle", "motorcycle"],
+  "motor": ["car", "motorcycle"],
+  "grooming": ["dog", "cat"],
+  "targets": {
+    "people": {"groups": ["people"], "whole": true},
+    "pets": {"groups": ["animals"], "whole": false},
+    "vehicles": {"groups": ["vehicles"], "whole": true},
+    "motor": {"groups": ["motor"], "whole": false},
+    "house": {"groups": ["appliances", "residents", "animals"], "whole": true},
+    "policy": {"groups": ["residents", "animals", "vehicles"], "whole": true},
+    "household": {"groups": [], "whole": true},
+    "default": {"groups": ["residents", "animals"], "whole": true}
+  },
+  "coverage": {
+    "health_insurance": "people",
+    "car_insurance": "motor",
+    "home_insurance": "household",
+    "renters_insurance": "household",
+    "dental_insurance": "people",
+    "vision_insurance": "people",
+    "pet_insurance": "pets",
+    "life_insurance": "people"
+  },
+  "providers": [
+    {"id": "vet", "group": "family", "area": "pets", "targets": "pets", "suggest": "animals", "related": ["groomer"]},
+    {"id": "doctor", "group": "family", "area": "care", "targets": "people", "suggest": "people", "field": "medical_specialty"},
+    {"id": "dentist", "group": "family", "area": "care", "targets": "people", "suggest": "people", "field": "dental_specialty"},
+    {"id": "school", "group": "family", "area": "care", "targets": "people", "suggest": "children"},
+    {"id": "childcare", "group": "family", "area": "care", "targets": "people", "suggest": "children"},
+    {"id": "groomer", "group": "family", "area": "pets", "targets": "pets", "suggest": "grooming", "related": ["vet"]},
+    {"id": "plumber", "group": "house", "area": "services", "targets": "house", "suggest": "household", "wide": true},
+    {"id": "electrician", "group": "house", "area": "services", "targets": "house", "suggest": "household", "wide": true},
+    {"id": "handyman", "group": "house", "area": "services", "targets": "house", "suggest": "household", "wide": true},
+    {"id": "heating_and_cooling", "group": "house", "area": "services", "targets": "house", "suggest": "household", "wide": true},
+    {"id": "mechanic", "group": "house", "area": "vehicles", "targets": "vehicles", "suggest": "motor"},
+    {"id": "cleaning", "group": "house", "area": "services", "targets": "default", "suggest": "household", "wide": true},
+    {"id": "landscaping", "group": "house", "area": "services", "targets": "default", "suggest": "household", "wide": true},
+    {"id": "internet", "group": "bills", "area": "bills", "targets": "default", "suggest": "household", "wide": true},
+    {"id": "electricity", "group": "bills", "area": "bills", "targets": "default", "suggest": "household", "wide": true},
+    {"id": "gas", "group": "bills", "area": "bills", "targets": "default", "suggest": "household", "wide": true},
+    {"id": "water", "group": "bills", "area": "bills", "targets": "default", "suggest": "household", "wide": true},
+    {"id": "phone", "group": "bills", "area": "bills", "targets": "default", "suggest": "household", "wide": true},
+    {"id": "insurer", "group": "bills", "area": "insurance", "targets": "policy", "suggest": "coverage", "wide": true, "field": "coverage_type"}
+  ]
+}

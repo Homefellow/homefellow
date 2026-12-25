@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lint>
+    <!-- UniFFI's generated bindings (scripts/build-core.sh) use java.lang.ref.Cleaner only when the class is
+         there, and fall back to JNA's own cleaner on older Android. -->
+    <issue id="NewApi">
+        <ignore path="build/generated/uniffi/**" />
+    </issue>
+</lint>

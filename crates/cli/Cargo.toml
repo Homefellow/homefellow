@@ -1,0 +1,23 @@
+[package]
+name = "homefellow-cli"
+description = "A device on the command line: the same JSON commands as the app, through the same code. For tests only."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "homefellow-cli"
+path = "src/main.rs"
+
+[dependencies]
+homefellow-ffi = { path = "../ffi" }
+serde_json = "1"
+
+[dev-dependencies]
+homefellow-protocol = { path = "../protocol" }
+homefellow-mailbox = { path = "../mailbox" }
+tempfile = "3"

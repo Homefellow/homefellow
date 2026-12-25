@@ -1,0 +1,12 @@
+# The relay's monthly transfer budget (services/relay/README.md, "Transfer budget"). Installed as
+# /etc/systemd/system/relay-budget.timer. It runs relay-budget.service a minute after boot, then every 5 minutes.
+[Unit]
+Description=Check the Homefellow relay's monthly transfer budget every 5 minutes
+
+[Timer]
+OnBootSec=1min
+OnCalendar=*:0/5
+AccuracySec=10s
+
+[Install]
+WantedBy=timers.target

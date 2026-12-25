@@ -1,0 +1,1091 @@
+.listIndex .tileIcon {
+  border-radius: 10px;
+  width: 34px;
+  height: 34px;
+}
+.listIndex .indexRow[aria-pressed='true'] {
+  color: var(--ink);
+  background: var(--soft);
+  border-radius: 12px;
+  padding-inline: 9px;
+}
+.indexRow {
+  min-height: 67px;
+}
+.indexRow .grow {
+  font-weight: 600;
+}
+.indexRow .contributors {
+  display: flex;
+  padding-left: 8px;
+}
+.indexRow .contributors .face {
+  margin-left: -6px;
+  box-shadow: 0 0 0 2px var(--row);
+}
+.phone .listIndex .card {
+  background: none;
+  box-shadow: none;
+  padding: 0;
+  display: grid;
+  gap: var(--gap);
+}
+.phone .listIndex .indexRow {
+  background: var(--row);
+  padding: 12px;
+  border-radius: var(--corner);
+  box-shadow: var(--card);
+}
+.phone .listIndex .pageHeader,
+.phone .shopping .pageHeader {
+  display: grid;
+  grid-template-columns: 1fr auto;
+}
+.phone .listIndex .pageHeader .grow,
+.phone .shopping .pageHeader .grow {
+  grid-area: 2/1/3/3;
+}
+.phone .listIndex .pageHeader > .line,
+.phone .shopping .pageHeader > .line {
+  grid-column: 2;
+}
+.shopping .ruled {
+  padding-block: 0;
+  min-height: 190px;
+}
+.shopping .listRow {
+  height: auto;
+  min-height: 50px;
+}
+.scroll:has(.shopping) {
+  background: var(--row);
+}
+.shopping .ruled,
+.shopping .listRow {
+  box-shadow: none;
+  border-radius: 0;
+}
+.shopping .regulars {
+  --icon: 14px;
+  gap: 8px;
+  flex: none;
+  flex-wrap: nowrap;
+  padding: 4px;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scroll-padding-inline: 4px;
+}
+.shopping .regulars > * {
+  flex: none;
+}
+.shopping .regulars button.chip {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.listsSplit > .shopping {
+  padding-inline: var(--gap);
+}
+/* All rows must contribute to scroll height when the checked-items drawer
+   takes space in the second pane. Keep keyboard focus clear of it. */
+.listsSplit .shopping .ruled {
+  flex: 1 0 auto;
+}
+.shopping .ruled :is(button, [role='checkbox']),
+.shopping .ruled .fresh {
+  scroll-margin-bottom: calc(var(--drawer-height, 0px) + 12px);
+}
+.shopping .addItem {
+  background: var(--paper);
+}
+.symbols .chip {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+}
+.choresPage .children {
+  align-items: start;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+}
+.choresPage .kid .stars {
+  border-radius: 26px;
+  font-size: var(--lead);
+  background: color-mix(in srgb, var(--tint) 15%, transparent);
+  color: var(--ink);
+  padding: 7px 13px;
+}
+.myChores .line {
+  width: 100%;
+  text-align: start;
+  flex-wrap: wrap;
+}
+.myChores .choreRow {
+  border-top: 1px solid var(--hair);
+}
+.myChores p {
+  margin-top: 8px;
+  color: var(--sub);
+}
+button.choreDot:disabled,
+.myChores .choreRow:disabled {
+  opacity: 1;
+}
+.choreRow .tileIcon {
+  border-radius: 12px;
+  color: var(--tint);
+  width: 38px;
+  height: 38px;
+}
+.choreCheck {
+  width: 1.5em;
+  height: 1.5em;
+  border: 2px solid var(--tint);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.choreRow[aria-pressed='true'] .choreCheck {
+  color: var(--row);
+  background: var(--tint);
+}
+.choreRow .worth,
+.allChores .worth {
+  color: var(--sun);
+  margin-left: 5px;
+  --icon: 1em;
+  vertical-align: middle;
+}
+.allChores .worth {
+  display: inline-flex;
+  --icon: 12px;
+}
+.allChores .swipeRow + .swipeRow {
+  border-top: 1px solid var(--hair);
+}
+.allChores .swipeFace,
+.goal[tabindex] {
+  -webkit-touch-callout: none;
+  user-select: none;
+  touch-action: pan-y pinch-zoom;
+}
+.goal .tileIcon {
+  border-radius: 50%;
+}
+.choreRow {
+  min-height: 62px;
+}
+.starTrack {
+  display: flex;
+  color: var(--hint);
+  max-width: 100%;
+  gap: 1px;
+}
+.starTrack svg {
+  max-height: 25px;
+  flex: 0 1 20px;
+  height: auto;
+}
+.starTrack .earned {
+  color: var(--sun);
+}
+.goal progress {
+  width: 100%;
+  accent-color: var(--sun);
+  height: 12px;
+}
+.goal {
+  padding: 4px;
+}
+.choresPage .columns.goals {
+  align-items: start;
+}
+.reached {
+  align-items: center;
+  padding-block: 2em;
+  text-align: center;
+}
+.reached .face {
+  box-shadow: 0 0 60px var(--sun);
+}
+.reached svg {
+  fill: currentColor;
+  width: 40px;
+  height: 40px;
+  animation: raise 0.4s;
+}
+/* SwiftUI presents this over the entire touch screen. The Mac uses a
+   520 by 440 sheet and reserves two lanes beside the words for stars. */
+:is(.phone, .tablet) .overlay[data-detail='reached'] {
+  background: transparent;
+}
+:is(.phone, .tablet) .overlay[data-detail='reached'] .sheet {
+  width: 100%;
+  height: 100%;
+  max-height: 100%;
+  border-radius: 0;
+  background: #1a2150eb;
+}
+.mac .overlay[data-detail='reached'] .sheet {
+  height: 440px;
+  width: min(520px, 96%);
+  background: var(--night);
+}
+.viewport:not(.frame) .overlay[data-detail='reached'] .sheet {
+  position: relative;
+  color: #fff6e5;
+  animation: appear 0.2s;
+}
+.overlay[data-detail='reached'] .handle {
+  display: none;
+}
+.viewport:not(.frame) .overlay[data-detail='reached'] form {
+  flex: 1;
+}
+.viewport:not(.frame) .overlay[data-detail='reached'] .sheetBody {
+  flex: 1;
+  align-items: center;
+  padding: max(48px, env(safe-area-inset-top)) 24px max(48px, env(safe-area-inset-bottom));
+  gap: 24px;
+}
+.viewport:not(.frame) .overlay[data-detail='reached'] .solid {
+  margin-bottom: auto;
+  min-width: min(300px, 100%);
+  min-height: 52px;
+  flex: none;
+  position: relative;
+}
+.mac .overlay[data-detail='reached'] .sheetBody > .icon {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  color: inherit;
+  background: #fff2;
+  z-index: 1;
+}
+.mac .device .overlay[data-detail='reached'] .solid {
+  min-width: 155px;
+  min-height: 36px;
+}
+.viewport:not(.frame) .reached {
+  position: relative;
+  align-items: center;
+  margin-top: auto;
+  padding: 0;
+  flex: none;
+  width: min(442px, 100%);
+  gap: 16px;
+}
+.mac .device .reached {
+  max-width: 320px;
+}
+.viewport:not(.frame) .reached h1 {
+  color: inherit;
+  text-wrap: balance;
+  font-size: 2em;
+  margin: 8px 0 0;
+}
+.viewport:not(.frame) .reached p {
+  color: #fff6e5df;
+  margin: 0;
+  font:
+    600 1.1em/1.32 Onest,
+    sans-serif;
+  text-wrap: balance;
+}
+.viewport:not(.frame) .reached :is(.face, .rewardIcon) {
+  outline: 3px solid var(--sun);
+  outline-offset: 4px;
+  box-shadow: 0 0 32px #ffd766b0;
+  animation: earnGlow 0.9s ease-out;
+}
+.rewardIcon {
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+}
+.mac .rewardIcon {
+  width: 88px;
+  height: 88px;
+}
+.reached .rewardIcon svg {
+  fill: none;
+  animation: none;
+}
+.fallingStars {
+  container-type: size;
+  position: absolute;
+  inset: 0;
+  color: var(--sun);
+  pointer-events: none;
+  overflow: hidden;
+}
+.fallingStars svg {
+  position: absolute;
+  top: -32px;
+  height: auto;
+  margin-left: -9px;
+  animation: earnFall 1.6s ease-in both;
+}
+@keyframes earnFall {
+  to {
+    transform: translateY(calc(100cqh + 32px));
+  }
+}
+@container (max-height:420px) {
+  .viewport:not(.frame) .overlay[data-detail='reached'] .sheetBody {
+    padding-block: max(20px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-bottom));
+    gap: 12px;
+  }
+  .viewport:not(.frame) .reached {
+    gap: 8px;
+  }
+}
+@keyframes earnGlow {
+  from {
+    box-shadow: 0 0 transparent;
+    outline-color: #ffd76666;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fallingStars {
+    display: none;
+  }
+}
+.frame .addItem {
+  min-height: 50px;
+}
+.shopping .ruled .listRow {
+  background: var(--row);
+}
+.shopping {
+  min-height: 100%;
+}
+.shopping .pageHeader .back {
+  justify-self: start;
+}
+.listIndex .card {
+  overflow-wrap: anywhere;
+}
+.viewport .sheetTop {
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, 2fr) minmax(max-content, 1fr);
+}
+.viewport .sheetTop button {
+  font-size: var(--body);
+  white-space: nowrap;
+}
+.choreDot:has(span) {
+  width: auto;
+  padding-inline: 10px;
+  border-radius: 13px;
+}
+.frame .scroll:has(.shopping) {
+  background: var(--paper);
+}
+.frame .addItem.frameAdd {
+  min-height: 44px;
+  border-radius: 40px;
+  font-weight: 600;
+  gap: 4px;
+  padding: 0 4px;
+}
+.frameAdd .grow {
+  padding-left: 44px;
+  min-height: 44px;
+}
+
+.frameLists.card {
+  --s: var(--frame-space);
+  --t: var(--frame-type);
+  --rule-gap: calc(52 * var(--s));
+  display: grid;
+  flex: 1;
+  min-height: 0;
+  grid-template-columns: min(33%, calc(420 * var(--s))) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: calc(56 * var(--s));
+  padding: calc(22 * var(--s)) calc(22 * var(--s)) 0;
+  overflow: hidden;
+}
+.frame[data-short] .frameLists {
+  --rule-gap: calc(36 * var(--s));
+}
+.frameLists .listIndex,
+.frameLists .shopping {
+  min-height: 0;
+  min-width: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  gap: calc(20 * var(--s));
+  padding-bottom: calc(24 * var(--s));
+}
+.frameLists .listIndex > .card {
+  box-shadow: none;
+  display: flex;
+  flex-direction: column;
+  gap: calc(12 * var(--s));
+  padding: 0;
+  overflow: visible;
+}
+.frameLists .listIndex .indexRow {
+  border-radius: calc(28 * var(--s));
+  padding: calc(18 * var(--s)) calc(22 * var(--s));
+  gap: calc(16 * var(--s));
+  min-width: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: calc(26 * var(--t));
+}
+.frameLists .indexRow strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: calc(25 * var(--t));
+}
+.frameLists .indexRow[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--row);
+}
+.frameLists .indexRow[aria-pressed='true'] strong {
+  font-size: calc(28 * var(--t));
+}
+.frameLists .indexRow .tileIcon {
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  border-radius: 50%;
+  width: calc(64 * var(--s));
+  height: calc(64 * var(--s));
+  --icon: calc(34 * var(--s));
+  color: inherit;
+}
+.frameLists .listIndex small {
+  padding: calc(16 * var(--s)) 0 0 calc(22 * var(--s));
+  font-size: calc(22 * var(--t));
+}
+.frameLists .shopping {
+  --item: calc(30 * var(--t));
+}
+.frameListHeading {
+  gap: calc(16 * var(--s));
+  padding-bottom: calc(20 * var(--s));
+  border-bottom: 2px solid var(--hair);
+}
+.frameListHeading h2 {
+  font-size: calc(42 * var(--frame-type));
+  overflow-wrap: anywhere;
+}
+.frameListHeading .icon {
+  padding: 0;
+}
+.frameListHeading .solid {
+  gap: 5px;
+}
+.frameLists .shopping .regulars {
+  font-size: calc(24 * var(--t));
+  gap: calc(10 * var(--s)) calc(12 * var(--s));
+  --icon: calc(26 * var(--s));
+  color: var(--sub);
+}
+.frameLists .regulars .chip {
+  font-size: inherit;
+  min-height: max(48px, calc(64 * var(--frame-space)));
+  padding: calc(8 * var(--s)) calc(20 * var(--s));
+  gap: calc(8 * var(--s));
+  color: var(--ink);
+}
+.frameLists .shopping .ruled,
+.frameTicked .checkedRows {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 var(--rule-gap);
+  align-content: start;
+  padding: 0;
+  background: transparent;
+  min-height: 0;
+  overflow: visible;
+  flex: none;
+}
+.frameLists .shopping .listRow {
+  min-height: max(52px, calc(80 * var(--s)));
+  gap: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--hair);
+}
+.frameLists .listRow button.frameTick {
+  display: flex;
+  text-align: left;
+  align-self: stretch;
+  gap: calc(22 * var(--s));
+  padding-left: calc(4 * var(--s));
+  font-size: var(--item);
+  font-weight: 500;
+}
+.frameLists .frameTick .tickCircle {
+  width: calc(52 * var(--s));
+  height: calc(52 * var(--s));
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--hint);
+  border-radius: 50%;
+}
+.frameLists .listRow .face {
+  width: calc(42 * var(--s)) !important;
+  height: calc(42 * var(--s)) !important;
+}
+.frameLists .listRow.checked {
+  color: var(--sub);
+}
+.frameLists .frameTick[aria-checked='true'] .tickCircle {
+  background: var(--hint);
+  color: var(--row);
+}
+.frameLists .frameTicked .disclosure {
+  justify-content: flex-start;
+  gap: calc(8 * var(--s));
+  font-size: calc(28 * var(--t));
+  color: var(--sub);
+  min-height: max(50px, calc(72 * var(--s)));
+  font-weight: 600;
+}
+@container frame-display (orientation:portrait) or (max-width:780px) {
+  .frameLists.card {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: calc(16 * var(--s));
+  }
+  .frameLists .listIndex {
+    flex-direction: row;
+    padding-bottom: calc(12 * var(--s));
+  }
+  .frameLists .listIndex > .card {
+    flex-direction: row;
+  }
+  .frameLists .listIndex small {
+    display: none;
+  }
+  .frameLists .listIndex .indexRow {
+    min-width: 132px;
+    max-width: max(290px, calc(420 * var(--s)));
+    flex: none;
+  }
+  .frameLists .shopping .ruled,
+  .frameTicked .checkedRows {
+    grid-template-columns: 1fr;
+  }
+}
+.listPreview {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.swipeRow {
+  position: relative;
+  overflow: hidden;
+}
+.swipeFace {
+  touch-action: pan-y;
+  position: relative;
+  background: var(--row);
+  user-select: none;
+  padding-right: var(--reveal);
+}
+.swipeFace[data-moving='false'] {
+  transition:
+    padding-right 0.18s ease,
+    translate 0.18s ease;
+}
+button.swipeRemove {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 85px;
+  border-radius: 24px;
+  min-height: 44px;
+  background: #c33431;
+  color: white;
+  font-weight: 600;
+  font-size: var(--small);
+  display: flex;
+  gap: 3px;
+  --icon: 16px;
+  z-index: 1;
+}
+button.swipeRemove.swipeEdit {
+  right: 89px;
+  width: 74px;
+  background: var(--ink);
+  color: var(--row);
+}
+.listRow button.grow.listTick {
+  display: flex;
+  align-self: stretch;
+  text-align: left;
+  gap: 8px;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.listRow .listTick .tickCircle {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.4em;
+  height: 1.4em;
+  border-radius: 50%;
+  border: 1.45px solid var(--ink);
+  margin-inline: max(0px, calc((var(--tap) - 1.4em) / 2));
+}
+.listTick[aria-checked='true'] .tickCircle {
+  background: var(--ink);
+  color: var(--row);
+  --icon: 1em;
+}
+.shopping .ruled .listRow,
+.shopping .swipeFace {
+  background: var(--row);
+}
+.shopping .checkedRows .swipeFace {
+  background: var(--paper);
+}
+.tickedDrawer {
+  position: sticky;
+  bottom: calc(-1 * var(--margin));
+  margin-top: auto;
+  background: var(--paper);
+  padding: 0 12px;
+  border-top: 1px solid var(--hair);
+  z-index: 1;
+}
+.listsSplit .tickedDrawer {
+  bottom: 0;
+}
+.listsSplit .tickedDrawer::after {
+  content: none;
+}
+.viewport.phone .tickedDrawer {
+  margin-inline: calc(-1 * var(--margin));
+  padding-inline: var(--margin);
+  padding-bottom: 7px;
+}
+.tickedDrawer:after {
+  content: '';
+  background: var(--paper);
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  height: var(--margin);
+}
+.tickedDrawer .disclosure {
+  justify-content: flex-start;
+  min-height: var(--tap);
+  font-size: var(--body);
+  font-weight: 600;
+  gap: 8px;
+}
+.tickedDrawer .checkedRows {
+  max-height: 38cqh;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.tickedDrawer .listRow {
+  border-top: 1px solid var(--hair);
+  background: var(--paper);
+}
+.shopping .striking {
+  color: var(--sub);
+  text-decoration: line-through;
+  padding-left: 12px;
+  opacity: 0.82;
+}
+.shopping .striking span {
+  margin-left: 10px;
+  overflow-wrap: anywhere;
+}
+.shopping .fresh .grow {
+  animation: groceryFlash 1.4s ease-out;
+}
+@keyframes groceryFlash {
+  from {
+    background: color-mix(in srgb, var(--sun) 58%, transparent);
+  }
+  to {
+    background: transparent;
+  }
+}
+.device .quickMenu.itemMenu .sheet {
+  position: absolute;
+  top: clamp(10px, calc(var(--target-y, 50%) - 102px), calc(100% - 195px));
+  left: clamp(8px, calc(var(--target-x, 50%) - 96px), calc(100% - 258px));
+  width: min(248px, 96%);
+}
+.quickMenu.itemMenu .sheetBody {
+  gap: 0;
+}
+.itemSource {
+  padding: 10px 13px;
+  font-size: var(--body);
+  text-align: center;
+}
+.itemSource time {
+  display: block;
+}
+.phone .shopping .pageHeader > .line {
+  gap: 2px;
+}
+.phone .scroll:has(> .stack > .shopping) > .stack {
+  flex-grow: 1;
+}
+.phone .shopping {
+  flex: 1 0 auto;
+  min-height: auto;
+}
+
+/* Android also fits the index under a collapsed rail on a foldable. */
+@container (max-width:779px) {
+  .tablet:where([data-android]) .masterDetail.listsSplit {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    height: 100%;
+    min-height: 0;
+    gap: 12px;
+  }
+  .tablet:where([data-android]) .listsSplit > .listIndex {
+    display: flex;
+    gap: 8px;
+  }
+  .tablet:where([data-android]) .listsSplit > .listIndex > .card {
+    overflow: auto;
+    scrollbar-width: thin;
+    display: flex;
+    gap: 8px;
+    padding: 3px 2px;
+    background: none;
+    box-shadow: none;
+  }
+  .tablet:where([data-android]) .listsSplit .listIndex .indexRow {
+    gap: 6px;
+    flex: none;
+    min-height: 32px;
+    min-width: 96px;
+    width: auto;
+    max-width: 88%;
+    border-radius: 30px;
+    background: var(--row);
+    box-shadow: var(--card);
+    border: 0;
+    padding: 4px 10px;
+    font-size: var(--body);
+  }
+  .tablet:where([data-android]) .listsSplit .indexRow .tileIcon {
+    width: 23px;
+    height: 23px;
+    border-radius: 50%;
+    color: inherit;
+    background: var(--hair);
+  }
+  .tablet:where([data-android]) .listsSplit .indexRow .grow {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .tablet:where([data-android]) .listsSplit .indexRow .listPreview,
+  .tablet:where([data-android]) .listsSplit .indexRow .contributors,
+  .tablet:where([data-android]) .listsSplit .indexRow small {
+    display: none;
+  }
+  .tablet:where([data-android]) .listsSplit .listIndex .indexRow[aria-pressed='true'] {
+    background: var(--ink);
+    color: var(--sheet);
+  }
+  .tablet:where([data-android]) .listsSplit > .shopping {
+    background: var(--row);
+    overflow: auto;
+    border-radius: var(--corner);
+    padding: var(--pad);
+  }
+}
+
+.mac .choresPage .children {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 258px), 1fr));
+}
+.mac .choresPage .kid {
+  background: var(--row);
+  padding: var(--pad);
+}
+.mac .choresPage .kid > .line {
+  border-radius: 13px;
+  padding: 9px;
+  background: color-mix(in srgb, var(--tint) 9%, var(--row));
+}
+.mac .choresPage .choreRow .tileIcon {
+  background: color-mix(in srgb, var(--tint) 10%, var(--row));
+}
+.mac .choresPage .goals .columns {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr));
+}
+.mac .choresPage .goal {
+  background: var(--paper);
+  border-radius: 12px;
+  padding: 10px;
+}
+.mac .choresPage .goal .line {
+  gap: 7px;
+}
+.mac .choresPage .goal .line .face {
+  max-width: 32px;
+  max-height: 32px;
+}
+.mac .choresPage .goal small {
+  font-size: 11px;
+}
+
+/* The personal chart keeps each child and their rows on a single card. */
+.viewport:is(.tablet, .phone) .choresPage .pageHeader {
+  display: grid;
+  grid-template-columns: var(--tap) minmax(0, 1fr) var(--tap);
+  column-gap: 6px;
+}
+.viewport:is(.tablet, .phone) .choresPage .pageHeader .grow {
+  grid-column: 2;
+  grid-row: 1;
+  justify-content: center;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  column-gap: 8px;
+}
+.viewport:is(.tablet, .phone) .choresPage .pageHeader > .line {
+  grid-column: 3;
+  grid-row: 1;
+}
+/* A folded tablet uses a text Back button. The icon-sized track on a
+   phone leaves no room for that label beside the chevron. */
+.viewport.tablet .choresPage .pageHeader:has(> .back:not(.icon)) {
+  grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
+}
+.viewport.tablet .choresPage .pageHeader > .back {
+  justify-self: start;
+  white-space: nowrap;
+}
+.viewport.tablet .choresPage .pageHeader > .line {
+  justify-self: end;
+}
+.viewport:is(.tablet, .phone) .choresPage .columns {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  align-items: start;
+}
+.viewport:not(.mac) .choresPage .pageHeader h1 {
+  font-size: 25px;
+}
+.viewport:not(.mac) .choresPage .pageHeader p {
+  margin-top: 0;
+}
+.viewport:not(.mac) .personalChores .kid {
+  background: var(--row);
+  border-radius: 20px;
+  padding: 12px 14px 2px;
+  gap: 8px;
+}
+.personalChores .kid .line + div {
+  border-top: 1px solid var(--hair);
+}
+.personalChores .kid .choreRow {
+  touch-action: pan-y pinch-zoom;
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+.viewport:not(.mac) .personalChores .kid .choreRow {
+  min-height: 74px;
+}
+.personalChores .kid .choreRow .tileIcon {
+  background: var(--paper);
+}
+.personalChores .kid .choreRow[aria-pressed='true'] .tileIcon {
+  background: var(--tint);
+  color: var(--row);
+}
+.personalChores .kid .choreRow[aria-pressed='true'] .grow {
+  text-decoration: none;
+}
+.personalChores .kid .muted {
+  padding: 14px 0;
+}
+.viewport:not(.mac) .personalChores .kid .choreRow + .choreRow {
+  border: 0;
+  position: relative;
+}
+.viewport:not(.mac) .personalChores .kid .choreRow + .choreRow:before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 48px;
+  border-top: 1px solid var(--hair);
+}
+.formOption {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 8px;
+}
+.commonChores .field {
+  flex: 1;
+}
+.commonChores {
+  align-items: flex-end;
+}
+.pickChildren {
+  align-items: flex-start;
+}
+.pickChildren button {
+  padding: 5px;
+  flex-direction: column;
+  gap: 8px;
+  font-size: var(--small);
+  font-weight: 600;
+  min-width: 68px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.pickChildren [aria-pressed='true'] .face {
+  box-shadow:
+    0 0 0 2px var(--row),
+    0 0 0 5px var(--tint);
+}
+.pickChildren [aria-pressed='true'] {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.sheet:has(.formOption) .wrap {
+  gap: 8px;
+}
+.sheet.creating:has(.formOption) {
+  background: var(--sheet);
+}
+.sheet.creating:has(.formOption) .sheetBody > h2 + .field input {
+  border-radius: 12px;
+  border-color: var(--hair);
+  min-height: 52px;
+}
+.sheet.creating:has(.formOption) .chip {
+  min-height: 40px;
+  border-color: var(--hair);
+  padding-inline: 12px;
+}
+.sheet.creating:has(.formOption) .symbols .chip {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  --icon: 22px;
+}
+.sheet .formOption .weekdays {
+  gap: 4px;
+}
+.sheet .formOption .weekdays .chip {
+  padding: 0;
+  width: 40px;
+  min-height: 40px;
+  justify-content: center;
+}
+.sheet .formOption .awardStars .chip {
+  gap: 2px;
+  --icon: 16px;
+  min-height: 44px;
+  color: var(--sun);
+  padding-inline: 14px;
+}
+.sheet .formOption .awardStars [aria-pressed='true'] {
+  border-color: var(--ink);
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+.mac .sheet:has(.formOption) :is(.formOption, .stack:has(> .symbols)) {
+  display: grid;
+  grid-template-columns: 86px minmax(0, 1fr);
+  gap: 8px;
+  padding-top: 0;
+}
+.mac .formOption h3,
+.mac .sheet:has(.formOption) .stack:has(> .symbols) > h3 {
+  padding-top: 8px;
+}
+.mac .sheet .formOption .weekdays .chip {
+  width: 32px;
+  min-height: 32px;
+}
+.mac .sheet .formOption .awardStars .chip {
+  min-height: 33px;
+}
+.mac .sheet:has(.formOption) .symbols .chip {
+  width: 36px;
+  height: 36px;
+}
+.mac .sheet:has(.formOption) .wrap {
+  gap: 6px;
+}
+.mac .sheet .formOption .often .chip {
+  font-size: 14px;
+  padding-inline: 10px;
+}
+/* Personal phone and tablet lists edit a single line in place. Keep that
+   entire line, including both actions, above the sticky checked group. */
+.shopping .editListRow {
+  gap: 6px;
+  padding: 5px 6px;
+  scroll-margin: 6px 0;
+}
+.shopping .ruled .editListRow {
+  background: var(--row);
+  border-bottom: 1px solid var(--hair);
+  scroll-margin-bottom: calc(var(--drawer-height, 0px) + 12px);
+}
+.shopping .editListRow > input {
+  font-size: max(16px, var(--item));
+  padding: 8px 10px;
+  min-height: var(--tap);
+  max-width: 100%;
+}
+.shopping .editListRow .line {
+  gap: 0;
+  flex: none;
+}
+.viewport[data-text] .editListRow {
+  flex-direction: column;
+  align-items: stretch;
+}
+.viewport[data-text] .editListRow .line {
+  align-self: flex-end;
+}
+
+/* Sideways phones have space beside the list title but little above
+   the checked drawer. Keep the first grocery visible without scrolling. */
+@container (width >= 540px) and (height < 460px) {
+  .viewport.phone:not([data-text]) .shopping {
+    gap: 8px;
+  }
+  .viewport.phone:not([data-text]) .shopping .pageHeader {
+    grid-template-columns: 100px minmax(0, 1fr) 100px;
+    margin-block: 0;
+  }
+  .viewport.phone:not([data-text]) .shopping .pageHeader .grow {
+    grid-area: 1 / 2;
+    text-align: center;
+  }
+  .viewport.phone:not([data-text]) .shopping .pageHeader .grow h1 {
+    font-size: 23px;
+  }
+  .viewport.phone:not([data-text]) .shopping .pageHeader .grow p {
+    margin-top: 0;
+    font-size: 13px;
+  }
+  .viewport.phone:not([data-text]) .shopping .pageHeader > .back {
+    justify-self: start;
+  }
+  .viewport.phone:not([data-text]) .shopping .pageHeader > .line {
+    grid-area: 1 / 3;
+    justify-self: end;
+  }
+}

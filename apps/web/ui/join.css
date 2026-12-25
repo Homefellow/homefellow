@@ -1,0 +1,78 @@
+.joinFaces {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.joinFaces button {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  flex-direction: column;
+  gap: 8px;
+  font-weight: 550;
+  padding: 8px 2px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  font-size: var(--item);
+}
+.joinFaces button > span {
+  max-width: 100%;
+}
+.joinFaces .other {
+  display: grid;
+  place-items: center;
+  width: 67px;
+  height: 67px;
+  border: 1px dashed var(--sub);
+  color: var(--sub);
+  border-radius: 50%;
+}
+.joining .joinCorrection {
+  align-self: flex-start;
+  min-height: 44px;
+  padding-inline: 4px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.joining .line h1 {
+  overflow-wrap: anywhere;
+}
+.copyPhones {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  --icon: 32px;
+  color: var(--ink);
+}
+.copyPhones svg:first-child:not(:last-child) {
+  color: var(--sub);
+}
+.copyPhones svg:nth-child(2) {
+  --icon: 22px;
+}
+.waitingForCopy .setupPage {
+  gap: 20px;
+}
+.waitingForCopy .setupPage .card {
+  gap: 8px;
+}
+.copyNotice.card {
+  flex: none;
+  background: var(--pale);
+  display: flex;
+  flex-wrap: wrap;
+  font-size: var(--body);
+  padding: 10px 14px;
+}
+.copyNotice .grow {
+  flex: 1 1 248px;
+}
+.copyNotice button {
+  min-height: 44px;
+  font-size: inherit;
+}
+@container (max-width:360px) {
+  .joinFaces {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

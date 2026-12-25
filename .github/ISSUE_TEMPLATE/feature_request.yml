@@ -1,0 +1,24 @@
+name: Feature or design proposal
+description: Suggest an improvement or discuss a design change before opening a PR
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This issue will be public.** Use fictional examples, such as the Riveras.
+        Please do not upload files or include real household details, invites, recovery words or raw logs.
+        For security concerns, email **security@homefellow.org** privately instead.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or need
+      description: What family or engineering problem does this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed approach
+      description: What would you like to happen? Consider how it would work offline or on a shared screen.
+    validations:
+      required: true

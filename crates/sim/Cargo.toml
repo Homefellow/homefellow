@@ -1,0 +1,22 @@
+[package]
+name = "homefellow-sim"
+description = "Several devices and one real in-process mailbox, with clocks and a wire a test controls, all inside one process."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+homefellow-core = { path = "../core" }
+homefellow-protocol = { path = "../protocol" }
+homefellow-mailbox = { path = "../mailbox" }
+tempfile = "3"
+
+[dev-dependencies]
+homefellow-core = { path = "../core", features = ["simulator-file-keys"] }
+homefellow-mailbox-client = { path = "../mailbox-client" }
+zeroize = "1"
+serde_json = "1"

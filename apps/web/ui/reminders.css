@@ -1,0 +1,42 @@
+.reminderChoices {
+  padding: 14px;
+}
+.viewport[data-text] [data-detail='reminders'] .centerCard .sheetBody {
+  gap: 8px;
+  padding-bottom: 6px;
+}
+.viewport[data-text] [data-detail='reminders'] .centerCard > .toast {
+  width: calc(100% - 24px);
+  flex-wrap: nowrap;
+  font-size: 20px;
+}
+.viewport[data-text] [data-detail='reminders'] .centerCard > .toast > span {
+  flex-basis: auto;
+  margin-right: auto;
+}
+.viewport[data-text] [data-detail='reminders'] .centerCard > .toast > button:not(.icon) {
+  font-size: 20px;
+}
+.viewport[data-text] [data-detail='reminders'] .centerCard .sheetBody > button {
+  min-height: 48px;
+  font-size: min(var(--item), 23px);
+}
+.toast.morningReminder {
+  flex-wrap: wrap;
+  pointer-events: auto;
+  padding-block: 10px;
+  max-height: max(112px, 40cqh);
+  overflow-y: auto;
+}
+.toast.morningReminder > span {
+  display: block;
+  width: 100%;
+  overflow: visible;
+  -webkit-line-clamp: unset;
+}
+.toast.morningReminder > button {
+  min-height: 44px;
+}
+.toast.morningReminder > .icon {
+  margin-left: auto;
+}

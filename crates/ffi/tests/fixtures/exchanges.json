@@ -1,0 +1,216 @@
+{
+  "add_entity": {
+    "request": {"entity":{"name":"Coffee maker","fields":{"type":"appliance","installed":"2024"}}},
+    "reply": {"ok":true,"id":"10000000000000000000000000000001","entry":"10000000000000000000000000000003"},
+    "badRequest": {"entity":{"name":"Coffee maker","fields":{"type":"future"}}},
+    "badReply": {"ok":true,"id":"10000000000000000000000000000001"}
+  },
+  "add_event": {
+    "request": {"starts":"2024-08-30","ends":"2024-08-31","all_day":true,"title":"Picnic"},
+    "reply": {"ok":true,"event":"10000000000000000000000000000001","entry":"10000000000000000000000000000003","write":null},
+    "badRequest": {"starts":"2024-02-30","ends":"2024-08-31","title":"Picnic"},
+    "badReply": {"ok":true,"event":"10000000000000000000000000000001","entry":"10000000000000000000000000000003"}
+  },
+  "add_list_items": {
+    "request": {"text":"Pears"},
+    "reply": {"ok":true,"entry":"10000000000000000000000000000003","id":"10000000000000000000000000000001"},
+    "badRequest": {"text":"Pears","texts":["Pears"]},
+    "badReply": {"ok":true,"entry":"missing","id":"10000000000000000000000000000001"}
+  },
+  "add_photo_pick": {
+    "request": {"collection":"10000000000000000000000000000001","destination":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","file":"10000000000000000000000000000002"},
+    "reply": {"ok":true,"id":"10000000000000000000000000000001","pick":"10000000000000000000000000000001","entry":null},
+    "badRequest": {"collection":"10000000000000000000000000000001","destination":"10000000000000000000000000000002"},
+    "badReply": {"ok":true,"id":"10000000000000000000000000000001","entry":null}
+  },
+  "add_todo": {
+    "request": {"title":"Check filter","timing":{"way":"repeats","every":"P6M"}},
+    "reply": {"ok":true,"id":"10000000000000000000000000000001","entry":"10000000000000000000000000000003","todo":"10000000000000000000000000000001"},
+    "badRequest": {"title":"Check filter","timing":{"way":"unknown"}},
+    "badReply": {"ok":true,"id":"10000000000000000000000000000001","entry":"10000000000000000000000000000003"}
+  },
+  "add_uses": {
+    "request": {"entities":["10000000000000000000000000000001",null],"job":"heating","provider":"10000000000000000000000000000002"},
+    "reply": {"ok":true,"id":"10000000000000000000000000000001","entry":"10000000000000000000000000000003","repeated":true},
+    "badRequest": {"entities":["10000000000000000000000000000001",false],"job":"heating","provider":"10000000000000000000000000000002"},
+    "badReply": {"ok":true,"id":"10000000000000000000000000000001","entry":"10000000000000000000000000000003","repeated":"true"}
+  },
+  "agenda": {
+    "request": {"from":"2028-01-31T00:00:00.000Z","to":"2028-02-01T00:00:00.000Z","include_cancelled":false,"include_gone":false,"for_display":true},
+    "browserRequest": {"from":"2028-01-31T00:00:00.000Z","to":"2028-02-01T00:00:00.000Z","for_display":true},
+    "reply": {"ok":true,"agenda":{"zone":"UTC","zone_known":true,"items":[{"event":"10000000000000000000000000000001","occurrence":null,"starts_at":"2028-01-31T09:00:00.000Z","ends_at":"2028-01-31T10:00:00.000Z","starts":"2028-01-31T09:00","ends":"2028-01-31T10:00","all_day":false,"title":null,"place":null,"calendar":{"id":"10000000000000000000000000000002","name":null,"colour":null,"whose":null,"busy_owner":null,"busy_only":true},"for_whom":[],"for_whom_from_calendar":false,"note":null,"kind":null,"status":"confirmed","gone":false,"made_by":null,"repeats":false,"moved":false,"repeat_problem":null,"zone_not_known":null,"repeat_rule":null,"calendar_notes":null,"calendar_notes_cut":false}],"cut_short":false,"cut_short_because":[],"not_worked_out":[],"week_starts":"sunday"}},
+    "unsupported": {"why":"pattern_not_understood","problem":{"problem":"not_supported","part":"BYWEEKNO"}},
+    "missingPart": {"why":"pattern_not_understood","problem":{"problem":"not_supported"}},
+    "badRequest": {"from":"2028-01-31T00:00:00.000Z","to":"2028-02-01T00:00:00.000Z","for_display":"false"},
+    "badReply": {"ok":true,"agenda":{"zone":"UTC","zone_known":true,"items":[{"event":"10000000000000000000000000000001","occurrence":null,"starts_at":"2028-01-31T09:00:00.000Z","ends_at":"2028-01-31T10:00:00.000Z","starts":"2028-01-31T09:00","ends":"2028-01-31T10:00","all_day":false,"title":null,"place":null,"calendar":{"id":"10000000000000000000000000000002","name":null,"colour":null,"whose":null,"busy_owner":null,"busy_only":"true"},"for_whom":[],"for_whom_from_calendar":false,"note":null,"kind":null,"status":"confirmed","gone":false,"made_by":null,"repeats":false,"moved":false,"repeat_problem":null,"zone_not_known":null,"repeat_rule":null,"calendar_notes":null,"calendar_notes_cut":false}],"cut_short":false,"cut_short_because":[],"not_worked_out":[],"week_starts":"sunday"}}
+  },
+  "ask_log_note": {
+    "request": {"models_folder":"/models","note":{"running":false,"secs":2.5,"count":1}},
+    "reply": {"ok":true,"kept":false},
+    "badRequest": {"models_folder":"/models","note":{"value":[]}},
+    "badReply": {"ok":true,"kept":"false"}
+  },
+  "ask_step": {
+    "request": {"chat":"10000000000000000000000000000001","turn":"10000000000000000000000000000002","today":"2024-08-30"},
+    "reply": {"ok":true,"state":"working","looked_up":[],"partial":"","running":[],"stage":{"doing":"reading","done":0,"total":1}},
+    "badRequest": {"chat":"10000000000000000000000000000001","turn":123,"today":"2024-08-30"},
+    "badReply": {"ok":true,"state":"working","looked_up":[],"partial":"","running":[],"stage":{"doing":"new"}}
+  },
+  "check_screen_code": {
+    "request": {"code":"2468"},
+    "reply": {"ok":true,"right":true},
+    "badRequest": {"code":123},
+    "badReply": {"ok":true,"right":false}
+  },
+  "contacts_import_csv": {
+    "request": {"csv":"Label\nRiveras","mapping_override":{"city":null}},
+    "reply": {"ok":true,"entries":["10000000000000000000000000000003"],"added":1,"updated":0,"unchanged":0,"restored":0,"previously_removed":0,"invalid":0,"repeated":false},
+    "badRequest": {"csv":"Label","mapping":{"city":true}},
+    "badReply": {"ok":true,"added":0}
+  },
+  "copy_read": {
+    "request": {"path":"Riveras","offset":10},
+    "reply": {"ok":true,"size":10,"next":10,"bytes":"","done":true},
+    "badRequest": {"path":"Riveras","offset":-1},
+    "badReply": {"ok":true,"size":10,"next":10,"bytes":""}
+  },
+  "details_for": {
+    "request": {"type":"animal"},
+    "reply": {"ok":true,"details":[]},
+    "badRequest": {"type":"unknown"},
+    "badReply": {"ok":true,"details":[{"id":"kind","label":"Pet","value_type":"text","choices":[],"value_kind":"anything"}]}
+  },
+  "edit_entity": {
+    "request": {"entity":"10000000000000000000000000000001","edit":{"revision":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","change":{"fields":{"type":"person","birthday":null,"lives_here":false}}}},
+    "reply": {"ok":true,"id":"10000000000000000000000000000001","entry":null},
+    "badRequest": {"entity":"10000000000000000000000000000001","edit":{"revision":"short"}},
+    "badReply": {"ok":true,"id":"10000000000000000000000000000001","entry":true}
+  },
+  "entity_page": {
+    "request": {"entity":"10000000000000000000000000000001","today":"2024-08-30"},
+    "reply": {"ok":true,"page":{"id":"10000000000000000000000000000001","name":"Nora","entity_type":"person","picture":null,"left":null,"columns":[],"typed":[],"typed_unfilled":[],"free":[],"other_names":[],"providers":[],"looks_after":[],"notes":[],"supplies":[],"todos":[],"events":[]}},
+    "badRequest": {"entity":"10000000000000000000000000000001"},
+    "badReply": {"ok":true,"page":{"id":"10000000000000000000000000000001","name":"Nora","entity_type":"person","picture":null,"left":null,"columns":[],"typed":[],"typed_unfilled":[],"free":[],"other_names":[],"providers":[],"looks_after":[],"notes":[],"supplies":[],"todos":[],"events":[],"address":"Private"}}
+  },
+  "event_written": {
+    "request": {"event":"10000000000000000000000000000001","source_id":"family-7"},
+    "reply": {"ok":true,"state":"written","event":"10000000000000000000000000000001","source_id":"family-7"},
+    "badRequest": {"event":"10000000000000000000000000000001","source_id":""},
+    "badReply": {"ok":true,"state":"pending","event":"10000000000000000000000000000001","source_id":"family-7"}
+  },
+  "file_path": {
+    "request": {"file":"10000000000000000000000000000001"},
+    "reply": {"ok":true,"file":"10000000000000000000000000000001","path":null},
+    "badRequest": {"file":null},
+    "badReply": {"ok":true,"file":"10000000000000000000000000000001"}
+  },
+  "hub_ask_poll": {
+    "request": {"hub_url":"https://hub.invalid","hub_device_id":"10000000000000000000000000000001","job_id":"10000000000000000000000000000002"},
+    "reply": {"ok":true,"job_id":"10000000000000000000000000000002","status":"running","error":null,"tools_used":[]},
+    "badRequest": {"hub_url":"https://hub.invalid","hub_device_id":"10000000000000000000000000000001","job_id":12},
+    "badReply": {"ok":true,"job_id":"10000000000000000000000000000002","status":"unknown"}
+  },
+  "hub_photo_asset": {
+    "request": {"hub_url":"https://hub.invalid","hub_device_id":"10000000000000000000000000000001","asset_id":"p1","path":"thumb","size":"thumb"},
+    "reply": {"ok":true,"bytes":32,"path":"thumb","content_type":"image/jpeg"},
+    "badRequest": {"hub_url":"https://hub.invalid","hub_device_id":"10000000000000000000000000000001","asset_id":"p1","path":"thumb","size":"wall"},
+    "badReply": {"ok":true,"path":"thumb","bytes":32}
+  },
+  "invite": {
+    "request": {"adult":false},
+    "reply": {"ok":true,"household":"10000000000000000000000000000001","copy_left":false,"secret_withheld":true,"repeated":true},
+    "badRequest": {"adult":1},
+    "badReply": {"ok":true,"household":"10000000000000000000000000000001","copy_left":false,"secret_withheld":true,"invite":"unavailable","repeated":true}
+  },
+  "lookup": {
+    "request": {"name":"todos","args":{"about":"Nora"},"today":"2024-08-30"},
+    "reply": {"ok":true,"text":"{}","answer":{"result":{},"matched":null,"truncated":false}},
+    "badRequest": {"args":{"about":"Nora"},"today":"2024-08-30"},
+    "badReply": {"ok":true,"answer":{"result":true,"matched":null,"truncated":false},"text":"{}"}
+  },
+  "notifications_scheduled": {
+    "request": {"ids":["pump"],"plan_version":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},
+    "reply": {"ok":true,"recorded":1},
+    "badRequest": {"ids":["pump"],"plan_version":"bad"},
+    "badReply": {"ok":true,"recorded":true}
+  },
+  "mark_gone": {
+    "request": {"entity":"10000000000000000000000000000001","why":"sold"},
+    "reply": {"ok":true,"id":"10000000000000000000000000000001","entry":"10000000000000000000000000000003"},
+    "reserved": {"entity":"10000000000000000000000000000001","why":"added_by_mistake"},
+    "denied": {"ok":false,"error":"out_of_range","message":"Choose another reason."},
+    "badRequest": {"entity":"10000000000000000000000000000001","why":false},
+    "badReply": {"ok":true,"id":"10000000000000000000000000000001"}
+  },
+  "plan_appliance": {
+    "request": {"entity":{"name":"Hall","fields":{"type":"appliance","kind":"furnace"}},"choices":{"today":"2028-01-31","last":"unknown","filter_months":4,"monthly_tests":false}},
+    "browserRequest": {"entity":{"name":"Hall","fields":{"type":"appliance","kind":"furnace"}},"choices":{"today":"2028-01-31","last":"unknown","filter_months":4,"monthly_tests":false},"with":{"id":"10000000000000000000000000000001","details":{},"looks_after":[],"todos":[]}},
+    "reply": {"ok":true,"revision":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","state":"planned","tasks":[{"task":"air_filter","first_due":"2028-02-07","every":"P4M","reason":"unknown"}]},
+    "denied": {"ok":false,"error":"not_on_a_screen","message":"Use a personal device."},
+    "omitted": {"entity":{"name":"Hall","fields":{"type":"appliance","kind":"furnace"}},"choices":{"today":"2028-01-31"}},
+    "explicitNull": {"entity":{"name":"Hall","fields":{"type":"appliance","kind":"furnace"}},"choices":{"today":"2028-01-31","last":null,"filter_months":null,"monthly_tests":false}},
+    "badRequest": {"entity":{"name":"Hall","fields":{"type":"appliance","kind":"furnace"}},"choices":{"today":"2028-01-31","last":"unknown","filter_months":4,"monthly_tests":null}},
+    "badReply": {"ok":true,"revision":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","state":"planned","tasks":[{"task":"air_filter","first_due":"2027-02-29","every":"P4M","reason":"unknown"}]}
+  },
+  "save_list": {
+    "request": {"form":{"action":"create","name":"Weekend","private":false}},
+    "reply": {"ok":true,"entry":"10000000000000000000000000000003","id":"10000000000000000000000000000001"},
+    "badRequest": {"form":{"action":"create","name":"Weekend"}},
+    "badReply": {"ok":true,"entry":"10000000000000000000000000000003"}
+  },
+  "save_service": {
+    "request": {"entity":"10000000000000000000000000000001","service":{"work":["oil_change"],"on":"2028-01-31","odometer":12123,"unit":"mi","complete":[{"id":"10000000000000000000000000000002","title":"Change the oil","every":"P3M","due":"2028-01-31","earliest":"2028-01-10"}]},"track_delivery":true},
+    "reply": {"ok":true,"id":"10000000000000000000000000000003","entry":"10000000000000000000000000000004","repeated":true,"edit_revision":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},
+    "denied": {"ok":false,"error":"not_on_a_screen","message":"Use a personal device."},
+    "badRequest": {"entity":"10000000000000000000000000000001","service":{"work":["oil_change"],"on":"2028-01-31","odometer":12123,"unit":"mi","complete":[{"id":"10000000000000000000000000000002","title":"Change the oil","every":"P3M","due":"2027-02-29","earliest":"2028-01-10"}]}},
+    "badReply": {"ok":true,"id":"10000000000000000000000000000003","entry":"10000000000000000000000000000004","repeated":"false","edit_revision":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}
+  },
+  "set_ask_changes_policy": {
+    "request": {"mode":"confirm_all"},
+    "reply": {"ok":true,"policy":{"mode":"confirm_all"}},
+    "badRequest": {"mode":"everything"},
+    "badReply": {"ok":true,"policy":{"mode":"auto_add","domain_overrides":{"list":"everything"}}}
+  },
+  "set_ask_model": {
+    "request": {"model":null,"if_model":{"kind":"on_device","file":"Riveras.gguf"}},
+    "reply": {"ok":true,"model":null},
+    "badRequest": {"model":{"kind":"on_device","file":"Riveras.gguf","thinking":"unknown"}},
+    "badReply": {"ok":true}
+  },
+  "set_card_year": {
+    "request": {"contact":"10000000000000000000000000000001","year":"2026","sent_on":null},
+    "reply": {"ok":true,"id":"10000000000000000000000000000001","entry":"10000000000000000000000000000003"},
+    "badRequest": {"contact":"10000000000000000000000000000001","year":2026},
+    "badReply": {"ok":true,"id":"10000000000000000000000000000001"}
+  },
+  "set_shown_as": {
+    "request": {"key":"Family","shown_as":"busy_only"},
+    "reply": {"ok":true,"entry":null},
+    "badRequest": {"key":"Family","shown_as":"maybe"},
+    "badReply": {"ok":true}
+  },
+  "set_timing": {
+    "request": {"todo":"10000000000000000000000000000001","timing":{"due":"2024-08-30"}},
+    "reply": {"ok":true,"entry":"10000000000000000000000000000003"},
+    "badRequest": {"todo":"10000000000000000000000000000001","timing":{"way":"future","due":"2024-08-30"}},
+    "badReply": {"ok":true,"entry":"wrong"}
+  },
+  "set_today_board": {
+    "request": {"device":"10000000000000000000000000000001"},
+    "reply": {"ok":true,"entry":null,"id":"10000000000000000000000000000001"},
+    "badRequest": {"board":{"widgets":[]},"preset":"family"},
+    "badReply": {"ok":true,"id":"10000000000000000000000000000001"}
+  },
+  "undo": {
+    "request": {"entry":"10000000000000000000000000000003"},
+    "reply": {"ok":true,"entry":"10000000000000000000000000000002","undoes":"10000000000000000000000000000003"},
+    "badRequest": {"entry":"any"},
+    "badReply": {"ok":true,"entry":"10000000000000000000000000000002","undoes":null}
+  },
+  "voice_catalog": {
+    "request": {"platform":"ios","memory_bytes":1048576},
+    "reply": {"ok":true,"models":[],"voices":[],"plan":null},
+    "badRequest": {"platform":"unknown"},
+    "badReply": {"ok":true,"models":[],"voices":[]}
+  }
+}

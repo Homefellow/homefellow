@@ -1,0 +1,2253 @@
+{
+  "id": "untagged",
+  "name": "The Untagged Family",
+  "time_zone": "America/Chicago",
+  "today": "2026-11-24",
+  "summary": "Realistic messy calendar (~196 year-round events, mostly untagged) with two parents, two kids, and two pets.",
+  "entities": [
+    {
+      "key": "sam",
+      "name": "Sam",
+      "fields": {
+        "type": "person",
+        "role": "adult"
+      }
+    },
+    {
+      "key": "alex",
+      "name": "Alex",
+      "fields": {
+        "type": "person",
+        "role": "adult"
+      }
+    },
+    {
+      "key": "nora",
+      "name": "Nora",
+      "fields": {
+        "type": "person",
+        "role": "child",
+        "birthday": "2017-05-09"
+      }
+    },
+    {
+      "key": "theo",
+      "name": "Theo",
+      "fields": {
+        "type": "person",
+        "role": "child",
+        "birthday": "2020-12-11"
+      }
+    },
+    {
+      "key": "maple",
+      "name": "Maple",
+      "fields": {
+        "type": "animal",
+        "kind": "dog"
+      }
+    },
+    {
+      "key": "mochi",
+      "name": "Mochi",
+      "fields": {
+        "type": "animal",
+        "kind": "cat"
+      }
+    },
+    {
+      "key": "subaru",
+      "name": "the Subaru",
+      "fields": {
+        "type": "vehicle",
+        "kind": "car",
+        "make": "Subaru",
+        "model": "Forester",
+        "year": 2019,
+        "plate": "IL-802-VRT",
+        "registration_expires": "2027-01-15"
+      }
+    },
+    {
+      "key": "bright",
+      "name": "Bright Smiles",
+      "fields": {
+        "type": "provider",
+        "does": "dentist",
+        "phone": "555-0119"
+      }
+    },
+    {
+      "key": "paws",
+      "name": "Paws & Claws",
+      "fields": {
+        "type": "provider",
+        "does": "vet",
+        "phone": "555-0142"
+      }
+    },
+    {
+      "key": "okafor",
+      "name": "Dr. Okafor Cat Clinic",
+      "fields": {
+        "type": "provider",
+        "does": "vet",
+        "phone": "555-0150"
+      }
+    },
+    {
+      "key": "greenline",
+      "name": "Greenline Lawn",
+      "fields": {
+        "type": "provider",
+        "does": "landscaping",
+        "phone": "555-0199"
+      }
+    },
+    {
+      "key": "northline",
+      "name": "Northline Fiber",
+      "fields": {
+        "type": "provider",
+        "does": "internet",
+        "phone": "555-0160"
+      }
+    },
+    {
+      "key": "peds",
+      "name": "Midwest Pediatrics",
+      "fields": {
+        "type": "provider",
+        "does": "doctor",
+        "phone": "555-0162"
+      }
+    },
+    {
+      "key": "furnace",
+      "name": "the furnace",
+      "fields": {
+        "type": "appliance",
+        "kind": "furnace",
+        "model": "59TP6",
+        "make": "Carrier"
+      }
+    },
+    {
+      "key": "fridge",
+      "name": "the kitchen fridge",
+      "fields": {
+        "type": "appliance",
+        "kind": "fridge",
+        "model": "GNE27JYMFS",
+        "make": "GE"
+      }
+    },
+    {
+      "key": "washer",
+      "name": "the washer",
+      "fields": {
+        "type": "appliance",
+        "kind": "washer",
+        "model": "MVW6230HW",
+        "make": "Maytag"
+      }
+    },
+    {
+      "key": "dishwasher",
+      "name": "the dishwasher",
+      "fields": {
+        "type": "appliance",
+        "kind": "dishwasher",
+        "model": "SHEM63W55N",
+        "make": "Bosch"
+      }
+    },
+    {
+      "key": "heartland_ins",
+      "name": "Heartland Family Insurance",
+      "fields": {
+        "type": "provider",
+        "does": "insurer",
+        "phone": "555-0146"
+      }
+    },
+    {
+      "key": "midtown_auto",
+      "name": "Midtown Garage",
+      "fields": {
+        "type": "provider",
+        "does": "mechanic",
+        "phone": "555-0147"
+      }
+    },
+    {
+      "key": "lakeshore_plumb",
+      "name": "Lakeshore Plumbing",
+      "fields": {
+        "type": "provider",
+        "does": "plumber",
+        "phone": "555-0148"
+      }
+    },
+    {
+      "key": "prairie_hvac",
+      "name": "Prairie Air & Heat",
+      "fields": {
+        "type": "provider",
+        "does": "heating_and_cooling",
+        "phone": "555-0149"
+      }
+    }
+  ],
+  "uses": [
+    {
+      "subject": "nora",
+      "provider": "bright",
+      "role": "dentist"
+    },
+    {
+      "subject": "theo",
+      "provider": "bright",
+      "role": "dentist"
+    },
+    {
+      "subject": "nora",
+      "provider": "peds",
+      "role": "doctor"
+    },
+    {
+      "subject": "theo",
+      "provider": "peds",
+      "role": "doctor"
+    },
+    {
+      "subject": "maple",
+      "provider": "paws",
+      "role": "vet"
+    },
+    {
+      "subject": "mochi",
+      "provider": "okafor",
+      "role": "vet"
+    },
+    {
+      "subject": null,
+      "provider": "greenline",
+      "role": "landscaping"
+    },
+    {
+      "subject": null,
+      "provider": "northline",
+      "role": "internet"
+    },
+    {
+      "subject": null,
+      "provider": "heartland_ins",
+      "role": "insurer"
+    },
+    {
+      "subject": "subaru",
+      "provider": "midtown_auto",
+      "role": "mechanic"
+    },
+    {
+      "subject": null,
+      "provider": "lakeshore_plumb",
+      "role": "plumber"
+    },
+    {
+      "subject": "furnace",
+      "provider": "prairie_hvac",
+      "role": "heating_and_cooling"
+    }
+  ],
+  "notes": [
+    {
+      "author": "sam",
+      "about": "mochi",
+      "on": "2026-09-22",
+      "text": "Switched to indoor hairball formula (Blue Buffalo)."
+    },
+    {
+      "author": "alex",
+      "about": "subaru",
+      "on": "2026-10-14",
+      "text": "Windshield wiper blades replaced (26 in driver, 16 in passenger)."
+    },
+    {
+      "author": "sam",
+      "about": "nora",
+      "on": "2026-09-02",
+      "text": "4th grade, Mrs. Lind. Swims freestyle and backstroke."
+    },
+    {
+      "author": "sam",
+      "about": "theo",
+      "on": "2026-09-03",
+      "text": "1st grade, Mr. Brooks. Favorite cake flavor is chocolate with sprinkles."
+    },
+    {
+      "author": "alex",
+      "about": "maple",
+      "on": "2026-07-10",
+      "text": "Heartworm negative; weight 54 lb. Loves peanut butter Kongs."
+    },
+    {
+      "author": "sam",
+      "about": "mochi",
+      "on": "2026-08-05",
+      "text": "Indoor only; eats 1/2 can wet food morning and night."
+    },
+    {
+      "author": "alex",
+      "about": "subaru",
+      "on": "2026-08-20",
+      "text": "Tires rotated and oil changed at 42,600 miles."
+    },
+    {
+      "author": "sam",
+      "about": "bright",
+      "on": "2026-06-04",
+      "text": "Ask for morning appointments when possible; insurance card checked annually."
+    },
+    {
+      "author": "sam",
+      "about": "paws",
+      "on": "2026-07-10",
+      "text": "Dr. Gomez handles Maple's checkups."
+    },
+    {
+      "author": "sam",
+      "about": "okafor",
+      "on": "2026-08-05",
+      "text": "Quiet cat clinic on Lake St; carry Mochi in hard-shell carrier."
+    },
+    {
+      "author": "alex",
+      "about": "greenline",
+      "on": "2026-10-14",
+      "text": "Final fall leaf cleanup completed Oct 14; invoice billed at month-end."
+    },
+    {
+      "author": "alex",
+      "about": "northline",
+      "on": "2026-03-08",
+      "text": "Account #NL-7731; 1 Gbps fiber $65/mo."
+    },
+    {
+      "author": "sam",
+      "about": "peds",
+      "on": "2026-05-19",
+      "text": "After-hours pediatric nurse triage via main line."
+    },
+    {
+      "author": "alex",
+      "about": "sam",
+      "on": "2026-09-25",
+      "text": "Commutes on the Green Line Tue-Thu; WFH Mon/Fri."
+    },
+    {
+      "author": "sam",
+      "about": "alex",
+      "on": "2026-10-01",
+      "text": "Soccer parent volunteer for Theo's team snack rotation."
+    },
+    {
+      "author": "alex",
+      "about": "subaru",
+      "on": "2026-11-12",
+      "text": "Installed winter wiper blades and topped off coolant."
+    },
+    {
+      "author": "sam",
+      "about": "nora",
+      "on": "2026-10-18",
+      "text": "Violin rental through Quinlan & Fabish ($28/month)."
+    },
+    {
+      "author": "sam",
+      "about": "theo",
+      "on": "2026-11-02",
+      "text": "Wants a LEGO fire station or dinosaur encyclopedia for his birthday."
+    },
+    {
+      "author": "alex",
+      "about": "maple",
+      "on": "2026-09-17",
+      "text": "Microchip #985112004921882 registered under Alex's cell."
+    },
+    {
+      "author": "sam",
+      "about": "mochi",
+      "on": "2026-10-22",
+      "text": "Refill litter box with unscented clumping clay."
+    },
+    {
+      "author": "sam",
+      "about": "heartland_ins",
+      "on": "2026-09-19",
+      "text": "Home & auto umbrella policy #HF-92014; renewal every September."
+    },
+    {
+      "author": "alex",
+      "about": "furnace",
+      "on": "2026-04-08",
+      "text": "Spring tune-up passed; takes 16x25x1 filter."
+    }
+  ],
+  "todos": [
+    {
+      "author": "sam",
+      "title": "Order Theo's birthday cake",
+      "who": "sam",
+      "about": [
+        "theo"
+      ],
+      "due": "2026-12-08"
+    },
+    {
+      "author": "sam",
+      "title": "Wrap Theo's birthday present",
+      "who": "alex",
+      "about": [
+        "theo"
+      ],
+      "due": "2026-12-10"
+    },
+    {
+      "author": "sam",
+      "title": "Pack Nora's swim bag",
+      "who": "sam",
+      "about": [
+        "nora"
+      ],
+      "due": "2026-11-29"
+    },
+    {
+      "author": "sam",
+      "title": "Pay Greenline Lawn invoice",
+      "who": "alex",
+      "about": [
+        "greenline"
+      ],
+      "due": "2026-11-30"
+    },
+    {
+      "author": "alex",
+      "title": "Call Northline Fiber about promo rate",
+      "who": "alex",
+      "about": [
+        "northline"
+      ],
+      "due": "2026-12-02"
+    },
+    {
+      "author": "sam",
+      "title": "Buy cat litter",
+      "about": [
+        "mochi"
+      ],
+      "due": "2026-11-26"
+    },
+    {
+      "author": "sam",
+      "title": "RSVP to Maya's birthday party",
+      "about": [
+        "nora"
+      ],
+      "due": "2026-11-25"
+    },
+    {
+      "author": "sam",
+      "title": "Clean basement dehumidifier filter",
+      "about": [],
+      "repeats": "P2M",
+      "last_done": "2026-10-12"
+    },
+    {
+      "author": "alex",
+      "title": "Buy salt bags for front steps",
+      "who": "alex",
+      "about": [],
+      "due": "2026-12-05"
+    },
+    {
+      "author": "sam",
+      "title": "Wash Maple's winter dog coat",
+      "who": "sam",
+      "about": [
+        "maple"
+      ],
+      "due": "2026-12-03"
+    },
+    {
+      "author": "alex",
+      "title": "Order Mochi's urinary care wet food",
+      "who": "alex",
+      "about": [
+        "mochi"
+      ],
+      "due": "2026-12-07"
+    },
+    {
+      "author": "sam",
+      "title": "Sign Nora's winter swim waiver",
+      "who": "sam",
+      "about": [
+        "nora"
+      ],
+      "due": "2026-12-06"
+    },
+    {
+      "author": "alex",
+      "title": "Rotate Subaru tires",
+      "about": [
+        "subaru"
+      ],
+      "repeats": "P6M",
+      "last_done": "2026-08-20"
+    },
+    {
+      "author": "sam",
+      "title": "Pick up stamps for holiday cards",
+      "who": "sam",
+      "about": [],
+      "due": "2026-12-09"
+    },
+    {
+      "author": "alex",
+      "title": "Patch small drywall ding in hallway",
+      "who": "alex",
+      "about": []
+    },
+    {
+      "author": "sam",
+      "title": "Schedule Nora's spring eye exam",
+      "who": "sam",
+      "about": [
+        "nora"
+      ],
+      "due": "2027-01-12"
+    },
+    {
+      "author": "alex",
+      "title": "Test garage door safety sensor",
+      "about": [],
+      "repeats": "P6M",
+      "last_done": "2026-09-15"
+    },
+    {
+      "author": "sam",
+      "title": "Pack extra socks for Theo's backpack",
+      "who": "sam",
+      "about": [
+        "theo"
+      ],
+      "due": "2026-12-02"
+    },
+    {
+      "author": "alex",
+      "title": "Back up family photo drive",
+      "who": "alex",
+      "about": []
+    }
+  ],
+  "events": [
+    {
+      "title": "Nora swim practice",
+      "starts": "2026-10-26T16:00",
+      "ends": "2026-10-26T17:00",
+      "who": [],
+      "place": "Oak Park Aquatic Center"
+    },
+    {
+      "title": "Trash & yard waste out",
+      "starts": "2026-10-27",
+      "ends": "2026-10-27",
+      "who": [],
+      "all_day": true
+    },
+    {
+      "title": "Sam weekly budget review",
+      "starts": "2026-10-27T09:00",
+      "ends": "2026-10-27T10:00",
+      "who": [],
+      "place": "Work"
+    },
+    {
+      "title": "Alex product standup",
+      "starts": "2026-10-28T10:30",
+      "ends": "2026-10-28T11:00",
+      "who": [],
+      "place": "Zoom"
+    },
+    {
+      "title": "Theo soccer practice",
+      "starts": "2026-10-29T16:30",
+      "ends": "2026-10-29T17:30",
+      "who": [],
+      "place": "Cedar Field"
+    },
+    {
+      "title": "Nora swim practice",
+      "starts": "2026-11-02T16:00",
+      "ends": "2026-11-02T17:00",
+      "who": [],
+      "place": "Oak Park Aquatic Center"
+    },
+    {
+      "title": "Trash & yard waste out",
+      "starts": "2026-11-03",
+      "ends": "2026-11-03",
+      "who": [],
+      "all_day": true
+    },
+    {
+      "title": "Sam weekly budget review",
+      "starts": "2026-11-03T09:00",
+      "ends": "2026-11-03T10:00",
+      "who": [],
+      "place": "Work"
+    },
+    {
+      "title": "Alex product standup",
+      "starts": "2026-11-04T10:30",
+      "ends": "2026-11-04T11:00",
+      "who": [],
+      "place": "Zoom"
+    },
+    {
+      "title": "Theo soccer practice",
+      "starts": "2026-11-05T16:30",
+      "ends": "2026-11-05T17:30",
+      "who": [],
+      "place": "Cedar Field"
+    },
+    {
+      "title": "Nora violin recital rehearsal",
+      "starts": "2026-11-05T17:00",
+      "ends": "2026-11-05T18:00",
+      "place": "Community Music Hall",
+      "who": []
+    },
+    {
+      "title": "Mochi flea refill pickup",
+      "starts": "2026-11-08T11:00",
+      "ends": "2026-11-08T11:30",
+      "place": "Dr. Okafor Cat Clinic",
+      "who": []
+    },
+    {
+      "title": "Nora swim practice",
+      "starts": "2026-11-09T16:00",
+      "ends": "2026-11-09T17:00",
+      "who": [],
+      "place": "Oak Park Aquatic Center"
+    },
+    {
+      "title": "Trash & yard waste out",
+      "starts": "2026-11-10",
+      "ends": "2026-11-10",
+      "who": [],
+      "all_day": true
+    },
+    {
+      "title": "Sam weekly budget review",
+      "starts": "2026-11-10T09:00",
+      "ends": "2026-11-10T10:00",
+      "who": [],
+      "place": "Work"
+    },
+    {
+      "title": "Alex product standup",
+      "starts": "2026-11-11T10:30",
+      "ends": "2026-11-11T11:00",
+      "who": [],
+      "place": "Zoom"
+    },
+    {
+      "title": "Subaru wiper & cabin filter service",
+      "starts": "2026-11-12T08:30",
+      "ends": "2026-11-12T09:30",
+      "place": "Lake St Auto",
+      "who": []
+    },
+    {
+      "title": "Theo soccer practice",
+      "starts": "2026-11-12T16:30",
+      "ends": "2026-11-12T17:30",
+      "who": [],
+      "place": "Cedar Field"
+    },
+    {
+      "title": "Theo parent-teacher conference",
+      "starts": "2026-11-14T13:00",
+      "ends": "2026-11-14T13:30",
+      "place": "Lincoln Elementary",
+      "who": []
+    },
+    {
+      "title": "Nora swim practice",
+      "starts": "2026-11-16T16:00",
+      "ends": "2026-11-16T17:00",
+      "who": [],
+      "place": "Oak Park Aquatic Center"
+    },
+    {
+      "title": "Trash & yard waste out",
+      "starts": "2026-11-17",
+      "ends": "2026-11-17",
+      "who": [],
+      "all_day": true
+    },
+    {
+      "title": "Sam weekly budget review",
+      "starts": "2026-11-17T09:00",
+      "ends": "2026-11-17T10:00",
+      "who": [],
+      "place": "Work"
+    },
+    {
+      "title": "Alex product standup",
+      "starts": "2026-11-18T10:30",
+      "ends": "2026-11-18T11:00",
+      "who": [],
+      "place": "Zoom"
+    },
+    {
+      "title": "Nora library book club",
+      "starts": "2026-11-18T16:15",
+      "ends": "2026-11-18T17:00",
+      "place": "Public Library",
+      "who": []
+    },
+    {
+      "title": "Theo soccer practice",
+      "starts": "2026-11-19T16:30",
+      "ends": "2026-11-19T17:30",
+      "who": [],
+      "place": "Cedar Field"
+    },
+    {
+      "title": "Alex haircut",
+      "starts": "2026-11-21T10:00",
+      "ends": "2026-11-21T10:45",
+      "place": "Madison Barbers",
+      "who": []
+    },
+    {
+      "title": "Nora swim practice",
+      "starts": "2026-11-23T16:00",
+      "ends": "2026-11-23T17:00",
+      "who": [],
+      "place": "Oak Park Aquatic Center"
+    },
+    {
+      "title": "Trash & yard waste out",
+      "starts": "2026-11-24",
+      "ends": "2026-11-24",
+      "who": [],
+      "all_day": true
+    },
+    {
+      "title": "Sam weekly budget review",
+      "starts": "2026-11-24T09:00",
+      "ends": "2026-11-24T10:00",
+      "who": [],
+      "place": "Work"
+    },
+    {
+      "title": "Bins out",
+      "starts": "2026-11-24T19:00",
+      "ends": "2026-11-24T19:30",
+      "who": []
+    },
+    {
+      "title": "Alex product standup",
+      "starts": "2026-11-25T10:30",
+      "ends": "2026-11-25T11:00",
+      "who": [],
+      "place": "Zoom"
+    },
+    {
+      "title": "Book fair at school",
+      "starts": "2026-11-25T15:00",
+      "ends": "2026-11-25T17:00",
+      "who": []
+    },
+    {
+      "title": "Alex haircuts 4pm",
+      "starts": "2026-11-25T16:00",
+      "ends": "2026-11-25T16:45",
+      "who": []
+    },
+    {
+      "title": "Thanksgiving dinner at Aunt Carla's",
+      "starts": "2026-11-26T15:00",
+      "ends": "2026-11-26T19:30",
+      "place": "Evanston",
+      "who": []
+    },
+    {
+      "title": "Theo soccer practice",
+      "starts": "2026-11-26T16:30",
+      "ends": "2026-11-26T17:30",
+      "place": "Cedar Field",
+      "who": []
+    },
+    {
+      "title": "Greenline leaf cleanup",
+      "starts": "2026-11-27T09:00",
+      "ends": "2026-11-27T11:00",
+      "who": []
+    },
+    {
+      "title": "Nora art class",
+      "starts": "2026-11-28T11:00",
+      "ends": "2026-11-28T12:15",
+      "place": "Community Arts Center",
+      "who": []
+    },
+    {
+      "title": "Sam work dinner",
+      "starts": "2026-11-28T21:30",
+      "ends": "2026-11-28T23:00",
+      "who": []
+    },
+    {
+      "title": "Grocery pickup 10am",
+      "starts": "2026-11-29T10:00",
+      "ends": "2026-11-29T10:30",
+      "who": []
+    },
+    {
+      "title": "Maple vet checkup",
+      "starts": "2026-11-30T10:00",
+      "ends": "2026-11-30T11:00",
+      "place": "Paws & Claws",
+      "who": []
+    },
+    {
+      "title": "Nora swim practice",
+      "starts": "2026-11-30T16:00",
+      "ends": "2026-11-30T17:00",
+      "who": []
+    },
+    {
+      "title": "Trash & yard waste out",
+      "starts": "2026-12-01",
+      "ends": "2026-12-01",
+      "who": [],
+      "all_day": true
+    },
+    {
+      "title": "Sam weekly budget review",
+      "starts": "2026-12-01T09:00",
+      "ends": "2026-12-01T10:00",
+      "who": [],
+      "place": "Work"
+    },
+    {
+      "title": "Alex product standup",
+      "starts": "2026-12-02T10:30",
+      "ends": "2026-12-02T11:00",
+      "who": [],
+      "place": "Zoom"
+    },
+    {
+      "title": "Nora dentist",
+      "starts": "2026-12-02T14:00",
+      "ends": "2026-12-02T15:00",
+      "place": "Bright Smiles",
+      "notes": "Remember insurance card.",
+      "who": []
+    },
+    {
+      "title": "Maple grooming",
+      "starts": "2026-12-03T11:00",
+      "ends": "2026-12-03T13:00",
+      "who": []
+    },
+    {
+      "title": "Theo soccer practice",
+      "starts": "2026-12-03T16:30",
+      "ends": "2026-12-03T17:30",
+      "who": [],
+      "place": "Cedar Field"
+    },
+    {
+      "title": "No school — teacher in-service",
+      "starts": "2026-12-04",
+      "ends": "2026-12-04",
+      "all_day": true,
+      "who": []
+    },
+    {
+      "title": "Grandma visiting",
+      "starts": "2026-12-05",
+      "ends": "2026-12-06",
+      "all_day": true,
+      "who": []
+    },
+    {
+      "title": "Nora parent-teacher conference",
+      "starts": "2026-12-07T16:00",
+      "ends": "2026-12-07T16:30",
+      "who": []
+    },
+    {
+      "title": "Nora swim practice",
+      "starts": "2026-12-07T16:00",
+      "ends": "2026-12-07T17:00",
+      "who": [],
+      "place": "Oak Park Aquatic Center"
+    },
+    {
+      "title": "Trash & yard waste out",
+      "starts": "2026-12-08",
+      "ends": "2026-12-08",
+      "who": [],
+      "all_day": true
+    },
+    {
+      "title": "Sam dentist cleaning",
+      "starts": "2026-12-08T08:30",
+      "ends": "2026-12-08T09:30",
+      "place": "Bright Smiles",
+      "who": []
+    },
+    {
+      "title": "Sam weekly budget review",
+      "starts": "2026-12-08T09:00",
+      "ends": "2026-12-08T10:00",
+      "who": [],
+      "place": "Work"
+    },
+    {
+      "title": "Theo doctor appointment",
+      "starts": "2026-12-08T10:30",
+      "ends": "2026-12-08T11:30",
+      "place": "Midwest Pediatrics",
+      "who": []
+    },
+    {
+      "title": "Alex product standup",
+      "starts": "2026-12-09T10:30",
+      "ends": "2026-12-09T11:00",
+      "who": [],
+      "place": "Zoom"
+    },
+    {
+      "title": "Theo soccer practice",
+      "starts": "2026-12-10T16:30",
+      "ends": "2026-12-10T17:30",
+      "who": [],
+      "place": "Cedar Field"
+    },
+    {
+      "title": "Theo birthday dinner",
+      "starts": "2026-12-11T18:00",
+      "ends": "2026-12-11T20:00",
+      "who": []
+    },
+    {
+      "title": "Piano recital",
+      "starts": "2026-12-12T14:00",
+      "ends": "2026-12-12T15:30",
+      "who": []
+    },
+    {
+      "title": "Nora swim practice",
+      "starts": "2026-12-14T16:00",
+      "ends": "2026-12-14T17:00",
+      "who": [],
+      "place": "Oak Park Aquatic Center"
+    },
+    {
+      "title": "Trash & yard waste out",
+      "starts": "2026-12-15",
+      "ends": "2026-12-15",
+      "who": [],
+      "all_day": true
+    },
+    {
+      "title": "Sam weekly budget review",
+      "starts": "2026-12-15T09:00",
+      "ends": "2026-12-15T10:00",
+      "who": [],
+      "place": "Work"
+    },
+    {
+      "title": "Nora winter choir concert",
+      "starts": "2026-12-15T18:30",
+      "ends": "2026-12-15T19:45",
+      "place": "Lincoln Auditorium",
+      "who": []
+    },
+    {
+      "title": "Alex product standup",
+      "starts": "2026-12-16T10:30",
+      "ends": "2026-12-16T11:00",
+      "who": [],
+      "place": "Zoom"
+    },
+    {
+      "title": "Theo soccer practice",
+      "starts": "2026-12-17T16:30",
+      "ends": "2026-12-17T17:30",
+      "who": [],
+      "place": "Cedar Field"
+    },
+    {
+      "title": "Winter break starts",
+      "starts": "2026-12-21",
+      "ends": "2026-12-21",
+      "all_day": true,
+      "who": []
+    },
+    {
+      "title": "Nora swim practice",
+      "starts": "2026-12-21T16:00",
+      "ends": "2026-12-21T17:00",
+      "who": [],
+      "place": "Oak Park Aquatic Center"
+    },
+    {
+      "title": "Trash & yard waste out",
+      "starts": "2026-12-22",
+      "ends": "2026-12-22",
+      "who": [],
+      "all_day": true
+    },
+    {
+      "title": "Sam weekly budget review",
+      "starts": "2026-12-22T09:00",
+      "ends": "2026-12-22T10:00",
+      "who": [],
+      "place": "Work"
+    },
+    {
+      "title": "Holiday brunch with neighbors",
+      "starts": "2026-12-26T10:30",
+      "ends": "2026-12-26T13:00",
+      "place": "Home",
+      "who": []
+    },
+    {
+      "title": "Trash & yard waste out",
+      "starts": "2026-12-29",
+      "ends": "2026-12-29",
+      "who": [],
+      "all_day": true
+    },
+    {
+      "title": "Back to school",
+      "starts": "2027-01-04",
+      "ends": "2027-01-04",
+      "all_day": true,
+      "who": []
+    },
+    {
+      "title": "Nora swim practice",
+      "starts": "2027-01-04T16:00",
+      "ends": "2027-01-04T17:00",
+      "who": [],
+      "place": "Oak Park Aquatic Center"
+    },
+    {
+      "title": "Trash & yard waste out",
+      "starts": "2027-01-05",
+      "ends": "2027-01-05",
+      "who": [],
+      "all_day": true
+    },
+    {
+      "title": "Sam weekly budget review",
+      "starts": "2027-01-05T09:00",
+      "ends": "2027-01-05T10:00",
+      "who": [],
+      "place": "Work"
+    },
+    {
+      "title": "Alex product standup",
+      "starts": "2027-01-06T10:30",
+      "ends": "2027-01-06T11:00",
+      "who": [],
+      "place": "Zoom"
+    },
+    {
+      "title": "Nora swim practice",
+      "starts": "2027-01-11T16:00",
+      "ends": "2027-01-11T17:00",
+      "who": [],
+      "place": "Oak Park Aquatic Center"
+    },
+    {
+      "title": "Trash & yard waste out",
+      "starts": "2027-01-12",
+      "ends": "2027-01-12",
+      "who": [],
+      "all_day": true
+    },
+    {
+      "title": "Sam weekly budget review",
+      "starts": "2027-01-12T09:00",
+      "ends": "2027-01-12T10:00",
+      "who": [],
+      "place": "Work"
+    },
+    {
+      "title": "Alex product standup",
+      "starts": "2027-01-13T10:30",
+      "ends": "2027-01-13T11:00",
+      "who": [],
+      "place": "Zoom"
+    },
+    {
+      "title": "Theo well-child checkup",
+      "starts": "2027-01-13T14:00",
+      "ends": "2027-01-13T14:45",
+      "place": "Midwest Pediatrics",
+      "who": []
+    },
+    {
+      "title": "Nora swim practice",
+      "starts": "2026-01-06T16:00",
+      "ends": "2026-01-06T17:00",
+      "place": "Community Aquatics",
+      "who": []
+    },
+    {
+      "title": "Theo Saturday soccer",
+      "starts": "2026-01-10T09:30",
+      "ends": "2026-01-10T11:00",
+      "place": "Oak Park Field",
+      "who": []
+    },
+    {
+      "title": "Theo soccer practice",
+      "starts": "2026-01-15T16:30",
+      "ends": "2026-01-15T17:30",
+      "place": "Oak Park Field",
+      "who": []
+    },
+    {
+      "title": "Nora swim practice",
+      "starts": "2026-01-20T16:00",
+      "ends": "2026-01-20T17:00",
+      "place": "Community Aquatics",
+      "who": []
+    },
+    {
+      "title": "Theo soccer practice",
+      "starts": "2026-01-29T16:30",
+      "ends": "2026-01-29T17:30",
+      "place": "Oak Park Field",
+      "who": []
+    },
+    {
+      "title": "Theo Saturday soccer",
+      "starts": "2026-01-31T09:30",
+      "ends": "2026-01-31T11:00",
+      "place": "Oak Park Field",
+      "who": []
+    },
+    {
+      "title": "Nora swim practice",
+      "starts": "2026-02-03T16:00",
+      "ends": "2026-02-03T17:00",
+      "place": "Community Aquatics",
+      "who": []
+    },
+    {
+      "title": "Theo soccer practice",
+      "starts": "2026-02-12T16:30",
+      "ends": "2026-02-12T17:30",
+      "place": "Oak Park Field",
+      "who": []
+    },
+    {
+      "title": "Nora swim practice",
+      "starts": "2026-02-17T16:00",
+      "ends": "2026-02-17T17:00",
+      "place": "Community Aquatics",
+      "who": []
+    },
+    {
+      "title": "Theo Saturday soccer",
+      "starts": "2026-02-21T09:30",
+      "ends": "2026-02-21T11:00",
+      "place": "Oak Park Field",
+      "who": []
+    },
+    {
+      "title": "Theo soccer practice",
+      "starts": "2026-02-26T16:30",
+      "ends": "2026-02-26T17:30",
+      "place": "Oak Park Field",
+      "who": []
+    },
+    {
+      "title": "Nora swim practice",
+      "starts": "2026-03-03T16:00",
+      "ends": "2026-03-03T17:00",
+      "place": "Community Aquatics",
+      "who": []
+    },
+    {
+      "title": "Theo soccer practice",
+      "starts": "2026-03-12T16:30",
+      "ends": "2026-03-12T17:30",
+      "place": "Oak Park Field",
+      "who": []
+    },
+    {
+      "title": "Theo Saturday soccer",
+      "starts": "2026-03-14T09:30",
+      "ends": "2026-03-14T11:00",
+      "place": "Oak Park Field",
+      "who": []
+    },
+    {
+      "title": "Nora swim practice",
+      "starts": "2026-03-17T16:00",
+      "ends": "2026-03-17T17:00",
+      "place": "Community Aquatics",
+      "who": []
+    },
+    {
+      "title": "Theo soccer practice",
+      "starts": "2026-03-26T16:30",
+      "ends": "2026-03-26T17:30",
+      "place": "Oak Park Field",
+      "who": []
+    },
+    {
+      "title": "Nora swim practice",
+      "starts": "2026-03-31T16:00",
+      "ends": "2026-03-31T17:00",
+      "place": "Community Aquatics",
+      "who": []
+    },
+    {
+      "title": "Theo Saturday soccer",
+      "starts": "2026-04-04T09:30",
+      "ends": "2026-04-04T11:00",
+      "place": "Oak Park Field",
+      "who": []
+    },
+    {
+      "title": "Theo soccer practice",
+      "starts": "2026-04-09T16:30",
+      "ends": "2026-04-09T17:30",
+      "place": "Oak Park Field",
+      "who": []
+    },
+    {
+      "title": "Nora swim practice",
+      "starts": "2026-04-14T16:00",
+      "ends": "2026-04-14T17:00",
+      "place": "Community Aquatics",
+      "who": []
+    },
+    {
+      "title": "Theo soccer practice",
+      "starts": "2026-04-23T16:30",
+      "ends": "2026-04-23T17:30",
+      "place": "Oak Park Field",
+      "who": []
+    },
+    {
+      "title": "Theo Saturday soccer",
+      "starts": "2026-04-25T09:30",
+      "ends": "2026-04-25T11:00",
+      "place": "Oak Park Field",
+      "who": []
+    },
+    {
+      "title": "Nora swim practice",
+      "starts": "2026-04-28T16:00",
+      "ends": "2026-04-28T17:00",
+      "place": "Community Aquatics",
+      "who": []
+    },
+    {
+      "title": "Theo soccer practice",
+      "starts": "2026-05-07T16:30",
+      "ends": "2026-05-07T17:30",
+      "place": "Oak Park Field",
+      "who": []
+    },
+    {
+      "title": "Nora swim practice",
+      "starts": "2026-05-12T16:00",
+      "ends": "2026-05-12T17:00",
+      "place": "Community Aquatics",
+      "who": []
+    },
+    {
+      "title": "Theo Saturday soccer",
+      "starts": "2026-05-16T09:30",
+      "ends": "2026-05-16T11:00",
+      "place": "Oak Park Field",
+      "who": []
+    },
+    {
+      "title": "Theo soccer practice",
+      "starts": "2026-05-21T16:30",
+      "ends": "2026-05-21T17:30",
+      "place": "Oak Park Field",
+      "who": []
+    },
+    {
+      "title": "Nora swim practice",
+      "starts": "2026-05-26T16:00",
+      "ends": "2026-05-26T17:00",
+      "place": "Community Aquatics",
+      "who": []
+    },
+    {
+      "title": "Theo soccer practice",
+      "starts": "2026-06-04T16:30",
+      "ends": "2026-06-04T17:30",
+      "place": "Oak Park Field",
+      "who": []
+    },
+    {
+      "title": "Theo Saturday soccer",
+      "starts": "2026-06-06T09:30",
+      "ends": "2026-06-06T11:00",
+      "place": "Oak Park Field",
+      "who": []
+    },
+    {
+      "title": "Nora swim practice",
+      "starts": "2026-06-09T16:00",
+      "ends": "2026-06-09T17:00",
+      "place": "Community Aquatics",
+      "who": []
+    },
+    {
+      "title": "Theo soccer practice",
+      "starts": "2026-06-18T16:30",
+      "ends": "2026-06-18T17:30",
+      "place": "Oak Park Field",
+      "who": []
+    },
+    {
+      "title": "Nora swim practice",
+      "starts": "2026-06-23T16:00",
+      "ends": "2026-06-23T17:00",
+      "place": "Community Aquatics",
+      "who": []
+    },
+    {
+      "title": "Theo Saturday soccer",
+      "starts": "2026-06-27T09:30",
+      "ends": "2026-06-27T11:00",
+      "place": "Oak Park Field",
+      "who": []
+    },
+    {
+      "title": "Theo soccer practice",
+      "starts": "2026-07-02T16:30",
+      "ends": "2026-07-02T17:30",
+      "place": "Oak Park Field",
+      "who": []
+    },
+    {
+      "title": "Nora swim practice",
+      "starts": "2026-07-07T16:00",
+      "ends": "2026-07-07T17:00",
+      "place": "Community Aquatics",
+      "who": []
+    },
+    {
+      "title": "Theo soccer practice",
+      "starts": "2026-07-16T16:30",
+      "ends": "2026-07-16T17:30",
+      "place": "Oak Park Field",
+      "who": []
+    },
+    {
+      "title": "Theo Saturday soccer",
+      "starts": "2026-07-18T09:30",
+      "ends": "2026-07-18T11:00",
+      "place": "Oak Park Field",
+      "who": []
+    },
+    {
+      "title": "Nora swim practice",
+      "starts": "2026-07-21T16:00",
+      "ends": "2026-07-21T17:00",
+      "place": "Community Aquatics",
+      "who": []
+    },
+    {
+      "title": "Theo soccer practice",
+      "starts": "2026-07-30T16:30",
+      "ends": "2026-07-30T17:30",
+      "place": "Oak Park Field",
+      "who": []
+    },
+    {
+      "title": "Nora swim practice",
+      "starts": "2026-08-04T16:00",
+      "ends": "2026-08-04T17:00",
+      "place": "Community Aquatics",
+      "who": []
+    },
+    {
+      "title": "Theo Saturday soccer",
+      "starts": "2026-08-08T09:30",
+      "ends": "2026-08-08T11:00",
+      "place": "Oak Park Field",
+      "who": []
+    },
+    {
+      "title": "Theo soccer practice",
+      "starts": "2026-08-13T16:30",
+      "ends": "2026-08-13T17:30",
+      "place": "Oak Park Field",
+      "who": []
+    },
+    {
+      "title": "Nora swim practice",
+      "starts": "2026-08-18T16:00",
+      "ends": "2026-08-18T17:00",
+      "place": "Community Aquatics",
+      "who": []
+    },
+    {
+      "title": "Theo soccer practice",
+      "starts": "2026-08-27T16:30",
+      "ends": "2026-08-27T17:30",
+      "place": "Oak Park Field",
+      "who": []
+    },
+    {
+      "title": "Theo Saturday soccer",
+      "starts": "2026-08-29T09:30",
+      "ends": "2026-08-29T11:00",
+      "place": "Oak Park Field",
+      "who": []
+    },
+    {
+      "title": "Nora swim practice",
+      "starts": "2026-09-01T16:00",
+      "ends": "2026-09-01T17:00",
+      "place": "Community Aquatics",
+      "who": []
+    },
+    {
+      "title": "Theo soccer practice",
+      "starts": "2026-09-10T16:30",
+      "ends": "2026-09-10T17:30",
+      "place": "Oak Park Field",
+      "who": []
+    },
+    {
+      "title": "Nora swim practice",
+      "starts": "2026-09-15T16:00",
+      "ends": "2026-09-15T17:00",
+      "place": "Community Aquatics",
+      "who": []
+    },
+    {
+      "title": "Theo Saturday soccer",
+      "starts": "2026-09-19T09:30",
+      "ends": "2026-09-19T11:00",
+      "place": "Oak Park Field",
+      "who": []
+    },
+    {
+      "title": "Theo soccer practice",
+      "starts": "2026-09-24T16:30",
+      "ends": "2026-09-24T17:30",
+      "place": "Oak Park Field",
+      "who": []
+    },
+    {
+      "title": "Nora swim practice",
+      "starts": "2026-09-29T16:00",
+      "ends": "2026-09-29T17:00",
+      "place": "Community Aquatics",
+      "who": []
+    },
+    {
+      "title": "Theo soccer practice",
+      "starts": "2026-10-08T16:30",
+      "ends": "2026-10-08T17:30",
+      "place": "Oak Park Field",
+      "who": []
+    },
+    {
+      "title": "Theo Saturday soccer",
+      "starts": "2026-10-10T09:30",
+      "ends": "2026-10-10T11:00",
+      "place": "Oak Park Field",
+      "who": []
+    },
+    {
+      "title": "Nora swim practice",
+      "starts": "2026-10-13T16:00",
+      "ends": "2026-10-13T17:00",
+      "place": "Community Aquatics",
+      "who": []
+    },
+    {
+      "title": "Theo soccer practice",
+      "starts": "2026-10-22T16:30",
+      "ends": "2026-10-22T17:30",
+      "place": "Oak Park Field",
+      "who": []
+    },
+    {
+      "title": "Nora swim practice",
+      "starts": "2027-01-19T16:00",
+      "ends": "2027-01-19T17:00",
+      "place": "Community Aquatics",
+      "who": []
+    },
+    {
+      "title": "Theo Saturday soccer",
+      "starts": "2027-01-23T09:30",
+      "ends": "2027-01-23T11:00",
+      "place": "Oak Park Field",
+      "who": []
+    },
+    {
+      "title": "Theo soccer practice",
+      "starts": "2027-01-28T16:30",
+      "ends": "2027-01-28T17:30",
+      "place": "Oak Park Field",
+      "who": []
+    },
+    {
+      "title": "Nora swim practice",
+      "starts": "2027-02-02T16:00",
+      "ends": "2027-02-02T17:00",
+      "place": "Community Aquatics",
+      "who": []
+    },
+    {
+      "title": "Theo soccer practice",
+      "starts": "2027-02-11T16:30",
+      "ends": "2027-02-11T17:30",
+      "place": "Oak Park Field",
+      "who": []
+    },
+    {
+      "title": "Theo Saturday soccer",
+      "starts": "2027-02-13T09:30",
+      "ends": "2027-02-13T11:00",
+      "place": "Oak Park Field",
+      "who": []
+    },
+    {
+      "title": "Nora swim practice",
+      "starts": "2027-02-16T16:00",
+      "ends": "2027-02-16T17:00",
+      "place": "Community Aquatics",
+      "who": []
+    },
+    {
+      "title": "Theo soccer practice",
+      "starts": "2027-02-25T16:30",
+      "ends": "2027-02-25T17:30",
+      "place": "Oak Park Field",
+      "who": []
+    },
+    {
+      "title": "Nora swim practice",
+      "starts": "2027-03-02T16:00",
+      "ends": "2027-03-02T17:00",
+      "place": "Community Aquatics",
+      "who": []
+    },
+    {
+      "title": "Theo Saturday soccer",
+      "starts": "2027-03-06T09:30",
+      "ends": "2027-03-06T11:00",
+      "place": "Oak Park Field",
+      "who": []
+    },
+    {
+      "title": "Theo soccer practice",
+      "starts": "2027-03-11T16:30",
+      "ends": "2027-03-11T17:30",
+      "place": "Oak Park Field",
+      "who": []
+    },
+    {
+      "title": "Nora swim practice",
+      "starts": "2027-03-16T16:00",
+      "ends": "2027-03-16T17:00",
+      "place": "Community Aquatics",
+      "who": []
+    },
+    {
+      "title": "Theo soccer practice",
+      "starts": "2027-03-25T16:30",
+      "ends": "2027-03-25T17:30",
+      "place": "Oak Park Field",
+      "who": []
+    },
+    {
+      "title": "Theo Saturday soccer",
+      "starts": "2027-03-27T09:30",
+      "ends": "2027-03-27T11:00",
+      "place": "Oak Park Field",
+      "who": []
+    },
+    {
+      "title": "Monthly bills & budget review",
+      "starts": "2026-01-10T18:00",
+      "ends": "2026-01-10T18:45",
+      "place": "Home",
+      "who": []
+    },
+    {
+      "title": "Monthly bills & budget review",
+      "starts": "2026-02-10T18:00",
+      "ends": "2026-02-10T18:45",
+      "place": "Home",
+      "who": []
+    },
+    {
+      "title": "Swap furnace filter",
+      "starts": "2026-02-18T10:00",
+      "ends": "2026-02-18T11:00",
+      "place": "Home",
+      "who": []
+    },
+    {
+      "title": "Monthly bills & budget review",
+      "starts": "2026-03-10T18:00",
+      "ends": "2026-03-10T18:45",
+      "place": "Home",
+      "who": []
+    },
+    {
+      "title": "Monthly bills & budget review",
+      "starts": "2026-04-10T18:00",
+      "ends": "2026-04-10T18:45",
+      "place": "Home",
+      "who": []
+    },
+    {
+      "title": "Swap furnace filter",
+      "starts": "2026-04-18T10:00",
+      "ends": "2026-04-18T11:00",
+      "place": "Home",
+      "who": []
+    },
+    {
+      "title": "Monthly bills & budget review",
+      "starts": "2026-05-10T18:00",
+      "ends": "2026-05-10T18:45",
+      "place": "Home",
+      "who": []
+    },
+    {
+      "title": "Monthly bills & budget review",
+      "starts": "2026-06-10T18:00",
+      "ends": "2026-06-10T18:45",
+      "place": "Home",
+      "who": []
+    },
+    {
+      "title": "Swap furnace filter",
+      "starts": "2026-06-18T10:00",
+      "ends": "2026-06-18T11:00",
+      "place": "Home",
+      "who": []
+    },
+    {
+      "title": "Monthly bills & budget review",
+      "starts": "2026-07-10T18:00",
+      "ends": "2026-07-10T18:45",
+      "place": "Home",
+      "who": []
+    },
+    {
+      "title": "Monthly bills & budget review",
+      "starts": "2026-08-10T18:00",
+      "ends": "2026-08-10T18:45",
+      "place": "Home",
+      "who": []
+    },
+    {
+      "title": "Swap furnace filter",
+      "starts": "2026-08-18T10:00",
+      "ends": "2026-08-18T11:00",
+      "place": "Home",
+      "who": []
+    },
+    {
+      "title": "Monthly bills & budget review",
+      "starts": "2026-09-10T18:00",
+      "ends": "2026-09-10T18:45",
+      "place": "Home",
+      "who": []
+    },
+    {
+      "title": "Monthly bills & budget review",
+      "starts": "2026-10-10T18:00",
+      "ends": "2026-10-10T18:45",
+      "place": "Home",
+      "who": []
+    },
+    {
+      "title": "Swap furnace filter",
+      "starts": "2026-10-18T10:00",
+      "ends": "2026-10-18T11:00",
+      "place": "Home",
+      "who": []
+    },
+    {
+      "title": "Monthly bills & budget review",
+      "starts": "2027-02-10T18:00",
+      "ends": "2027-02-10T18:45",
+      "place": "Home",
+      "who": []
+    },
+    {
+      "title": "Swap furnace filter",
+      "starts": "2027-02-18T10:00",
+      "ends": "2027-02-18T11:00",
+      "place": "Home",
+      "who": []
+    },
+    {
+      "title": "Monthly bills & budget review",
+      "starts": "2027-03-10T18:00",
+      "ends": "2027-03-10T18:45",
+      "place": "Home",
+      "who": []
+    },
+    {
+      "title": "MLK Day — No School",
+      "starts": "2026-01-19",
+      "ends": "2026-01-19",
+      "all_day": true,
+      "who": []
+    },
+    {
+      "title": "Valentine's dinner",
+      "starts": "2026-02-14T18:30",
+      "ends": "2026-02-14T20:30",
+      "all_day": false,
+      "who": [],
+      "place": "Osteria"
+    },
+    {
+      "title": "Presidents' Day — No School",
+      "starts": "2026-02-16",
+      "ends": "2026-02-16",
+      "all_day": true,
+      "who": []
+    },
+    {
+      "title": "Spring parent-teacher conference",
+      "starts": "2026-03-12T15:30",
+      "ends": "2026-03-12T16:15",
+      "all_day": false,
+      "who": [],
+      "place": "Cedar Park Elementary"
+    },
+    {
+      "title": "Spring Break",
+      "starts": "2026-03-23",
+      "ends": "2026-03-27",
+      "all_day": true,
+      "who": [],
+      "place": "Door County"
+    },
+    {
+      "title": "Spring HVAC & AC tune-up",
+      "starts": "2026-04-08T09:00",
+      "ends": "2026-04-08T10:30",
+      "all_day": false,
+      "who": [],
+      "place": "Home"
+    },
+    {
+      "title": "Car tire rotation & brake check",
+      "starts": "2026-04-18T10:00",
+      "ends": "2026-04-18T12:00",
+      "all_day": false,
+      "who": [],
+      "place": "Midtown Garage"
+    },
+    {
+      "title": "Mother's Day brunch",
+      "starts": "2026-05-09T11:00",
+      "ends": "2026-05-09T13:00",
+      "all_day": false,
+      "who": [],
+      "place": "Walker Bros"
+    },
+    {
+      "title": "6-month kids dental cleaning",
+      "starts": "2026-05-14T15:00",
+      "ends": "2026-05-14T16:00",
+      "all_day": false,
+      "who": [],
+      "place": "Bright Smiles"
+    },
+    {
+      "title": "Memorial Day weekend",
+      "starts": "2026-05-25",
+      "ends": "2026-05-25",
+      "all_day": true,
+      "who": []
+    },
+    {
+      "title": "Last day of school",
+      "starts": "2026-06-05T13:00",
+      "ends": "2026-06-05T15:00",
+      "all_day": false,
+      "who": [],
+      "place": "Cedar Park Elementary"
+    },
+    {
+      "title": "Summer day camp — Week 1",
+      "starts": "2026-06-15",
+      "ends": "2026-06-19",
+      "all_day": true,
+      "who": [],
+      "place": "Lakefront Day Camp"
+    },
+    {
+      "title": "Father's Day barbecue",
+      "starts": "2026-06-21T12:00",
+      "ends": "2026-06-21T14:30",
+      "all_day": false,
+      "who": [],
+      "place": "Backyard"
+    },
+    {
+      "title": "Fourth of July fireworks",
+      "starts": "2026-07-04",
+      "ends": "2026-07-04",
+      "all_day": true,
+      "who": [],
+      "place": "City Park"
+    },
+    {
+      "title": "Summer family vacation",
+      "starts": "2026-07-13",
+      "ends": "2026-07-17",
+      "all_day": true,
+      "who": [],
+      "place": "Traverse City"
+    },
+    {
+      "title": "Annual well-child physical",
+      "starts": "2026-08-06T09:30",
+      "ends": "2026-08-06T10:30",
+      "all_day": false,
+      "who": [],
+      "place": "Midwest Pediatrics"
+    },
+    {
+      "title": "First day of school",
+      "starts": "2026-08-24T08:15",
+      "ends": "2026-08-24T09:15",
+      "all_day": false,
+      "who": [],
+      "place": "Cedar Park Elementary"
+    },
+    {
+      "title": "Labor Day — No School",
+      "starts": "2026-09-07",
+      "ends": "2026-09-07",
+      "all_day": true,
+      "who": []
+    },
+    {
+      "title": "Annual auto & home insurance policy review",
+      "starts": "2026-09-19T09:00",
+      "ends": "2026-09-19T11:00",
+      "all_day": false,
+      "who": [],
+      "place": "Phone call"
+    },
+    {
+      "title": "Fall gutter cleaning & roof check",
+      "starts": "2026-10-03T10:00",
+      "ends": "2026-10-03T11:30",
+      "all_day": false,
+      "who": [],
+      "place": "Home"
+    },
+    {
+      "title": "Indigenous Peoples' Day — No School",
+      "starts": "2026-10-12",
+      "ends": "2026-10-12",
+      "all_day": true,
+      "who": []
+    },
+    {
+      "title": "Flu shots for the family",
+      "starts": "2026-10-20T14:00",
+      "ends": "2026-10-20T15:00",
+      "all_day": false,
+      "who": [],
+      "place": "Midwest Pediatrics"
+    },
+    {
+      "title": "Winter car inspection & alignment",
+      "starts": "2027-01-22T09:00",
+      "ends": "2027-01-22T10:30",
+      "all_day": false,
+      "who": [],
+      "place": "Midtown Garage"
+    },
+    {
+      "title": "Presidents' Day — No School",
+      "starts": "2027-02-15",
+      "ends": "2027-02-15",
+      "all_day": true,
+      "who": []
+    },
+    {
+      "title": "Spring parent-teacher conference 2027",
+      "starts": "2027-03-11T15:30",
+      "ends": "2027-03-11T16:15",
+      "all_day": false,
+      "who": [],
+      "place": "Cedar Park Elementary"
+    },
+    {
+      "title": "Spring Break 2027",
+      "starts": "2027-03-22",
+      "ends": "2027-03-26",
+      "all_day": true,
+      "who": [],
+      "place": "Door County"
+    },
+    {
+      "title": "Annual vet booster shots",
+      "starts": "2026-04-22T10:30",
+      "ends": "2026-04-22T11:15",
+      "all_day": false,
+      "who": [],
+      "place": "Paws & Claws"
+    }
+  ],
+  "contacts": [
+    {
+      "label": "Grandma Linda",
+      "greeting": "Mom",
+      "members": "Linda Park",
+      "street1": "305 Elm St",
+      "city": "Madison",
+      "region": "WI",
+      "postal_code": "53703",
+      "phone": "555-0144",
+      "tags": [
+        "family",
+        "holiday_cards"
+      ]
+    },
+    {
+      "label": "Aunt Carla & Uncle Joe",
+      "greeting": "Carla & Joe",
+      "members": "Carla, Joe",
+      "street1": "1120 Hinman Ave",
+      "city": "Evanston",
+      "region": "IL",
+      "postal_code": "60202",
+      "phone": "555-0301",
+      "tags": [
+        "family",
+        "holiday_cards"
+      ]
+    },
+    {
+      "label": "Grandma Evelyn",
+      "greeting": "Grandma",
+      "members": "Evelyn Brooks",
+      "street1": "404 Forest Ave",
+      "city": "Oak Park",
+      "region": "IL",
+      "postal_code": "60302",
+      "phone": "555-0302",
+      "tags": [
+        "family",
+        "holiday_cards"
+      ]
+    },
+    {
+      "label": "The Johnsons",
+      "greeting": "Marcus & Tina",
+      "members": "Marcus, Tina, Devon",
+      "street1": "718 N Lombard Ave",
+      "city": "Oak Park",
+      "region": "IL",
+      "postal_code": "60302",
+      "phone": "555-0303",
+      "tags": [
+        "neighbors",
+        "holiday_cards"
+      ]
+    },
+    {
+      "label": "The Desais",
+      "greeting": "Raj & Ananya",
+      "members": "Raj, Ananya, Aarav",
+      "street1": "921 S Elmwood Ave",
+      "city": "Oak Park",
+      "region": "IL",
+      "postal_code": "60304",
+      "phone": "555-0304",
+      "tags": [
+        "school",
+        "holiday_cards"
+      ]
+    },
+    {
+      "label": "The Kowalczyks",
+      "greeting": "Piotr & Anna",
+      "members": "Piotr, Anna, Maja",
+      "street1": "512 N Marion St",
+      "city": "Oak Park",
+      "region": "IL",
+      "postal_code": "60302",
+      "phone": "555-0305",
+      "tags": [
+        "neighbors",
+        "holiday_cards"
+      ]
+    },
+    {
+      "label": "The Lees",
+      "greeting": "David & Grace",
+      "members": "David, Grace, Caleb",
+      "street1": "315 Home Ave",
+      "city": "Oak Park",
+      "region": "IL",
+      "postal_code": "60302",
+      "phone": "555-0306",
+      "tags": [
+        "school",
+        "holiday_cards"
+      ]
+    },
+    {
+      "label": "Hannah (Dog Walker)",
+      "greeting": "Hannah",
+      "members": "Hannah Ortiz",
+      "phone": "555-0307",
+      "notes": "Midday walk for Maple on Tuesdays/Thursdays ($25).",
+      "tags": [
+        "pet_care"
+      ]
+    },
+    {
+      "label": "The Bennetts",
+      "greeting": "Chris & Lauren",
+      "members": "Chris, Lauren, Ellie",
+      "street1": "1040 N Austin Blvd",
+      "city": "Oak Park",
+      "region": "IL",
+      "postal_code": "60302",
+      "phone": "555-0308",
+      "tags": [
+        "friends",
+        "holiday_cards"
+      ]
+    },
+    {
+      "label": "The Rossis",
+      "greeting": "Marco & Elena",
+      "members": "Marco, Elena, Luca",
+      "street1": "622 S Gunderson Ave",
+      "city": "Oak Park",
+      "region": "IL",
+      "postal_code": "60304",
+      "phone": "555-0309",
+      "tags": [
+        "soccer",
+        "holiday_cards"
+      ]
+    },
+    {
+      "label": "The Washingtons",
+      "greeting": "Andre & Denise",
+      "members": "Andre, Denise, Maya",
+      "street1": "835 Wenonah Ave",
+      "city": "Oak Park",
+      "region": "IL",
+      "postal_code": "60304",
+      "phone": "555-0310",
+      "tags": [
+        "friends",
+        "holiday_cards"
+      ]
+    },
+    {
+      "label": "The Zimmermans",
+      "greeting": "Paul & Heidi",
+      "members": "Paul, Heidi, Owen",
+      "street1": "244 N Kenilworth Ave",
+      "city": "Oak Park",
+      "region": "IL",
+      "postal_code": "60302",
+      "phone": "555-0311",
+      "tags": [
+        "swim",
+        "holiday_cards"
+      ]
+    },
+    {
+      "label": "Mrs. Lind (4th Grade)",
+      "greeting": "Mrs. Lind",
+      "members": "Karen Lind",
+      "email": "klind@lincoln.example.org",
+      "tags": [
+        "school"
+      ]
+    },
+    {
+      "label": "The Martins",
+      "greeting": "Luke & Sarah",
+      "members": "Luke, Sarah, Zoe",
+      "street1": "450 S Cuyler Ave",
+      "city": "Oak Park",
+      "region": "IL",
+      "postal_code": "60304",
+      "phone": "555-0312",
+      "tags": [
+        "friends",
+        "holiday_cards"
+      ]
+    },
+    {
+      "label": "The SATO Family",
+      "greeting": "Ken & Yumi",
+      "members": "Ken, Yumi, Hana",
+      "street1": "1205 N Harvey Ave",
+      "city": "Oak Park",
+      "region": "IL",
+      "postal_code": "60302",
+      "phone": "555-0313",
+      "tags": [
+        "friends",
+        "holiday_cards"
+      ]
+    }
+  ],
+  "entity_updates": [
+    {
+      "entity": "subaru",
+      "by": "alex",
+      "fields": {
+        "type": "vehicle",
+        "plate": "6KLP410"
+      },
+      "free_details": {
+        "Oil type": "0W-20 full synthetic"
+      }
+    },
+    {
+      "entity": "okafor",
+      "by": "sam",
+      "fields": {
+        "type": "provider",
+        "phone": "555-0158"
+      },
+      "free_details": {
+        "Clinic hours": "Mon-Sat 8am-5pm"
+      }
+    }
+  ],
+  "lists": [
+    {
+      "author": "sam",
+      "name": "Groceries",
+      "icon": "cart",
+      "items": [
+        "almond milk",
+        "spinach",
+        "tortillas",
+        "cheddar",
+        "wet cat food",
+        "bananas",
+        "eggs",
+        "black beans",
+        "salsa",
+        "whole wheat bread",
+        "berries"
+      ],
+      "private": false,
+      "ticked": [
+        "coffee filters",
+        "aluminum foil",
+        "laundry detergent"
+      ]
+    },
+    {
+      "author": "alex",
+      "name": "Theo's Birthday Party",
+      "icon": "gift",
+      "items": [
+        "blue streamers",
+        "cupcake liners",
+        "candles",
+        "paper plates"
+      ],
+      "private": false
+    },
+    {
+      "author": "sam",
+      "name": "Hardware & Yard",
+      "icon": "home",
+      "items": [
+        "16x25x1 furnace filters",
+        "wood screws",
+        "grass seed",
+        "garden gloves"
+      ],
+      "ticked": [
+        "caulk"
+      ],
+      "private": false
+    }
+  ],
+  "chores": [
+    {
+      "author": "sam",
+      "title": "Feed Maple",
+      "icon": "bowl",
+      "days": 127,
+      "stars": 1,
+      "for_whom": [
+        "nora"
+      ]
+    },
+    {
+      "author": "sam",
+      "title": "Put shoes on rack",
+      "icon": "shoe",
+      "days": 127,
+      "stars": 1,
+      "for_whom": [
+        "nora",
+        "theo"
+      ]
+    },
+    {
+      "author": "alex",
+      "title": "Take out recycling",
+      "icon": "bin",
+      "days": 74,
+      "stars": 2,
+      "for_whom": [
+        "nora"
+      ]
+    }
+  ]
+}

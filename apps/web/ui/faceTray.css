@@ -1,0 +1,197 @@
+.facePicker {
+  position: relative;
+  display: grid;
+  grid-template-rows: repeat(2, minmax(64px, auto));
+  grid-auto-columns: 64px;
+  grid-auto-flow: column;
+  justify-content: start;
+  gap: 12px;
+  overflow-x: auto;
+  max-width: 100%;
+  padding: 6px 4px 10px;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: thin;
+}
+.viewport[data-android] .facePicker {
+  grid-auto-flow: row;
+  grid-template-columns: repeat(var(--columns), 64px);
+}
+.facePicker button,
+.allFaces .portraitTile {
+  flex-direction: column;
+  align-self: start;
+  min-height: 64px;
+  min-width: 64px;
+  border-radius: 50%;
+}
+.facePicker button[aria-pressed='true'] .face,
+.allFaces button[aria-pressed='true'] .face {
+  box-shadow:
+    0 0 0 2px var(--sheet),
+    0 0 0 4px var(--ink);
+}
+.trayCaption {
+  color: var(--ink);
+  font-size: 13px;
+  text-align: center;
+  font-weight: 500;
+}
+.trayCaption:not([aria-pressed]) {
+  border: 1px solid color-mix(in srgb, var(--ink) 38%, transparent);
+  padding: 5px;
+}
+.facePicker .traySymbol {
+  display: none;
+}
+.viewport:not([data-android]):not(.mac) .facePicker .photoTile {
+  border-style: dashed;
+  background: var(--row);
+  padding: 0;
+}
+.viewport:not([data-android]):not(.mac) .photoTile .trayLabel {
+  display: none;
+}
+.viewport:not([data-android]):not(.mac) .photoTile .traySymbol {
+  width: 100%;
+  height: 62px;
+  display: grid;
+  place-items: center;
+}
+.photoTile .traySymbol img {
+  width: 100%;
+  height: 62px;
+  object-fit: cover;
+  border-radius: 50%;
+}
+.photoTile .traySymbol svg {
+  width: 23px;
+  height: 23px;
+}
+.faceColours {
+  gap: 12px;
+}
+.faceColours .swatch {
+  width: max(44px, var(--tap));
+  height: max(44px, var(--tap));
+  border: 4px solid var(--sheet);
+}
+.faceColours .swatch[aria-pressed='true'] {
+  box-shadow: 0 0 0 2px var(--ink);
+}
+.faceColours .swatch svg {
+  width: 18px;
+  height: 18px;
+  filter: drop-shadow(0 1px 1px #0005);
+}
+.allFaces section > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  gap: 12px;
+}
+.allFaces h2 {
+  font-size: var(--heading);
+}
+.allFaces .portraitTile {
+  justify-self: center;
+}
+.sheet:has(.allFaces) {
+  height: 94%;
+}
+.face .petPaw {
+  display: none;
+}
+.mac .face:has(.petPaw) .faceLetter {
+  display: none;
+}
+.mac .face .petPaw {
+  display: block;
+  width: 57%;
+  height: 57%;
+}
+/* Use the Mac wash over the row surface. Give the letter enough
+   contrast even for the smallest orange and violet initials. */
+.mac .face.ownColour {
+  --face-wash: light-dark(
+    color-mix(in srgb, var(--tint) 18%, var(--row)),
+    color-mix(in srgb, var(--tint) 28%, var(--row))
+  );
+  color: light-dark(
+    color-mix(in srgb, var(--tint) 70%, black),
+    color-mix(in srgb, var(--tint) 62%, white)
+  );
+}
+.mac .face.ownColour:not(.ring)::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--tint) 45%, transparent);
+}
+.mac .sheet:has(.allFaces) {
+  width: min(560px, 100%);
+  height: min(560px, 94%);
+}
+.mac .facePicker {
+  display: flex;
+  flex-flow: row wrap;
+  align-items: flex-start;
+  gap: 12px;
+  padding-inline: 0;
+}
+.mac .facePicker .trayCaption,
+.mac .facePicker.oneRow button {
+  width: 84px;
+  min-width: 84px;
+}
+.mac .facePicker button {
+  border-radius: 12px;
+  min-height: 56px;
+}
+.mac .facePicker .trayCaption {
+  font-size: 12px;
+  padding: 0;
+  border: 0;
+}
+.mac .facePicker .trayLabel {
+  font-size: 11px;
+  white-space: nowrap;
+}
+.mac .facePicker .traySymbol {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: 56px;
+  height: 56px;
+  background: var(--soft);
+}
+.mac .traySymbol svg {
+  width: 23px;
+  height: 23px;
+}
+.mac .facePicker [aria-pressed='true'] .face {
+  box-shadow:
+    0 0 0 2px var(--sheet),
+    0 0 0 4px var(--tint);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .facePicker .portraitTile[aria-pressed='true'] .face:after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    pointer-events: none;
+    animation: portraitLight 0.52s ease-out;
+  }
+  @keyframes portraitLight {
+    from {
+      box-shadow:
+        inset 0 0 0 3px #fff5c8,
+        inset 0 0 16px var(--gold);
+    }
+    to {
+      box-shadow:
+        inset 0 0 0 0 #fff5c800,
+        inset 0 0 0 transparent;
+    }
+  }
+}

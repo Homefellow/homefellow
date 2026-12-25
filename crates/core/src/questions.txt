@@ -1,0 +1,70 @@
+# Text for guided questions. Preserve each question ID when revising the copy.
+#
+# Each question starts with its id in [brackets]; the id never changes, the words can. Below it:
+#   ask   the question; {whom} is the names of those it's about ("Eli and Nora", "the Honda"), {whose} the same
+#         owning ("Eli and Nora's", "Pepper and Bubbles'")
+#   ask_one  the question when it's about one ("Where does Nora go to school?"); `ask` otherwise
+#   no    the alternate button (what it does is given by no_action)
+#   ask_more, no_more    when the household has some names already
+#   hint  a line under the answer box, or the box's placeholder
+# What each question does with its answer is in questions.rs.
+
+[pets]
+ask = Any pets?
+ask_more = Any more pets?
+no_more = No
+no = No pets
+hint = Their names, one at a time
+
+[vehicles]
+ask = Any cars or bikes?
+ask_more = Any more cars or bikes?
+no_more = No
+no = No cars or bikes
+hint = Their names: the Honda, Jo's bike
+
+[vet]
+ask = Who's {whose} vet?
+no = No vet
+
+[groomer]
+ask = Who's {whose} groomer?
+no = No groomer
+
+[kids_dentist]
+ask = Who's {whose} dentist?
+no = No dentist yet
+
+[pediatrician]
+ask = Who's {whose} doctor?
+no = No doctor yet
+
+[school]
+ask = Where do {whom} go to school?
+ask_one = Where does {whom} go to school?
+no = Not at school
+
+[internet]
+ask = Who's your internet with?
+no = We don't have it
+hint = Company name
+
+[landscaping]
+ask = Who looks after the yard?
+no = We do it
+
+[electricity]
+ask = Who's your electricity with?
+no = Not sure
+
+[cleaning]
+ask = Who helps with cleaning?
+no = We do it
+
+[car_insurer]
+ask = Who insures {whom}?
+no = Not sure
+
+[mechanic]
+ask = Who services {whom}?
+no = No one regular

@@ -1,0 +1,475 @@
+"""Offline CI rehearsal. No credentials, API calls or branch settings."""
+import json
+import re
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+import ci
+
+
+class Selection(unittest.TestCase):
+    def test_mac_inputs(self):
+        project = Path("apps/macos/project.yml").read_text()
+        paths = set()
+        for source in re.findall(r" - path: (\.\./ios/\S+)", project):
+            path = (Path("apps/macos") / source).resolve()
+            paths.update(path.rglob("*.swift") if path.is_dir() else [path])
+        names = {p.relative_to(Path.cwd()).as_posix() for p in paths}
+        self.assertIn("apps/ios/Screens/Setup/CopyWords.swift", names)
+        self.assertTrue(any("/Tests/" in p for p in names))
+        for name in names:
+            self.assertTrue({"ios", "macos"} <= ci.consumers(name), name)
+
+    def test_selective_and_broad(self):
+        # The parity fingerprint includes product and architecture. Unknown docs
+        # can be build inputs too, including inside subdirectories.
+        for name in ("product", "architecture", "schema", "new", "adr/new"):
+            self.assertEqual(ci.select([f"docs/{name}.md"]), ci.ALL)
+        self.assertEqual(ci.select(["services/new/index.ts"]), ci.ALL)
+        self.assertIn("browser", ci.select(["docs/ffi.md"]))
+        for path in ["Cargo.lock", "crates/commands/src/catalog.rs", "assets/new", "new/input"]:
+            self.assertEqual(ci.select([path]), ci.ALL)
+        self.assertEqual(ci.select([]), ci.ALL)
+
+    def test_reviewed_documents(self):
+        paths = ["AGENTS.md", "CLAUDE.md", "CONTRIBUTING.md", "README.md",
+                 ".github/PULL_REQUEST_TEMPLATE.md", "docs/environments.md",
+                 "docs/qualification.md", "docs/releases.md", "docs/rules.md",
+                 "services/links/README.md"]
+        self.assertEqual(ci.MAIN_GUIDES, set(paths))
+        self.assertEqual(ci.select(paths), set())
+        for path in paths:
+            self.assertEqual(ci.select([path]), set())
+        for other in ["CHANGELOG.md", "docs/releases.md\n", "docs/AGENTS.md",
+                      "crates/core/README.md", "services/links/build.py", "docs/rules.md.bak",
+                      "docs/ffi.md", "apps/web/ui/main.ts", ".github/workflows/ci.yml",
+                      "scripts/release-preflight.sh", "apps/android/app/build.gradle.kts"]:
+            with self.subTest(path=other):
+                self.assertEqual(ci.select([*paths, other]), ci.ALL)
+
+    def test_android_jobs_use_the_build_script_ndk(self):
+        build = Path("apps/android/scripts/build-core.sh").read_text()
+        workflow = Path(".github/workflows/ci.yml").read_text()
+        pins = re.findall(r'ANDROID_NDK_VERSION:-([^}]+)\}', build)
+        self.assertEqual(len(pins), 1, "Expected one default NDK version in build-core.sh")
+        jobs = [job for job, area in ci.JOBS.items() if area == "android"]
+        setting = r"""^ +ANDROID_NDK_VERSION: *['"]?([0-9.]+)['"]? *(?:#.*)?$"""
+        for job in jobs:
+            with self.subTest(job=job):
+                body = workflow.split(f"\n  {job}:\n", 1)[1]
+                block = re.split(r"^  \S", body, maxsplit=1, flags=re.M)[0]
+                self.assertEqual(re.findall(setting, block, re.M), pins, "Check the Android NDK pin")
+        self.assertEqual(len(re.findall(r"^ +ANDROID_NDK_VERSION:", workflow, re.M)), len(jobs))
+
+    def test_reviewed_decisions_and_research(self):
+        self.assertEqual(ci.select(["docs/adr/004-family-screen.md",
+                                    "docs/research/frame-devices.md"]), set())
+        for path in ("docs/adr/011-unknown.md", "docs/research/new.md",
+                     "docs/research/ontology-checks/unknown.md"):
+            self.assertEqual(ci.select([path]), ci.ALL)
+
+    def test_push_event(self):
+        with tempfile.TemporaryDirectory() as root:
+            path = Path(root, "event.json")
+            repo = dict(id=21, full_name="example/project", private=False, fork=False)
+            ref = "refs/heads/main"
+            before, after = "1"*40, "2"*40
+            env = dict(GITHUB_EVENT_NAME="push", GITHUB_REF_PROTECTED="true", GITHUB_REF=ref,
+                       GITHUB_REPOSITORY=repo["full_name"], GITHUB_REPOSITORY_ID="21",
+                       GITHUB_EVENT_PATH=str(path), GITHUB_SHA=after)
+            event = dict(repository=repo, ref=ref, before=before, after=after,
+                         head_commit=dict(id=after), forced=False, created=False, deleted=False)
+
+            def plan(**override):
+                with patch.dict("os.environ", {**env, **override}):
+                    return ci.main_base(after)
+
+            self.assertIsNone(plan())
+            for payload in (None, [], {}, dict(event, repository=None), dict(event, head_commit=None),
+                            dict(event, ref="refs/heads/release/1.0"), dict(event, after=before),
+                            dict(event, head_commit=dict(id=before)),
+                            dict(event, repository=dict(repo, fork=True)),
+                            dict(event, repository=dict(repo, private=True)),
+                            dict(event, repository=dict(repo, full_name="other/homefellow"))):
+                path.write_text(json.dumps(payload))
+                self.assertIsNone(plan())
+            for key in ("forced", "created", "deleted"):
+                for flag in (True, None, 0, "false"):
+                    path.write_text(json.dumps({**event, key: flag}))
+                    self.assertIsNone(plan())
+            path.write_text("{")
+            self.assertIsNone(plan())
+            path.write_text(json.dumps(event))
+            self.assertEqual(plan(), before)
+            for key, value in (("GITHUB_REF_PROTECTED", "false"), ("GITHUB_REF", "refs/heads/release/1.0"),
+                               ("GITHUB_REPOSITORY_ID", "22"), ("GITHUB_REPOSITORY", "other/homefellow")):
+                self.assertIsNone(plan(**{key: value}))
+
+    def test_delete_and_rename_across_platforms(self):
+        with tempfile.TemporaryDirectory() as root:
+            def git(*args):
+                return subprocess.check_output(["git", "-C", root, *args]).decode().strip()
+
+            git("init", "-q")
+            paths = ["apps/ios/a b.swift", "services/other/gone.ts", "apps/android/b\n.kt"]
+            for path in paths:
+                (Path(root) / path).parent.mkdir(parents=True, exist_ok=True)
+            for path in paths[:2]:
+                (Path(root) / path).write_text("example")
+                git("add", path)
+            before = git("write-tree")
+            git("mv", paths[0], paths[2])
+            git("rm", "-fq", paths[1])
+            after = git("write-tree")
+            with patch.dict("os.environ", GIT_DIR=str(Path(root) / ".git")):
+                self.assertEqual(set(ci.changed(before, after)), set(paths))
+
+
+class MergeSelection(unittest.TestCase):
+    def git(self, *args):
+        return subprocess.check_output(["git", "-C", self.root, *args], text=True).strip()
+
+    def commit(self, *parents):
+        flags = [value for parent in parents for value in ("-p", parent)]
+        return self.git("-c", "user.name=Test", "-c", "user.email=test@example.org",
+                        "commit-tree", self.git("write-tree"), *flags, "-m", "test")
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.git("init", "-q")
+        self.path = self.root / "AGENTS.md"
+        self.path.write_text("one")
+        self.git("add", self.path.name)
+        self.base = self.commit()
+        self.path.write_text("two")
+        self.git("add", self.path.name)
+        self.head = self.commit(self.base)
+        self.merge = self.commit(self.base, self.head)
+
+    def plan(self, revision=None, **env):
+        revision = revision or self.merge
+        self.git("update-ref", "HEAD", revision)
+        default = dict(GIT_DIR=str(self.root / ".git"), GITHUB_EVENT_NAME="pull_request",
+                       PR_BASE=self.base, PR_HEAD=self.head, GITHUB_SHA=revision, GITHUB_EVENT_PATH="")
+        with patch.dict("os.environ", {**default, **env}):
+            return ci.selection()
+
+    def test_requires_the_expected_merge(self):
+        self.assertEqual(self.plan(), set())
+        for change in (dict(revision=self.head), dict(GITHUB_SHA=self.head), dict(PR_BASE=self.head),
+                       dict(PR_BASE=""), dict(PR_HEAD=self.base)):
+            with self.assertRaises(ValueError):
+                self.plan(**change)
+        for event in ("push", "workflow_dispatch", "schedule", "workflow_call"):
+            self.assertEqual(self.plan(GITHUB_EVENT_NAME=event), ci.ALL)
+
+    def test_queue_recomputes_from_the_group_base_and_rejects_stale_inputs(self):
+        event = self.root / "event.json"
+        ref = "refs/heads/gh-readonly-queue/main/example"
+
+        def queue(head, **override):
+            group = dict(base_sha=self.base, head_sha=head, head_ref=ref)
+            event.write_text(json.dumps(dict(merge_group={**group, **override})))
+            return self.plan(head, GITHUB_EVENT_NAME="merge_group", GITHUB_REF=ref,
+                             GITHUB_EVENT_PATH=str(event))
+
+        self.assertEqual(queue(self.merge), set())
+        for change in (dict(head_sha=self.head), dict(head_ref="other"), dict(base_sha=self.merge),
+                       dict(base_sha="HEAD")):
+            with self.assertRaises(ValueError):
+                queue(self.merge, **change)
+        # A browser change following Android must still test the Android jobs.
+        self.git("restore", "--staged", "--source", self.base, self.path.name)
+        for area in ("android", "web"):
+            file = self.root / "apps" / area / "example"
+            file.parent.mkdir(parents=True)
+            file.write_text(area)
+            self.git("add", "apps")
+            if area == "android":
+                first = self.commit(self.base)
+        combined = self.commit(first)
+        required = {"android", "browser"}
+        self.assertEqual(queue(combined), required)
+        results = RequiredResults().needs
+        ci.verify(results(required), queue(combined))
+        with self.assertRaises(ValueError):
+            ci.verify(results({"browser"}), queue(combined))
+        failed = results(required)
+        failed["android"]["result"] = "failure"
+        with self.assertRaises(ValueError):
+            ci.verify(failed, queue(combined))
+        self.git("add", self.path.name)
+        self.assertEqual(queue(self.commit(combined)), ci.ALL)
+
+    def test_push_needs_the_same_tree_and_both_parents(self):
+        with patch.object(ci, "main_base", return_value=self.base):
+            self.assertEqual(self.plan(GITHUB_EVENT_NAME="push"), set())
+            self.assertEqual(self.plan(self.head, GITHUB_EVENT_NAME="push"), ci.ALL)
+            self.assertEqual(self.plan(GITHUB_EVENT_NAME="push", GITHUB_SHA=self.base), ci.ALL)
+            self.path.write_text("different merge resolution")
+            self.git("add", self.path.name)
+            merged = self.commit(self.base, self.head)
+            self.assertEqual(self.plan(merged, GITHUB_EVENT_NAME="push"), ci.ALL)
+        with patch.object(ci, "main_base", return_value=self.head):
+            self.assertEqual(self.plan(GITHUB_EVENT_NAME="push"), ci.ALL)
+
+    def test_push_never_uses_pr_platform_selection(self):
+        self.git("restore", "--staged", "--source", self.base, self.path.name)
+        web = self.root / "apps/web/client.ts"
+        web.parent.mkdir(parents=True)
+        web.write_text("client")
+        self.git("add", "apps")
+        code = self.commit(self.base)
+        merged = self.commit(self.base, code)
+        self.assertEqual(self.plan(merged, PR_HEAD=code), {"browser"})
+        with patch.object(ci, "main_base", return_value=self.base):
+            self.assertEqual(self.plan(merged, GITHUB_EVENT_NAME="push"), ci.ALL)
+
+    def test_ordinary_text_edits_only(self):
+        def expect_all():
+            head = self.commit(self.base)
+            merged = self.commit(self.base, head)
+            self.assertEqual(self.plan(merged, PR_HEAD=head), ci.ALL)
+            with patch.object(ci, "main_base", return_value=self.base):
+                self.assertEqual(self.plan(merged, GITHUB_EVENT_NAME="push"), ci.ALL)
+
+        for data in (b"opaque\0input", b"bad\xff", b"", b"one"):
+            self.path.write_bytes(data)
+            self.git("add", self.path.name)
+            expect_all()
+        self.git("update-index", "--chmod=+x", self.path.name)
+        expect_all()
+        self.git("rm", "-fq", self.path.name)
+        expect_all()
+        self.path.symlink_to("VERSION")
+        self.git("add", self.path.name)
+        expect_all()
+        self.git("mv", self.path.name, "CONTRIBUTING.md")
+        expect_all()
+
+
+class RequiredResults(unittest.TestCase):
+    def needs(self, selected):
+        results = {job: {"result": "success" if area in selected else "skipped"}
+                   for job, area in ci.JOBS.items()}
+        results["changes"] = {"result": "success", "outputs": ci.outputs(selected)}
+        results["fast-gate"] = {"result": "success"}
+        results["submissions"] = {"result": "success"}
+        return results
+
+    def test_pass(self):
+        for selected in (ci.ALL, set(), {"browser", "ios", "macos"}):
+            ci.verify(self.needs(selected), selected)
+
+    def test_review_keeps_only_required_outputs(self):
+        needs = self.needs(ci.ALL)
+        needs["browser-build"]["outputs"] = {"extra": "private"}
+        self.assertEqual(ci.verified_jobs(needs, ci.ALL), self.needs(ci.ALL))
+        del needs["android-installed"]
+        with self.assertRaises(ValueError):
+            ci.verified_jobs(needs, ci.ALL)
+
+    def test_fail(self):
+        for job, outcome in [("changes", "failure"), ("macos", "skipped"),
+                             ("browser", "failure"), ("macos", "cancelled"),
+                             ("android-test-apks", "skipped"), ("android-installed", "failure"),
+                             ("fast-gate", "skipped"), ("fast-gate", "failure")]:
+            with self.subTest(job=job, result=outcome), self.assertRaises(ValueError):
+                selected = set() if job == "changes" else ci.ALL
+                needs = self.needs(selected)
+                needs[job]["result"] = outcome
+                ci.verify(needs, selected)
+
+    def test_fast_path_still_requires_all_decisions(self):
+        for name, result in (("fast-gate", "failure"), ("changes", "skipped"),
+                             ("ios", "success"), ("browser", "cancelled")):
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                needs = self.needs(set())
+                needs[name]["result"] = result
+                ci.verify(needs, set())
+        with self.assertRaises(ValueError):
+            ci.verify(self.needs(set()), {"browser"})
+
+    def test_omissions(self):
+        for job in self.needs(ci.ALL):
+            needs = self.needs(ci.ALL)
+            del needs[job]
+            with self.assertRaises(ValueError):
+                ci.verify(needs, ci.ALL)
+        needs = self.needs(ci.ALL)
+        del needs["changes"]["outputs"]["macos"]
+        with self.assertRaises(ValueError):
+            ci.verify(needs, ci.ALL)
+        with self.assertRaises(ValueError):
+            ci.verify(self.needs(set()), ci.ALL)
+
+    def test_main_evidence_never_impersonates_full_qualification(self):
+        for event, ref, name in [
+            ("push", "refs/heads/main", "integration.json"),
+            ("push", "refs/heads/release/1.0", None),
+            ("pull_request", "refs/pull/1/merge", None),
+            ("merge_group", "refs/heads/gh-readonly-queue/main/test", None),
+            ("workflow_dispatch", "refs/heads/main", "verified-jobs.json"),
+            ("schedule", "refs/heads/main", "verified-jobs.json"),
+        ]:
+            self.assertEqual(ci.decision_file(event, ref), name)
+        workflow = Path(".github/workflows/ci.yml").read_text()
+        final = workflow.split("\n  ci-status:\n")[1]
+        block = final.split("name: integration-checks-", 1)
+        self.assertEqual(len(block), 2)
+        self.assertIn("github.event_name == 'push' && github.ref == 'refs/heads/main'",
+                      block[0].split("- uses:")[-1])
+        self.assertIn("path: ${{ runner.temp }}/integration.json", block[1])
+        self.assertLess(final.index("ci.py verify"), final.index("integration.json"))
+
+    def test_workflow_wiring(self):
+        workflow = Path(".github/workflows/ci.yml").read_text().split("\njobs:\n")[1]
+        jobs = set(re.findall(r"^  ([\w-]+):$", workflow, re.M))
+        self.assertEqual(jobs, set(self.needs(ci.ALL)) | {"ci-status"})
+        final = workflow.split("\n  ci-status:\n")[1]
+        self.assertEqual(set(re.search(r"needs: \[(.+)\]", final)[1].split(", ")), jobs - {"ci-status"})
+        self.assertIn("if: always()", final)
+        self.assertIn("ci.py verify", final)
+        for lane in (workflow.split("\n  fast-gate:", 1)[0], final):
+            self.assertIn("fetch-depth: 0", lane)
+            self.assertIn("PR_BASE: ${{ github.event.pull_request.base.sha }}", lane)
+            self.assertIn("PR_HEAD: ${{ github.event.pull_request.head.sha }}", lane)
+        self.assertIn("name: verified-jobs-${{ github.run_attempt }}", final)
+        self.assertLess(final.index("ci.py verify"), final.index("verified-jobs.json"))
+        self.assertIn("actions/download-artifact@", final)
+        self.assertIn("merge-multiple: false", final)
+        self.assertIn("pattern: receipt-${{ github.run_attempt }}-*", final)
+        fast = workflow.split("  fast-gate:", 1)[1].split("\n  rust-core-and-matrix:", 1)[0]
+        self.assertIn("run: node scripts/coverage.mjs", fast)
+        self.assertEqual(workflow.count("run: scripts/test.sh browser"), 1)
+        self.assertIn("needs: [changes, browser-build]", workflow)
+        self.assertIn("needs.browser-build.outputs.manifest", workflow)
+        self.assertIn('["smoke","1","2","3","4","5","6"]', workflow)
+        for group in ("ios", "macos", "android", "browser-plan", "browser-${{ matrix.suite }}"):
+            self.assertIn("name: receipt-${{ github.run_attempt }}-" + group, workflow)
+        for job, area in ci.JOBS.items():
+            block = workflow.split(f"\n  {job}:\n")[1]
+            self.assertIn(f"if: needs.changes.outputs.{area} == 'true'", block.split("    runs-on:")[0])
+
+
+class LocalRunners(unittest.TestCase):
+    def test_mobile_checks_wait_for_both_profiles_and_propagate_either_failure(self):
+        import os
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            fake = base / "python3"
+            fake.write_text("""#!/bin/bash
+set -eu
+test "$1" = tools/harness/ask_cards.py
+test "$3" = tools/harness/apple_tests.py
+case "$4" in
+  phone) other=tablet ;;
+  tablet) other=phone ;;
+  *) exit 2 ;;
+esac
+echo "$*" > "$4"
+for i in {1..80}; do
+  if test -e "$other"; then
+    echo done >> "$4"
+    test "$4" != "$FAIL"
+    exit
+  fi
+  sleep 0.025
+done
+exit 2
+""")
+            fake.chmod(0o700)
+            for failure in ("", "phone", "tablet"):
+                dest = base / (failure or "pass")
+                dest.mkdir()
+                env = dict(os.environ, FAIL=failure, PATH=tmp + ":" + os.environ["PATH"])
+                script = Path("tools/harness/apple_mobile.sh").resolve()
+                run = subprocess.run(["bash", script, "test-sha", "out"], cwd=dest, env=env, timeout=10)
+                self.assertEqual(run.returncode == 0, not failure)
+                for name in ("phone", "tablet"):
+                    line, done = (dest / name).read_text().splitlines()
+                    self.assertEqual(done, "done")
+                    self.assertIn(f"{name} --revision test-sha --output out/{name}.json", line)
+                    self.assertEqual("--isolated-build" in line, name == "tablet")
+
+    def test_only_replaced_pr_runs_are_cancelled(self):
+        workflow = Path(".github/workflows/ci.yml").read_text()
+        group = workflow.split("\nconcurrency:\n", 1)[1].split("\n\n", 1)[0]
+        self.assertIn("github.event.pull_request.number || github.run_id", group)
+        self.assertIn("cancel-in-progress: ${{ github.event_name == 'pull_request' }}", group)
+        browser = workflow.split("\n  browser:\n", 1)[1].split("\n  android:\n", 1)[0]
+        self.assertIn("max-parallel: 3", browser)
+        self.assertIn("fail-fast: false", browser)
+
+    def test_nightly_is_manual_until_enabled(self):
+        nightly = Path(".github/workflows/nightly.yml").read_text()
+        self.assertIn("\n  workflow_dispatch:", nightly)
+        self.assertIn("\n  schedule:", nightly)
+        jobs = re.split(r"^  ([\w-]+):\n", nightly.split("\njobs:\n")[1], flags=re.M)
+        self.assertTrue({"clients", "sim-fuzz-and-scale", "cloudflare-workers"} <= set(jobs[1::2]))
+        for job, body in zip(jobs[1::2], jobs[2::2]):
+            self.assertIn("    if: github.event_name == 'workflow_dispatch' || "
+                          "vars.HF_NIGHTLY_ENABLED == 'true'\n", body, job)
+
+    def test_only_disposable_read_only_workflows(self):
+        workflows = list(Path(".github/workflows").glob("*.y*ml"))
+        self.assertEqual({p.name for p in workflows}, {"ci.yml", "nightly.yml", "bench-submissions.yml"})
+        for path in workflows:
+            workflow = path.read_text()
+            self.assertIn("permissions:\n  contents: read\n", workflow)
+            for forbidden in ("self-hosted", "pull_request_target", "secrets.", ": write", "HF_EXCHANGE",
+                              "actions/cache@", "continue-on-error:", "workflow_run:"):
+                self.assertNotIn(forbidden, workflow, path)
+            for action in re.findall(r"uses: (\S+)", workflow):
+                if action.startswith("./"):
+                    self.assertTrue(Path(action).is_file())
+                else:
+                    self.assertRegex(action, r"^actions/[\w-]+@[0-9a-f]{40}$")
+            self.assertEqual(workflow.count("actions/checkout@"), workflow.count("persist-credentials: false"))
+            for job, body in re.findall(r"^  ([\w-]+):\n((?:    [^\n]*\n|\n)+)", workflow.split("\njobs:\n")[1], re.M):
+                if job in ("clients", "submissions"):
+                    self.assertIn("uses: ./.github/workflows/", body)
+                    continue
+                pool = "macos-26" if job in ("ios", "macos") else "ubuntu-24.04"
+                self.assertIn(f"runs-on: {pool}", body, (path, job))
+
+    def test_queue_and_artifact_wiring(self):
+        flow = Path(".github/workflows/ci.yml").read_text()
+        self.assertIn("merge_group:\n    types: [checks_requested]", flow)
+        self.assertIn("submissions:\n    uses: ./.github/workflows/bench-submissions.yml", flow)
+        for artifact, count in (("apks", 2), ("tested-web", 3), ("first-release", 2)):
+            self.assertEqual(flow.count("name: " + artifact + "-${{ github.run_attempt }}"), count)
+        self.assertIn("scripts/test-household.sh first-release", flow)
+        self.assertIn("needs.android-test-apks.outputs.manifest", flow)
+        self.assertIn("android_artifact.py verify", flow)
+        self.assertLess(flow.index("keep-ci-evidence.py"), flow.index("name: candidate-"))
+
+    def test_android_artifact_requires_exact_run_and_both_apks(self):
+        from android_artifact import APKS, manifest
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            context = dict(tree="a" * 40, id="14", attempt="1")
+            for name in APKS:
+                path = root / name
+                path.parent.mkdir(parents=True)
+                path.write_text(name)
+            args = ["b" * 40, context, "ndk", "rust"]
+            expected = manifest(root, *args)
+            for field in context:
+                self.assertNotEqual(expected, manifest(root, args[0], dict(context, **{field: "other"}), *args[2:]))
+            for i in (0, 2, 3):
+                changed = args.copy()
+                changed[i] = "other"
+                self.assertNotEqual(expected, manifest(root, *changed))
+            for name in APKS:
+                (root / name).write_bytes(b"other")
+                self.assertNotEqual(expected, manifest(root, *args))
+                (root / name).unlink()
+                with self.assertRaises(FileNotFoundError):
+                    manifest(root, *args)
+                (root / name).write_text(name)

@@ -1,0 +1,30 @@
+[package]
+name = "homefellow-wake-client"
+description = "The wake relay's request and reply shapes, and a ring a mailbox can call that never fails it."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+# `ring`, the blocking HTTP call a mailbox makes. Without it only the shapes and their checks are built, which is
+# what the relay itself (a Worker, WebAssembly) and the app's core use.
+default = ["client"]
+client = ["dep:ureq"]
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+
+# As in crates/mailbox-client: no async runtime; TLS through Apple's Security framework on Apple's systems,
+# rustls with ring and Mozilla's roots elsewhere.
+[target.'cfg(target_vendor = "apple")'.dependencies]
+ureq = { version = "3", default-features = false, features = ["native-tls-no-default"], optional = true }
+
+[target.'cfg(not(target_vendor = "apple"))'.dependencies]
+ureq = { version = "3", default-features = false, features = ["rustls"], optional = true }
+
+[dev-dependencies]
+serde_json = "1"

@@ -1,0 +1,260 @@
+/* MacColumnsWidth keeps 420 points for the selected household. */
+.mac .library.addressLibrary {
+  grid-template-columns: clamp(220px, 100% - 421px, 300px) minmax(0, 1fr);
+  gap: 0;
+}
+.mac .addressLibrary > .contactList {
+  padding: 30px 12px 0;
+  gap: 10px;
+  overflow: hidden;
+}
+.mac .addressLibrary .contactList .pageHeader {
+  margin: 0 2px 2px 12px;
+  min-height: 54px;
+}
+.mac .contactList .pageHeader h1 {
+  font-size: 26px;
+  line-height: 32px;
+}
+.mac .contactList .pageHeader p {
+  margin-top: 4px;
+  line-height: 18px;
+  font-size: 14px;
+}
+.mac .contactList .icon.solid {
+  padding: 0;
+  min-height: 32px;
+  min-width: 32px;
+  height: 32px;
+  width: 32px;
+}
+.mac .contactList .icon.solid svg {
+  width: 17px;
+  height: 17px;
+  stroke-width: 2.6;
+}
+.mac .contactList .search {
+  border: 1px solid var(--hair);
+  padding: 0 10px;
+  font-size: 13px;
+  min-height: 30px;
+  width: 100%;
+}
+.mac .contactList .search input {
+  padding-block: 5px;
+  font-size: 13px;
+}
+.mac .contactList .search svg {
+  width: 14px;
+  height: 14px;
+}
+.mac .contactList .bookFilters {
+  flex: 0 0 auto;
+  width: calc(100% + 24px);
+  max-width: none;
+  padding: 2px 12px;
+  margin: -4px -12px -2px;
+  mask-image: linear-gradient(to right, black calc(100% - 13px), transparent);
+}
+.mac .contactList .bookFilters .chip {
+  min-height: 30px;
+  font-size: 13px;
+  padding-inline: 11px;
+  border: 1px solid var(--hair);
+}
+.mac .contactList .bookFilters .chip span {
+  font-variant-numeric: tabular-nums;
+  font-weight: 450;
+}
+.mac .contactList .bookRows {
+  border-top: 1px solid var(--hair);
+  margin-inline: -12px;
+  padding: 10px 12px 14px;
+  flex: 1 1 auto;
+  min-height: 0;
+  gap: 3px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.mac .contactList .contactRow {
+  padding: 0;
+  border-radius: 9px;
+}
+.mac .contactList .contactRow > .row {
+  padding: 8px 10px 8px 12px;
+  line-height: 1.23;
+  border-radius: 9px;
+  font-size: 15px;
+  font-weight: 550;
+  min-height: 50px;
+  gap: 6px;
+}
+.mac .contactList .contactRow .row small {
+  margin-block: 1px 0;
+  font-size: 12px;
+  font-weight: 475;
+}
+.mac .contactList .contactRow .row .danger {
+  font-size: 11px;
+}
+.mac .bookFlags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+}
+.mac .bookFlags.compact {
+  flex-wrap: nowrap;
+  flex-shrink: 0;
+  gap: 4px;
+  margin-top: 0;
+}
+.mac .bookFlags > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border-radius: 20px;
+  padding: 4px 10px;
+  color: var(--sub);
+  background: color-mix(in srgb, currentColor 11%, transparent);
+  font-weight: 600;
+  font-size: 12px;
+}
+.mac .bookFlags.compact > span {
+  padding: 5px;
+}
+.mac .bookFlags svg {
+  width: 12px;
+  height: 12px;
+  stroke-width: 2.5;
+}
+.mac .bookFlags .sent {
+  color: light-dark(#174f96, #90c3fa);
+}
+.mac .bookFlags .received {
+  color: light-dark(#1b6028, #a1db8a);
+}
+.mac .bookFlags .missing {
+  color: var(--danger);
+}
+.mac .addressLibrary .libraryDetail {
+  padding: 37px 28px 32px;
+}
+.mac .addressLibrary .contactPage {
+  max-width: 680px;
+  gap: 0;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.mac .addressLibrary .contactPage .pageHeader {
+  min-height: 40px;
+  margin: 0 0 4px;
+}
+.mac .addressLibrary .contactPage .pageHeader h1 {
+  font-size: 22px;
+  line-height: 1.2;
+}
+.mac .contactPage .pageHeader p {
+  margin-top: 1px;
+  font-size: 14px;
+}
+.mac .contactPage .pageHeader .line {
+  margin-left: auto;
+  gap: 8px;
+}
+.mac .contactPage .pageHeader .icon {
+  background: var(--paper);
+  border: 1px solid var(--hair);
+}
+.mac .contactPage .segments.year {
+  background: var(--paper);
+}
+.mac .contactPage .segments.year button {
+  min-height: 26px;
+  min-width: 52px;
+}
+.mac .libraryDetail .contactPage .card {
+  margin-top: 31px;
+  padding: 0;
+  border: 0;
+  max-width: 620px;
+  font-size: 14px;
+  font-weight: 475;
+  gap: 10px;
+}
+.mac .libraryDetail .contactPage .sectionTitle {
+  border-bottom: 1px solid var(--hair);
+  margin: 0 0 9px;
+  padding-bottom: 10px;
+  font-weight: 650;
+  font-size: 14px;
+}
+.mac .libraryDetail .contactPage .address {
+  line-height: 1.45;
+}
+.mac .libraryDetail .contactPage .soft {
+  background: transparent;
+  border: 1px solid var(--hair);
+}
+.mac .bookField {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 12px;
+  align-items: baseline;
+  line-height: 1.4;
+  margin-block: 5px;
+}
+.mac .bookField > span:first-child {
+  color: var(--sub);
+  text-align: right;
+}
+.mac .bookField button {
+  justify-self: start;
+  text-decoration: underline;
+  text-align: left;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+  min-height: 24px;
+}
+.mac .contactPage .cardMarks {
+  gap: 12px 24px;
+}
+.mac .contactPage .cardMarks label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  min-height: 28px;
+}
+.mac .contactPage .cardMarks input {
+  appearance: auto;
+  width: 16px;
+  height: 16px;
+  accent-color: var(--ink);
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+}
+.mac .contactPage .cardMarks input:after {
+  display: none;
+}
+.mac .contactPage .cardMarks input:checked {
+  background: none;
+}
+.mac .addressLibrary .contactList .bookRows:focus-visible {
+  outline-offset: -3px;
+}
+@container (max-width:650px) {
+  .mac .addressLibrary .libraryDetail {
+    padding: 20px 16px;
+  }
+  .mac .bookField {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .mac .bookField > span:first-child {
+    text-align: left;
+  }
+}

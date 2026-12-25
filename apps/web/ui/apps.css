@@ -1,0 +1,375 @@
+.pickerGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.pickerGrid button {
+  padding: 12px;
+  flex-direction: column;
+  border-radius: 16px;
+  min-height: 95px;
+  font-weight: 600;
+}
+.pickerGrid button[aria-pressed='true'] {
+  background: var(--pale);
+}
+.pickerGrid button:hover {
+  box-shadow: inset 0 0 0 1px var(--hair);
+}
+.pickerIcon {
+  display: grid;
+  place-items: center;
+  position: relative;
+  width: 50px;
+  height: 50px;
+  background: #d2ecf5;
+  border-radius: 16px;
+  color: #14203a;
+  flex-shrink: 0;
+}
+.pickerIcon svg {
+  height: 46%;
+  width: 46%;
+}
+.pickerIcon b {
+  position: absolute;
+  top: -5px;
+  right: -7px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--row);
+  font-size: 13px;
+  width: 21px;
+  height: 21px;
+  text-align: center;
+  line-height: 21px;
+}
+.device .picker {
+  background: #0e15281c;
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding: 12px 24px 100px;
+}
+.device.side .picker {
+  align-items: center;
+  justify-content: flex-start;
+  padding: 20px 18px 20px 112px;
+}
+.device.side:not(.folded) .picker {
+  padding-left: 242px;
+}
+.device .picker .sheet {
+  border-radius: 26px;
+  background: var(--row);
+  width: min(100%, 370px);
+  box-shadow:
+    0 14px 64px #0e152835,
+    0 0 0 1px var(--hair);
+}
+.device .picker .sheetTop {
+  display: flex;
+  flex-direction: row-reverse;
+  justify-content: space-between;
+}
+.picker .sheetTop .sectionTitle {
+  font: 400 26px Gloock;
+  text-align: left;
+}
+.picker .sheetTop > span:empty {
+  display: none;
+}
+.picker .sheetBody {
+  padding-top: 0;
+}
+.frame .device .picker {
+  background: transparent;
+  padding: 0;
+}
+.frame .device .picker .sheet {
+  position: absolute;
+  background: var(--sheet);
+  width: min(426px, 100% - 28px);
+  max-height: calc(100% - 110px);
+  animation: none;
+  box-shadow:
+    0 8px 32px #0e152827,
+    0 0 0 1px var(--hair);
+}
+.frame .device.side .picker .sheet {
+  width: min(426px, 100% - 132px);
+  max-height: calc(100% - 28px);
+}
+.frame .device .picker .sheetTop button {
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0;
+  background: var(--paper);
+  box-shadow: none;
+}
+.frame .device .picker .sheetTop {
+  padding: 12px 16px 6px;
+}
+.frame .picker .sheetBody {
+  padding: 0 16px 16px;
+}
+.frame .picker .pickerBody {
+  gap: 12px;
+}
+.frame .picker .pickerGrid button {
+  padding: 5px;
+  gap: 6px;
+  font-size: 18px;
+}
+.frame .pickerIcon {
+  width: 60px;
+  height: 60px;
+}
+.frame .picker .wrap {
+  justify-content: center;
+}
+.frame .picker .chip {
+  min-height: 48px;
+}
+nav .badge {
+  font-size: 11px;
+  border-radius: 20px;
+  background: var(--hair);
+  padding: 1px 6px;
+  margin-left: auto;
+  font-weight: 600;
+}
+.folded nav .badge,
+.dock .badge {
+  display: none;
+}
+.tablet .side:not(.folded) .rail {
+  width: 220px;
+}
+
+/* The picker stays attached to its opener when switching
+   between the grid, editing and replacement or turning a tablet. */
+:is(.tablet, .mac) .device .picker {
+  padding: 0;
+  background: #1017371f;
+}
+:is(.tablet, .mac) .device .picker .sheet {
+  position: absolute;
+  width: min(380px, 100% - 28px);
+  background: var(--sheet);
+  border-radius: 26px;
+  max-height: calc(100% - 28px);
+  height: min(394px, 100% - 28px);
+  animation: none;
+}
+:is(.tablet, .mac) .device .picker .sheet:has(.pickerBody[data-size='small']) {
+  height: 286px;
+}
+:is(.tablet, .mac) .device .picker .sheet:has(.pickerBody[data-size='long']) {
+  height: 494px;
+}
+.tablet .device.bottom .picker .sheet {
+  max-height: calc(100% - 110px);
+}
+:is(.tablet, .mac) .device.side .picker .sheet {
+  width: min(380px, 100% - 124px);
+}
+:is(.tablet, .mac) .device.side:not(.folded) .picker .sheet {
+  width: min(380px, 100% - 260px);
+}
+:is(.tablet, .mac) .device .picker .sheet form {
+  height: 100%;
+}
+:is(.tablet, .mac) .device .picker .sheetTop {
+  padding: 18px 18px 12px;
+}
+:is(.tablet, .mac) .device .picker .sheetTop button {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--paper);
+  padding: 0;
+  --icon: 19px;
+  box-shadow: none;
+}
+:is(.tablet, .mac) .device .picker .sheetBody {
+  padding: 0 18px 18px;
+}
+:is(.tablet, .mac) .device .picker .pickerBody {
+  gap: 14px;
+  font-size: 15px;
+}
+:is(.tablet, .mac) .device .picker .pickerBody > .soft {
+  background: var(--paper);
+  border-radius: 14px;
+  min-height: 46px;
+}
+:is(.tablet, .mac) .device .picker .pickerGrid button {
+  padding: 9px 3px;
+  gap: 8px;
+}
+:is(.tablet, .mac) .device .picker .pickerGrid button[aria-pressed='true']:not(:has(b)) {
+  background: var(--paper);
+}
+:is(.tablet, .mac, .frame) .device .picker::after {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  background: var(--sheet);
+  width: 16px;
+  height: 16px;
+  transform: rotate(45deg);
+  left: calc(var(--panel-left) - 8px);
+  top: clamp(var(--panel-top) + 26px, var(--anchor) - 8px, var(--panel-bottom) - 42px);
+}
+:is(.tablet, .frame) .device.bottom .picker::after {
+  top: calc(var(--panel-bottom) - 8px);
+  left: clamp(var(--panel-left) + 26px, var(--anchor) - 8px, var(--panel-right) - 42px);
+}
+:is(.tablet, .mac) .device .picker[data-library]::after {
+  top: calc(var(--panel-top) - 8px);
+  left: clamp(var(--panel-left) + 26px, var(--anchor) - 8px, var(--panel-right) - 42px);
+}
+.device .picker[data-overlap]::after {
+  display: none;
+}
+.tablet[data-text] .device .picker .pickerBody {
+  font-size: var(--body);
+}
+.tablet[data-text] .picker .sheetTop .sectionTitle {
+  font-size: 28px;
+}
+.tablet[data-text] .pickerGrid button {
+  flex-direction: row;
+  justify-content: flex-start;
+}
+.tablet[data-text] .pickerGrid button .pickerIcon {
+  margin-inline: 10px;
+}
+.tablet .device nav {
+  gap: 3px;
+}
+.tablet .device nav button {
+  flex-shrink: 0;
+  position: relative;
+  color: var(--sub);
+  border-radius: 14px;
+}
+.tablet .device nav button[aria-current] {
+  color: var(--ink);
+}
+.tablet .device nav :is(button.household, .icon) {
+  color: var(--ink);
+  align-self: center;
+}
+.tablet .device .rail button {
+  min-height: 48px;
+}
+.tablet .device .rail button.household {
+  margin-bottom: 4px;
+}
+.tablet .device .rail button.household > span {
+  height: 38px;
+  width: 38px;
+}
+.tablet .device .railDivider {
+  flex: none;
+  height: 1px;
+  background: var(--hair);
+  margin: 7px 12px;
+}
+.tablet .device .tabletApps {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  overflow: auto;
+  min-height: 48px;
+  scrollbar-width: thin;
+  padding: 2px;
+}
+.tablet .device .rail .grow {
+  min-height: 0;
+}
+.tablet .device .rail [data-place='settings'] {
+  min-height: 44px;
+  justify-content: center;
+}
+.tablet .device .rail .icon {
+  width: 100%;
+  justify-content: center;
+  min-height: 44px;
+}
+.tablet .device nav [data-place='settings'] {
+  color: var(--ink);
+}
+.tablet .device.folded nav [data-place='settings'] > span,
+.tablet .device .dock [data-place='settings'] > span {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.tablet .device .dock {
+  gap: 4px;
+  justify-content: center;
+}
+.tablet .device .dock button {
+  max-width: 96px;
+  min-width: 0;
+  min-height: 60px;
+  padding-inline: 2px;
+}
+.tablet .device .dock [data-place='settings'] {
+  position: absolute;
+  right: 8px;
+  width: 44px;
+  min-height: 44px;
+}
+.tablet .device .dock {
+  padding-right: 58px;
+}
+.tablet .device.folded .rail button[data-place]:not([data-place='settings']) {
+  min-height: 60px;
+}
+.tablet .device.folded nav .badge,
+.tablet .device .dock .badge {
+  display: inline-flex;
+  position: absolute;
+  top: 3px;
+  left: calc(50% + 4px);
+  font-size: 10px;
+  min-width: 18px;
+  height: 17px;
+  justify-content: center;
+  align-items: center;
+  padding-inline: 4px;
+  line-height: 1;
+  background: var(--ink);
+  color: var(--paper);
+  box-shadow: 0 0 0 2px var(--rail);
+}
+.tablet .device nav [aria-current] .badge {
+  box-shadow: 0 0 0 2px var(--row);
+}
+
+.rail .appHeading {
+  justify-content: space-between;
+  margin: 4px 2px 0 10px;
+}
+.rail .appHeading small {
+  font-weight: 600;
+}
+.rail .appHeading .icon {
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+}
+.rail .appHeading svg {
+  --icon: 17px;
+}
+.mac .folded .rail .icon {
+  width: 100%;
+}
+.mac .rail .sideTop .grow {
+  min-width: 0;
+}

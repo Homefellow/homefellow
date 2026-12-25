@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,">
+<title>Join a household</title>
+<style>
+  body{background:#f7f4eb;color:#273833;font:1.125rem/1.55 system-ui;margin:0}
+  main{max-width:28rem;margin:12vh auto;padding:1.5rem}
+  h1{font:600 clamp(2rem,7vw,3rem)/1.08 Georgia,serif}
+  a,button{display:block;box-sizing:border-box;width:100%;border:2px solid #28534b;border-radius:1rem;padding:.8rem;margin:.7rem 0;text-align:center;font:inherit;font-weight:600;cursor:pointer}
+  a{background:#28534b;color:white;text-decoration:none}
+  button{color:#28534b;background:transparent}
+  :focus-visible{outline:3px solid #aa4800;outline-offset:3px}
+</style>
+<main>
+ <h1>Join a household</h1>
+ <section id="ready" hidden>
+  <p>Open this invitation on the device you want to add. Keep the invitation private.</p>
+  <a id="open">Open in the app</a>
+  <button id="copy" type="button">Copy invitation code</button>
+  <p id="status" role="status"></p>
+  <p>Need the app? Ask the person who invited you where to get it. Then open this link again.</p>
+ </section>
+ <p id="missing" hidden>Check that you opened the entire invitation, or ask for a new one.</p>
+ <noscript>Open the app, choose Join and paste the original invitation.</noscript>
+</main>
+<script type="module" src="/join/page.js"></script>
+</html>

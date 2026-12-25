@@ -1,0 +1,886 @@
+/* Dynamic Type preview for handheld layouts. Text reflows inside the
+   device. Tab bars, navigation items and chrome keep compact metrics. */
+.viewport[data-text='large'] {
+  --item: 24px;
+  --body: 22px;
+  --small: 18px;
+  --heading: 23px;
+  --display: 44px;
+  --title: 38px;
+  --lead: 28px;
+}
+.viewport[data-text='largest'] {
+  --item: 45px;
+  --body: 42px;
+  --small: 38px;
+  --heading: 43px;
+  --display: 56px;
+  --title: 52px;
+  --lead: 50px;
+}
+/* HouseholdCatalog and AddWayRow drop decorative images at accessibility
+   sizes. Keep the separate bookmark and options buttons at full size. */
+.viewport[data-text='largest'] .areaRow > .row > :is(.face, svg) {
+  display: none;
+}
+.viewport[data-text='largest'] .areaRow {
+  flex-wrap: wrap;
+}
+.viewport[data-text='largest'] .areaRow > .row {
+  flex-basis: min-content;
+  padding-block: 12px;
+}
+.viewport[data-text='largest'] .areaRow > .row :is(.grow, small) {
+  overflow-wrap: break-word;
+}
+.viewport[data-text='largest'] .areaRow > .icon {
+  margin-inline-start: auto;
+}
+.viewport[data-text] .contactReview button {
+  font-size: min(var(--item), 25px);
+}
+.viewport[data-text] :is(nav, .sheetTop, .pageHeader .icon, .handle) {
+  --item: 17px;
+  --body: 15px;
+  --small: 13px;
+  --heading: 15px;
+  --lead: 20px;
+  font-size: 17px;
+}
+.viewport[data-text] svg {
+  flex-shrink: 0;
+}
+.viewport[data-text] :is(button, h1, h2, h3, small, strong, p, .grow) {
+  overflow-wrap: anywhere;
+}
+.viewport[data-text] .formFaceTiles button {
+  font-size: var(--small);
+}
+
+/* Keep controls inset on a compact screen, including in landscape. */
+.viewport[data-text]
+  :is(
+    .actions,
+    .dateTitle,
+    .sheetTop,
+    .toolbar,
+    .back,
+    .calTitle,
+    .calTools,
+    .chatControls,
+    .segments,
+    .shifts,
+    .year,
+    .sidebar
+  ) {
+  --item: 17px;
+  --body: 15px;
+  --small: 13px;
+  --title: 29px;
+  --lead: 20px;
+  font-size: 17px;
+}
+.viewport[data-text] .dayTools h1 {
+  font-size: 20px;
+}
+.viewport[data-text] .detailSummary .line:has(.directions) {
+  flex-direction: column;
+  align-items: start;
+}
+.viewport[data-text] .dayAsList .todoRow button.grow {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.viewport[data-text] .boardHeader .dateTitle span {
+  font-size: 15px;
+}
+.viewport[data-text] .peopleFilters .chip {
+  font-size: var(--small);
+}
+.viewport[data-text] .peopleFilters .chip .face {
+  min-width: 28px;
+  min-height: 28px;
+}
+.viewport[data-text] .peopleFilters + .pill {
+  --icon: 27px;
+}
+.viewport[data-text] .today {
+  height: auto;
+  flex: 0 0 auto;
+  --gap: 12px;
+}
+.viewport[data-text] .board.stacked {
+  flex: auto;
+}
+.viewport[data-text] .today > .connect,
+.viewport[data-text] .cardHead {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.viewport[data-text] .today > .connect > svg {
+  display: none;
+}
+.viewport[data-text] .today > .connect .sectionTitle {
+  font-size: var(--body);
+  flex: 1 0 100%;
+  line-height: 1.23;
+}
+.viewport[data-text] .today > .connect .soft {
+  padding: 0.08em 0.55em;
+  min-height: 1.62em;
+}
+.viewport[data-text] .today > .connect button {
+  --icon: 1em;
+  min-height: 44px;
+}
+.viewport[data-text] .cardHead .sectionTitle {
+  font-size: var(--body);
+  max-width: calc(100% - 1.6em);
+}
+.viewport[data-text] .cardHead button {
+  font-size: var(--small);
+  --icon: 1em;
+  min-height: 44px;
+}
+.viewport[data-text] .cardHead .grow {
+  flex: 0 0 100%;
+  height: 0;
+}
+.viewport[data-text] .cardHead .icon {
+  width: max(44px, 1em);
+  height: max(44px, 1em);
+}
+.viewport[data-text] .eventRow {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 3px;
+  padding-left: 24px;
+}
+.viewport[data-text] .eventRow .face {
+  display: none;
+}
+.viewport[data-text] .eventTime {
+  padding-left: 0;
+  font-size: var(--body);
+}
+.viewport[data-text] .agendaList .agendaEvent {
+  grid-template-columns: 3px minmax(0, 1fr);
+  row-gap: 4px;
+}
+.viewport[data-text] .agendaRule {
+  grid-row: 1/3;
+}
+.viewport[data-text] .agendaEvent .agendaFaces {
+  display: none;
+}
+.viewport[data-text] .agendaEvent :is(.agendaTime, .agendaPeople, .noteLine) {
+  font-size: var(--body);
+}
+.viewport[data-text] .agendaEvent .noteLine {
+  white-space: normal;
+}
+.viewport[data-text] :is(.calendar, .calendar .calPanels) {
+  min-width: 0;
+}
+.viewport[data-text] .scheduleColumns {
+  grid-template-columns: 1fr;
+}
+.viewport[data-text] .home .cast button {
+  flex: 0 0 max(90px, 3.6em);
+  max-width: none;
+  font-size: var(--small);
+}
+.viewport[data-text] .home .cast {
+  gap: 8px;
+}
+.viewport[data-text='largest'] .home .cast {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  overflow: visible;
+  scroll-snap-type: none;
+}
+.viewport[data-text='largest'] .home .cast button {
+  width: 100%;
+  min-width: 0;
+}
+.viewport[data-text] .personalSection .formFaceTiles button {
+  flex-basis: max(96px, 4em);
+  font-size: var(--small);
+}
+.viewport[data-text] .creating:has(.personalTitle) .sheetBody > h2:first-child {
+  font:
+    400 var(--display)/1.13 Gloock,
+    serif;
+  letter-spacing: normal;
+}
+.viewport[data-text] .personalSection h3,
+.viewport[data-text] .creating .sheetBody:has(.personalTitle) > .stack:has(.eventDay) > h3 {
+  font-size: var(--small);
+}
+.viewport[data-text] .personalTitle textarea {
+  font-size: var(--item);
+}
+.viewport[data-text] .personalTitle .personalLead {
+  font-size: var(--lead);
+}
+.viewport[data-text] .creating:has(.personalTitle) .sheetSave {
+  font-size: min(var(--item), 11cqw);
+  padding: 0.18em 0.26em;
+  min-height: 1.7em;
+}
+.viewport[data-text] .chatWelcome h1 {
+  font-size: var(--display);
+}
+.viewport[data-text] .chatWelcome .chatFaces .face {
+  min-width: min(15cqw, 55px);
+  min-height: min(15cqw, 55px);
+}
+.viewport[data-text] .chatWelcome .questions button {
+  font-size: var(--body);
+}
+/* Keep the first chat in reach when the footer has several lines. */
+.viewport[data-text] .sheetBody > .chats {
+  height: auto;
+  min-height: 100%;
+}
+.viewport[data-text] .withHistory > .chats {
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.viewport[data-text] .chats .chatHistory {
+  flex: 1 0 auto;
+  overflow: visible;
+  overscroll-behavior: auto;
+}
+.viewport[data-text] .chats .chatHistory .emptyCollection {
+  align-items: center;
+  padding-block: 24px;
+  text-align: center;
+}
+.viewport[data-text] .chats .chatLine {
+  flex-wrap: wrap;
+}
+.viewport[data-text] .chats .chatLine button.grow {
+  flex: 1 1 150px;
+}
+.viewport[data-text] .segments button {
+  font-size: 15px;
+}
+.viewport[data-text] .listIndex .indexRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  text-align: left;
+  gap: 6px;
+}
+.viewport[data-text] .listIndex .indexRow .grow {
+  grid-row: 2;
+  grid-column: 1/-1;
+  font-weight: 500;
+}
+.viewport[data-text] .listIndex .indexRow .contributors {
+  justify-self: end;
+}
+.viewport[data-text] .listIndex .indexRow .tileIcon {
+  width: max(34px, 1em);
+  height: max(34px, 1em);
+  --icon: max(23px, 0.65em);
+}
+.viewport[data-text] .listIndex .indexRow small {
+  line-height: 1.34;
+}
+.viewport[data-text] .listIndex .indexRow .listPreview {
+  white-space: normal;
+}
+.viewport[data-text] .regulars .chip {
+  min-height: 1.4em;
+  padding: 0 0.45em;
+}
+.viewport[data-text] .shopping .addItem {
+  padding-block: 2px;
+  --icon: 1em;
+}
+.viewport[data-text] .shopping .addItem input {
+  padding-inline: 0;
+  min-width: 0;
+}
+.viewport[data-text] .personalChores .kid > .line {
+  flex-wrap: wrap;
+}
+.viewport[data-text] .personalChores .kid > .line .grow {
+  flex-basis: 58%;
+}
+.viewport[data-text] .personalChores .kid > .line .face {
+  min-width: 1.65em;
+  min-height: 1.65em;
+}
+.viewport[data-text] .personalChores .choreRow .tileIcon {
+  display: none;
+}
+.viewport[data-text] .goal > .line {
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.viewport[data-text] .goal > .line > .grow {
+  order: 1;
+  flex-basis: 100%;
+}
+.viewport[data-text] .personalChores .kid > .line .stars,
+.viewport[data-text] .personalChores .choreRow .worth {
+  flex-basis: 100%;
+  display: flex;
+  justify-content: start;
+  margin: 0;
+}
+.viewport[data-text] .allChores .swipeFace .row {
+  flex-wrap: wrap;
+}
+.viewport[data-text] .allChores .swipeFace .grow {
+  flex-basis: min(65%, 6em);
+}
+.viewport[data-text] .allChores button.swipeRemove {
+  font-size: 16px;
+  flex-direction: column;
+  padding: 8px 0;
+}
+.viewport[data-text] .personalChores .choreCheck {
+  width: max(40px, 0.85em);
+  height: max(40px, 0.85em);
+}
+.viewport[data-text] .choresPage .pageHeader {
+  font-size: 17px;
+  --body: 15px;
+  --display: 28px;
+}
+.viewport[data-text] .choresPage :is(.personalChores, .goals) .columns {
+  grid-template-columns: 1fr;
+}
+.viewport[data-text] .overlay[data-detail='reached'] .sheetBody {
+  padding: max(24px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
+  gap: 16px;
+}
+.viewport[data-text] .reached h1 {
+  font-size: min(2em, 13cqw, 56px);
+}
+.viewport[data-text] .reached p,
+.viewport[data-text] .overlay[data-detail='reached'] .solid {
+  font-size: min(var(--body), 7.5cqw, 30px);
+}
+@container (max-height: 420px) {
+  .viewport[data-text] .reached h1 {
+    font-size: 32px;
+  }
+  .viewport[data-text] .reached p,
+  .viewport[data-text] .overlay[data-detail='reached'] .solid {
+    font-size: 21px;
+  }
+}
+.viewport[data-text='largest'] .choresPage .pageHeader p {
+  display: none;
+}
+.viewport[data-text='largest'] .choresPage .pageHeader h1 {
+  font-size: 30px;
+}
+.viewport[data-text] .bookFilters .chip {
+  font-weight: 500;
+}
+.viewport[data-text] :is(.contactList, .contactPage) .pageHeader {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+  --body: 15px;
+  font-size: 17px;
+}
+.viewport[data-text] .contactList .pageHeader > .grow {
+  grid-column: 2;
+  grid-row: 1;
+  margin-block: 0;
+}
+.viewport[data-text] .contactList .pageHeader h1,
+.viewport[data-text] .bookBar strong {
+  font-size: 18px;
+  text-align: center;
+  letter-spacing: 0;
+  line-height: 1.2;
+}
+.viewport[data-text] .contactList .pageHeader h1 {
+  font-family: Onest, sans-serif;
+  font-weight: 600;
+}
+.viewport[data-text] .bookSection .bookField,
+.viewport[data-text] .contactEditor .field {
+  grid-template-columns: minmax(0, 1fr);
+}
+.viewport[data-text] .bookSection .bookField :is(button, span),
+.viewport[data-text] .contactEditor .field :is(input, textarea) {
+  text-align: left;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.viewport[data-text] .contactPage .addressActions .row {
+  line-height: 1.2;
+  min-height: var(--tap);
+  height: auto;
+}
+.viewport[data-text] .contactList .search input {
+  font-size: min(var(--body), 10cqw);
+}
+.viewport[data-text] .contactList .bookFilters .chip {
+  font-size: min(var(--small), 11cqw);
+}
+.viewport[data-text] .contactList .search {
+  border-radius: 2em;
+  padding: 0.32em 0.52em;
+  --icon: 1em;
+  background: var(--glass);
+}
+.viewport[data-text] :is(.contactList, .contactPage) .yearCaption {
+  font-size: var(--body);
+}
+
+/* The text in a setting can occupy its own line. Keep switch geometry
+   independent of the label so that touching it doesn't move the control. */
+.viewport[data-text] input[type='checkbox'] {
+  font-size: 18px;
+}
+.viewport[data-text]
+  :is(label.row:has(select), .row:has(> .value), .detailSummary .line:has(.directions)) {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+}
+.viewport[data-text] .row select {
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  text-align: left;
+  background: var(--paper);
+  border-radius: 12px;
+  font-size: min(28px, var(--item));
+}
+.viewport[data-text] .row .value {
+  text-align: left;
+  max-width: 100%;
+}
+.viewport[data-text] .detailSummary .directions {
+  justify-content: flex-start;
+  --icon: 1em;
+}
+.viewport[data-text] .sheetBody section.card > .line:has(> .grow label.row) {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+}
+.viewport[data-text] .sheetBody section.card > .line:has(> .grow label.row) > .grow {
+  flex-basis: 100%;
+}
+.viewport[data-text] :is(.entityFoot, .entityBar, .eventDates, .dateGrid, .personalHours, .year) {
+  --item: 19px;
+  --body: 17px;
+  --small: 15px;
+  --heading: 17px;
+  font-size: 19px;
+}
+.viewport[data-text] .entityFoot button {
+  padding: 6px 12px;
+}
+.viewport[data-text] .entityFoot .icon {
+  padding: 0;
+}
+.viewport[data-text] .dayTools .back,
+.viewport.phone[data-text] .calTools .back {
+  font-size: 0;
+}
+.viewport[data-text] .weekLine > span:last-child {
+  display: block;
+  overflow: visible;
+}
+.viewport[data-text] .compactDay {
+  flex-wrap: wrap;
+}
+.viewport[data-text] .weekContent {
+  flex-wrap: wrap;
+}
+.viewport[data-text] .starTrack {
+  flex-wrap: wrap;
+  gap: 4px;
+  --icon: min(32px, 0.9em);
+}
+.viewport[data-text] .starTrack svg {
+  max-width: 28px;
+}
+.viewport[data-text] .filters .chip {
+  max-width: none;
+}
+.viewport[data-text] .entryFlow :is(.tiles, .tiles.pairs),
+.viewport[data-text] :is(.photoGrid, .factCells, .targets) {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.5em), 1fr));
+}
+.viewport[data-text] .entryFlow .targets button {
+  min-width: min(100%, 5em);
+  flex: 1;
+}
+.viewport[data-text] .question .line {
+  flex-wrap: wrap;
+}
+.viewport[data-text] .home .line:has(> .search) > button {
+  font-size: 17px;
+  flex: none;
+}
+.viewport[data-text] .taskIndex .pageHeader {
+  display: grid;
+  grid-template-columns: 1fr auto;
+}
+.viewport[data-text] .taskIndex .pageHeader > .grow {
+  grid-row: 2;
+  grid-column: 1/-1;
+}
+.viewport[data-text] .taskIndex .pageHeader > .line {
+  grid-column: 2;
+}
+.viewport[data-text] .listIndex .indexRow .contributors:empty {
+  display: none;
+}
+.viewport[data-text] .shopping .addItem {
+  font-size: min(var(--item), 8.5cqw);
+  --icon: 1em;
+}
+.viewport[data-text] .shopping .addItem input {
+  font-size: inherit;
+  min-height: 1.5em;
+  padding-block: 0.15em;
+}
+.viewport[data-text] .shopping .addItem > svg {
+  display: none;
+}
+.viewport[data-text] .shopping .regulars .chip {
+  --icon: 0.85em;
+}
+/* Let the actions sit under the full name when the user needs more room. */
+.viewport[data-text] .shopping .swipeRow:has(.swipeEdit) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+  padding-bottom: 5px;
+}
+.viewport[data-text] .shopping .swipeFace {
+  grid-area: 1 / 1 / auto / -1;
+  padding-right: 0;
+}
+.viewport[data-text] .shopping .swipeFace[data-moving='true'] {
+  translate: calc(-1 * var(--reveal)) 0;
+}
+.viewport[data-text] .shopping button.swipeRemove {
+  position: static;
+  width: auto;
+  transform: none;
+  font-size: min(var(--body), 7.5cqw);
+  gap: 0;
+  padding: 2px;
+}
+.viewport[data-text] .shopping .swipeRemove svg {
+  display: none;
+}
+.viewport[data-text] .shopping .listTick {
+  font-size: min(var(--item), 11cqw);
+}
+.viewport[data-text] .shopping .tickedDrawer > .line button {
+  font-size: min(var(--body), 7.5cqw);
+}
+.viewport[data-text] .sheetBody .days strong {
+  font-size: 18px;
+}
+.viewport[data-text] .calTools .segments button {
+  font-size: 13px;
+}
+@container (width < 480px) {
+  .viewport[data-text='largest']
+    :is(.entryFlow, .pageBody, .sheetBody, .settingsSections, .photoGrid, .collectionCard, .taskSections)
+    .row:not(:has(select, .value)) {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .viewport[data-text='largest']
+    :is(.entryFlow, .pageBody, .sheetBody, .settingsSections, .photoGrid, .collectionCard, .taskSections)
+    .row:not(:has(select, .value))
+    > .grow {
+    flex-basis: min(100%, 4.5em);
+  }
+  .viewport[data-text='largest'] .sheetBody .row:has(input[role='switch']) .grow {
+    flex-basis: min(100%, 6em);
+  }
+  .viewport[data-text='largest'] .sheetBody .row:has(input[role='switch']) input {
+    margin-left: auto;
+  }
+  .viewport[data-text] .compactDay .weekDate {
+    display: flex;
+    flex: 1 0 100%;
+    align-items: baseline;
+    gap: 12px;
+  }
+  .viewport[data-text] .compactDay .weekDate strong {
+    width: auto;
+  }
+  .viewport[data-text] .weekLines {
+    width: 100%;
+  }
+  .viewport[data-text] .weekLine {
+    align-items: baseline;
+  }
+  .viewport[data-text] .weekLine .weekRule {
+    align-self: stretch;
+    height: auto;
+  }
+  .viewport[data-text] .compactDay .weekWeather {
+    font-size: 18px;
+    --small: 16px;
+  }
+}
+
+.viewport[data-text] .sheetBody :is(input[type='time'], input[type='date']) {
+  font-size: min(24px, var(--item));
+}
+.viewport[data-text] .todoRow {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 4px 10px;
+}
+.viewport[data-text] .todoRow button.grow {
+  grid-row: span 2;
+}
+.viewport[data-text] .todoRow .face {
+  justify-self: center;
+}
+.viewport[data-text] .checkButton span {
+  flex: none;
+  width: min(1.4em, calc(var(--tap) - 2px));
+  height: auto;
+  aspect-ratio: 1;
+  --icon: min(1em, calc(var(--tap) - 8px));
+}
+.viewport[data-text] .home .line:has(> .search) .search {
+  min-width: 0;
+  flex: 1;
+}
+.viewport[data-text] .sheetBody .row > .grow {
+  overflow-wrap: anywhere;
+}
+.viewport[data-text] .detailSummary .line > .directions {
+  align-self: start;
+}
+.viewport[data-text]
+  .calendar
+  :is(.weekDate, .weekLink, .weekLines, .weekContent, .weekLine > span:last-child) {
+  min-width: 0;
+}
+.viewport[data-text] .calendar .weekContent {
+  width: 100%;
+  gap: 12px;
+}
+.viewport[data-text] .calendar .weekLines {
+  grid-template-columns: minmax(0, 1fr);
+}
+.viewport[data-text] .calendar .weekContent .weekDate {
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+.viewport[data-text] .calendar .weekContent .weekLine .weekTime {
+  white-space: normal;
+}
+
+.viewport[data-text] .calendar .weekRows {
+  max-height: none;
+  grid-template-rows: none;
+  grid-auto-rows: auto;
+}
+.viewport[data-text] .settingsPage header,
+.viewport[data-text] .settingsDetail header {
+  font-size: 17px;
+  --lead: 19px;
+}
+.viewport[data-text] .settingsPage header .pill {
+  white-space: nowrap;
+}
+.viewport[data-text] .appLibrary .row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+}
+.viewport[data-text] .appLibrary .row .grow {
+  grid-row: 2;
+  grid-column: 1/-1;
+}
+.viewport[data-text] :is(.today > .connect, .today .cardHead) .sectionTitle {
+  text-wrap: balance;
+}
+.viewport[data-text] .setupPage {
+  --item: inherit;
+  --body: inherit;
+  --small: inherit;
+  --lead: inherit;
+  --display: inherit;
+  font-size: var(--item);
+}
+.viewport[data-text] .setupPage .explore {
+  flex-direction: column;
+  padding: 0.35em;
+  gap: 6px;
+}
+.viewport[data-text] .setupPage .explore > svg {
+  display: none;
+}
+.viewport[data-text] .setupPage .cast button {
+  width: min(100%, max(100px, 4em));
+}
+.viewport[data-text] .setupPage .solid {
+  padding: 0.35em 0.5em;
+}
+.viewport[data-text] .setupPage input:not([type='checkbox']) {
+  font-size: min(32px, var(--item));
+  padding: 0.5em;
+}
+.viewport[data-text] .addMember .line {
+  flex-wrap: wrap;
+}
+.viewport[data-text] .welcomeWays .row {
+  flex-wrap: wrap;
+}
+.viewport[data-text] .setupPage h1 {
+  font-size: min(16cqw, var(--display));
+}
+/* SetupStart keeps a single scrolling column under 960 at larger sizes. */
+@container (720px <= width < 960px) and (aspect-ratio >= 96/100) {
+  .viewport[data-text] .setup:not(.joinFrame) {
+    display: block;
+    overflow: auto;
+  }
+  .viewport[data-text] .setup:not(.joinFrame) .painting {
+    height: clamp(36cqw, 27cqh, 60cqw);
+    width: 100%;
+  }
+  .viewport[data-text] .setup.welcome .painting {
+    height: clamp(36cqw, 39cqh, 60cqw);
+  }
+  .viewport[data-text] .setup:not(.joinFrame) .setupBody {
+    overflow: visible;
+  }
+}
+@container (width < 350px) {
+  .viewport[data-text] .today > .connect .soft {
+    font-size: min(var(--item), 12cqw);
+  }
+}
+
+.viewport[data-text] .pickChildren button {
+  min-width: min(100%, 4em);
+}
+.viewport[data-text] .pickChildren {
+  gap: 14px;
+}
+.viewport.tablet[data-text] :is(.home, .pageDetails, .pageBody) .factCells {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
+}
+
+/* Native pages wrap their secondary groups under activity as type grows. */
+.viewport.tablet[data-text] .pageColumns {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+}
+.viewport.tablet[data-text] .pageColumns .factCells {
+  display: grid;
+  gap: 6px 18px;
+}
+.viewport.tablet[data-text] .pageColumns .factCells > button {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.viewport[data-text] .weekSample .row {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  padding-block: 0.4em;
+}
+.viewport[data-text] .weekSample .row .eventTime {
+  font-size: var(--body);
+  text-align: left;
+}
+.viewport[data-text] .weekSample .row .grow {
+  flex: auto;
+}
+.viewport[data-text] .weekSample .row .samplePeople {
+  flex-wrap: wrap;
+}
+.viewport[data-text] .setup.calendars .card > label.row select {
+  max-width: 100%;
+}
+
+/* WebKit's file button has an intrinsic width based on the field font. */
+.viewport[data-text] input[type='file'] {
+  font-size: min(22px, var(--item));
+  min-height: 44px;
+  padding-inline: 6px;
+}
+.viewport[data-text] .timingGroup h4 {
+  font-size: var(--body);
+}
+
+/* Swift caps the seven-column grid at the first accessibility size.
+   Reserve a single line for two-digit dates, including in the entity list. */
+.viewport[data-text] .calendar .personalMonth {
+  --small: 18px;
+  --body: 20px;
+}
+.viewport[data-text] .calendar .personalMonth .dayNumber {
+  white-space: nowrap;
+  line-height: 1.1;
+}
+.viewport[data-text] .dateLeaf {
+  width: 44px;
+  font-size: min(var(--lead), 26px);
+  white-space: nowrap;
+}
+.viewport[data-text] .dateLeaf small {
+  font-size: 15px;
+}
+@container (max-width: 420px) {
+  /* Leave room for a useful line of text alongside the check. The date
+     still opens the task independently, with its own touch target. */
+  .viewport[data-text='largest'] .activity:has(> .openLeaf) {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+  }
+  .viewport[data-text='largest'] .activity > .openLeaf {
+    margin: 0;
+    align-self: flex-start;
+  }
+  .viewport[data-text='largest'] .activity > .openLeaf .dateLeaf {
+    width: auto;
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+  }
+}
+.viewport[data-text] .entryFlow .draftTitle {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+.viewport[data-text] .entryFlow .draftTitle .grow {
+  width: 100%;
+}
+.viewport[data-text] .entryFlow .draftTitle h1 {
+  font-size: var(--display);
+}
+.viewport[data-text] .entryFlow .draftTitle .chip {
+  font-size: var(--small);
+  min-height: 42px;
+  padding: 6px 10px;
+}
+.viewport[data-text] .yearWheel select {
+  font-size: min(var(--item), 32px);
+}

@@ -1,0 +1,109 @@
+import XCTest
+
+final class PersonalPagesUITests: XCTestCase {
+    override func setUp() { continueAfterFailure = false }
+    override func tearDown() { XCUIDevice.shared.orientation = .portrait }
+
+    private var pad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
+
+    private func launch(_ place: String, voice: Bool = false) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["-HFPreview", "YES", "-HFPreviewAllApps", "YES", "-HFPlace", place]
+        if voice { app.launchArguments += ["-HFVoiceStage", "YES"] }
+        app.launch()
+        return app
+    }
+
+    private func turn(_ app: XCUIApplication, to orientation: UIDeviceOrientation) {
+        XCUIDevice.shared.orientation = orientation
+        // Window rotation can trail the simulated device, particularly on a cold launch.
+        let rotated = NSPredicate { _, _ in
+            let frame = app.windows.firstMatch.frame
+            return !frame.isEmpty && (frame.width > frame.height) == orientation.isLandscape
+        }
+        let ready = XCTNSPredicateExpectation(predicate: rotated, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 10), .completed)
+    }
+
+    private func shot(_ name: String) throws {
+        guard let folder = ProcessInfo.processInfo.environment["HF_SHOTS"], !folder.isEmpty else { return }
+        try FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
+        let file = URL(fileURLWithPath: folder).appendingPathComponent("\(pad ? "pad" : "phone")-\(name).png")
+        Thread.sleep(forTimeInterval: 0.8)
+        try XCUIScreen.main.screenshot().pngRepresentation.write(to: file)
+    }
+
+    func testVoiceStageReturnsToTheSameChat() throws {
+        let app = launch("ask", voice: true)
+        let back = app.buttons["ask:back-to-chat"].firstMatch
+        XCTAssertTrue(back.waitForExistence(timeout: 25))
+        XCTAssertTrue(app.staticTexts["Tomorrow at 10 am, at Paws & Claws."].waitForExistence(timeout: 5))
+        try shot("voice")
+        back.tap()
+        XCTAssertTrue(back.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Ask about the Riveras"].firstMatch.waitForExistence(timeout: 8))
+        try shot("ask")
+    }
+
+    func testTodayForecast() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-HFPreview", "YES", "-HFPlace", "today", "-HFPreviewAllApps", "YES", "-HFPreviewWeather", "day"]
+        app.launch()
+        let forecast = app.buttons["today.weather"].firstMatch
+        XCTAssertTrue(forecast.waitForExistence(timeout: 15))
+        if pad {
+            turn(app, to: .landscapeLeft)
+            turn(app, to: .portrait)
+            XCTAssertFalse(app.tabBars.firstMatch.isHittable, "The dock is the only tablet navigation bar")
+        }
+        try shot("today")
+        forecast.tap()
+        XCTAssertTrue(app.staticTexts["Daily forecast"].firstMatch.waitForExistence(timeout: 5))
+        try shot("weather")
+        app.buttons["Done"].firstMatch.tap()
+        XCTAssertTrue(forecast.waitForExistence(timeout: 5))
+    }
+
+    func testCalendarModesAndRotation() throws {
+        let app = launch("calendar-place")
+        let modes = app.segmentedControls.firstMatch
+        XCTAssertTrue(modes.waitForExistence(timeout: 25))
+        if pad { turn(app, to: .landscapeLeft) }
+        for label in ["Week", "Month", "Agenda"] {
+            let tab = modes.buttons[label]
+            tab.tap()
+            XCTAssertTrue(tab.wait(for: \.isSelected, toEqual: true, timeout: 5))
+            try shot("calendar-\(label.lowercased())")
+            if pad && label == "Month" {
+                turn(app, to: .portrait)
+                XCTAssertTrue(tab.wait(for: \.isSelected, toEqual: true, timeout: 5))
+                try shot("month-upright")
+            }
+        }
+    }
+
+    func testTheTabletRailStaysAvailableAcrossApps() throws {
+        try XCTSkipUnless(pad, "The tablet has a navigation rail")
+        let app = launch("home")
+        let apps = app.buttons["Apps"].firstMatch
+        XCTAssertTrue(apps.waitForExistence(timeout: 25))
+        turn(app, to: .landscapeLeft)
+        XCTAssertLessThan(apps.frame.midX, app.frame.width * 0.2, "Apps should be in the leading rail")
+        try shot("wide-home")
+        for (name, file) in [("Lists", "lists"), ("Chores", "chores"), ("Address book", "contacts"), ("Photos", "photos")] {
+            apps.tap()
+            let option = app.buttons["appLibrary.\(file)"].firstMatch
+            XCTAssertTrue(option.waitForExistence(timeout: 8), app.debugDescription)
+            XCTAssertEqual(option.label, name)
+            option.tap()
+            // The rail can stay hittable while the library hands off to the new column.
+            XCTAssertTrue(option.waitForNonExistence(timeout: 8), app.debugDescription)
+            // The two-pane address book puts the title in its list column.
+            let title = file == "contacts" ? app.staticTexts[name] : app.navigationBars[name]
+            XCTAssertTrue(title.firstMatch.waitForExistence(timeout: 8), app.debugDescription)
+            XCTAssertTrue(apps.wait(for: \.isHittable, toEqual: true, timeout: 8))
+            XCTAssertLessThan(apps.frame.midX, app.frame.width * 0.2, "Apps should stay in the leading rail in \(name)")
+            try shot("wide-\(file)")
+        }
+    }
+}

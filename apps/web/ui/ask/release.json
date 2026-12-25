@@ -1,0 +1,8 @@
+{
+ "model": "Homefellow Ask 2B",
+ "artifact": "homefellow-ask-2b-v1-q4_k_m.gguf",
+ "bytes": 1285207936,
+ "sha256": "ccad7a238fb1caf014793a751d1c6a0ffa0cb9f6edf88f65b6d94a8fcddf1ce7",
+ "runtime": "@wllama/wllama@4.0.0",
+ "notice": "Homefellow Ask 2B, fine-tuned on Qwen3.5-2B by Alibaba Cloud. Apache License 2.0."
+}

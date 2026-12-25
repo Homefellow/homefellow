@@ -1,0 +1,28 @@
+/* Generated from assets/design/tokens.json by scripts/contracts/design.py --write. */
+.lab {
+  --ink: #14203a;
+  --sub: #5a6275;
+  --hint: #8c92a1;
+  --hair: #14203a21;
+  --sheet: #fffdf7;
+  --paper: #f5f0e4;
+  --row: #ffffff;
+  --sun: #ffd766;
+  --pale: #fff1c2;
+  --gold: #c99700;
+  --danger: #a8322a;
+  --night: #1a2150;
+  --cream: #fff6e5;
+  --fixed-ink: #14203a;
+  --ink: light-dark(#14203a, #fff6e5);
+  --sub: light-dark(#5a6275, #fff6e5ad);
+  --hint: light-dark(#8c92a1, #fff6e573);
+  --hair: light-dark(#14203a21, #fff6e524);
+  --sheet: light-dark(#fffdf7, #14203a);
+  --paper: light-dark(#f5f0e4, #10173a);
+  --row: light-dark(#ffffff, #1c2a4a);
+  --pale: light-dark(#fff1c2, #3d3620);
+  --gold: light-dark(#c99700, #e0b42a);
+  --danger: light-dark(#a8322a, #f08a80);
+  --capsule: light-dark(#9a6634, #c99a6a);
+}

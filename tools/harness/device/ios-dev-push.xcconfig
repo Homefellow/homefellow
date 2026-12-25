@@ -1,0 +1,6 @@
+// A device test build that can be woken (tools/harness/device.py ios with HF_WAKE_RELAY): ios-dev.xcconfig, signed
+// with development push as well. A file passed with `xcodebuild -xcconfig` overrides even settings given on the
+// command line, so the entitlements are chosen here rather than there. HF_WAKE_RELAY comes on the command line.
+#include "ios-dev.xcconfig"
+CODE_SIGN_ENTITLEMENTS = $(SRCROOT)/../../tools/harness/device/HomefellowDevPush.entitlements
+HF_PUSH_ENVIRONMENT = development

@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 590" role="img" aria-label="The iPhone app holds the screens and the core. The core holds the tables and talks to the mailbox, which passes sealed changes to the other phones. The app also reads the phone's calendars and schedules notifications." font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <rect width="460" height="590" rx="18" fill="#FFFDF7"/>
+  <defs>
+    <marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#14203A"/>
+    </marker>
+  </defs>
+
+  <!-- The app -->
+  <rect x="14" y="14" width="432" height="374" rx="20" fill="#FFF6E5" stroke="#14203A" stroke-width="2.5"/>
+  <text x="34" y="46" font-size="17" font-weight="700" fill="#14203A">The iPhone app</text>
+
+  <rect x="32" y="62" width="396" height="66" rx="12" fill="#FFD766"/>
+  <text x="230" y="90" text-anchor="middle" font-size="16" font-weight="700" fill="#14203A">The screens</text>
+  <text x="230" y="112" text-anchor="middle" font-size="14" fill="#14203A">Today · Home · Ask · Setup</text>
+
+  <line x1="230" y1="132" x2="230" y2="154" stroke="#14203A" stroke-width="2.5" marker-end="url(#b)" marker-start="url(#b)"/>
+
+  <rect x="32" y="158" width="396" height="212" rx="12" fill="#2B3766"/>
+  <text x="230" y="188" text-anchor="middle" font-size="16" font-weight="700" fill="#FFF6E5">The core</text>
+  <rect x="48" y="204" width="176" height="44" rx="8" fill="#14203A"/>
+  <text x="136" y="231" text-anchor="middle" font-size="13.5" fill="#FFD766">one door for changes</text>
+  <rect x="236" y="204" width="176" height="44" rx="8" fill="#14203A"/>
+  <text x="324" y="231" text-anchor="middle" font-size="13.5" fill="#FFD766">the tables</text>
+  <rect x="48" y="256" width="176" height="44" rx="8" fill="#14203A"/>
+  <text x="136" y="283" text-anchor="middle" font-size="13.5" fill="#FFD766">merging</text>
+  <rect x="236" y="256" width="176" height="44" rx="8" fill="#14203A"/>
+  <text x="324" y="283" text-anchor="middle" font-size="13.5" fill="#FFD766">calendar and what's due</text>
+  <rect x="48" y="308" width="176" height="44" rx="8" fill="#14203A"/>
+  <text x="136" y="335" text-anchor="middle" font-size="13.5" fill="#FFD766">Ask</text>
+  <rect x="236" y="308" width="176" height="44" rx="8" fill="#14203A"/>
+  <text x="324" y="335" text-anchor="middle" font-size="13.5" fill="#FFD766">talking to the mailbox</text>
+
+  <!-- Below the app -->
+  <line x1="120" y1="392" x2="120" y2="424" stroke="#14203A" stroke-width="2.5" marker-end="url(#b)" marker-start="url(#b)"/>
+  <rect x="14" y="428" width="212" height="70" rx="12" fill="#FFF6E5" stroke="#14203A" stroke-width="2"/>
+  <text x="120" y="458" text-anchor="middle" font-size="14.5" font-weight="700" fill="#14203A">The phone's calendars</text>
+  <text x="120" y="479" text-anchor="middle" font-size="13" fill="#2B3766">and its notifications</text>
+
+  <line x1="340" y1="392" x2="340" y2="424" stroke="#14203A" stroke-width="2.5" marker-end="url(#b)" marker-start="url(#b)"/>
+  <rect x="234" y="428" width="212" height="70" rx="12" fill="#2B3766"/>
+  <text x="340" y="458" text-anchor="middle" font-size="15" font-weight="700" fill="#FFF6E5">The mailbox</text>
+  <text x="340" y="479" text-anchor="middle" font-size="13" fill="#FFD766">sealed changes</text>
+
+  <line x1="340" y1="502" x2="340" y2="520" stroke="#14203A" stroke-width="2.5" marker-end="url(#b)" marker-start="url(#b)"/>
+  <rect x="234" y="524" width="212" height="52" rx="12" fill="#FFF6E5" stroke="#14203A" stroke-width="2"/>
+  <text x="340" y="548" text-anchor="middle" font-size="14.5" font-weight="700" fill="#14203A">The other phones</text>
+  <text x="340" y="566" text-anchor="middle" font-size="12.5" fill="#2B3766">the same app, the same core</text>
+</svg>

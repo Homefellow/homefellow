@@ -1,0 +1,11 @@
+{
+  "child": "Nora",
+  "date": "2026-12-02",
+  "chore": "Dishes",
+  "reward": "Movie",
+  "earned": 3,
+  "after_spending": 0,
+  "after_merge": 0,
+  "family_after_merge": 3,
+  "stale_approval": "record_changed"
+}

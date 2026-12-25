@@ -1,0 +1,261 @@
+# The native macOS app's Xcode project, as text. `xcodegen generate` (run by apps/macos/build.sh) turns it into
+# Homefellow.xcodeproj (not in Git). Shares the entire Rust core (crates/ffi), the cross-platform Swift Core layer
+# (apps/ios/Core), and shared visual/list assets (assets/) with zero duplication.
+name: Homefellow
+options:
+  bundleIdPrefix: org.homefellow
+  deploymentTarget:
+    macOS: "15.0"
+# Sparkle: the Mac app updates itself from the appcast scripts/generate-appcast.py makes (docs/releases.md).
+packages:
+  Sparkle:
+    url: https://github.com/sparkle-project/Sparkle
+    exactVersion: "2.9.6"
+configFiles:
+  Debug: Config/Homefellow.xcconfig
+  Release: Config/Homefellow.xcconfig
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    # Signed locally with ad-hoc identity "-" so Keychain access works without a team certificate during local builds.
+    CODE_SIGNING_ALLOWED: "YES"
+    CODE_SIGN_IDENTITY: "-"
+    CODE_SIGN_STYLE: Manual
+    DEVELOPMENT_TEAM: ""
+    ENABLE_PREVIEWS: "YES"
+  configs:
+    Release:
+      # Keep the debug map in the dSYM and out of the installed executable.
+      DEBUG_INFORMATION_FORMAT: "dwarf-with-dsym"
+      DEPLOYMENT_POSTPROCESSING: "YES"
+      STRIP_INSTALLED_PRODUCT: "YES"
+      STRIP_STYLE: "debugging"
+targets:
+  Homefellow:
+    type: application
+    platform: macOS
+    sources:
+      - App
+      - Design
+      - Screens
+      # Shared cross-platform Swift core layer (models, FFI runner, typed calls, EventKit, Keychain, iroh near, weather).
+      - path: ../ios/Core
+      - path: ../apple/Sources
+      - path: ../ios/App/AppPicker.swift
+      # Shared Ask presentation and audio integrations. Commands and models are in Core/Ask.
+      - path: ../ios/Screens/Ask/AskCardFields.swift
+      - path: ../ios/Screens/Ask/VoiceOrb.swift
+      - path: ../ios/Screens/Ask/RustVoiceAudioRuntime.swift
+      - path: ../ios/Screens/Ask/VoicePackDownloader.swift
+      - path: ../ios/Screens/Ask/VoiceAudioIO.swift
+      - path: ../ios/Screens/Ask/VoiceSessionController.swift
+      - path: ../ios/Screens/Ask/LocalVoice.swift
+      - path: ../ios/Screens/Ask/ModelDownload.swift
+      - path: ../ios/Screens/Ask/AskReady.swift
+      - path: ../ios/Screens/Ask/AskModelActions.swift
+      # Ask's words (Settings' Ask uses: where Ask runs, the model's status, a computer at home, How Ask works).
+      - path: ../ios/Screens/Ask/AskWording.swift
+      # Same chat, timings and on-device speech for Ask and list entry.
+      - path: ../ios/Screens/Ask/AskLog.swift
+      - path: ../ios/Screens/Ask/OnDeviceSpeech.swift
+      - path: ../ios/Screens/Ask/SpeechLifecycle.swift
+      - path: ../ios/Screens/Ask/AskSession.swift
+      - path: ../ios/Screens/Setup/InviteLink.swift
+      # Setup's words and rules, the iPhone's own plain files (the few things its screens hold are in
+      # App/MacSetupShared.swift): the family's page and its beats (SetupDraft, which also gives `String.trimmed`),
+      # setup's sentences (SetupWords), side by side, waiting for a copy, the recovery key and backups (CopyWords),
+      # and the recovery code's word list (RecoveryWords).
+      - path: ../ios/Screens/Setup/SetupDraft.swift
+      - path: ../ios/Screens/Setup/SetupResume.swift
+      - path: ../ios/Screens/Setup/SetupApply.swift
+      - path: ../ios/Screens/Setup/DraftMembers.swift
+      - path: ../ios/Screens/Setup/SetupWords.swift
+      - path: ../ios/Screens/Setup/CopyWords.swift
+      - path: ../ios/Screens/Setup/CopyAndRecovery.swift
+      - path: ../ios/Screens/Setup/RecoveryWords.swift
+      # Home's words and rules, the iPhone's own plain files (the few things they lean on from the iPhone's screens
+      # are in App/MacHomeShared.swift): summaries and second lines, a page's parts, details and their controls,
+      # Home's questions, the adding sheet's draft and kinds and its one search, the bundled vehicle lists and the
+      # vehicles' drawings, and Today's words for a to-do.
+      - path: ../ios/Screens/Home/HomeWords.swift
+      - path: ../ios/Screens/Home/HomeRows.swift
+      - path: ../ios/Screens/Home/HomeComing.swift
+      - path: ../ios/Screens/Home/PageLogic.swift
+      - path: ../ios/Screens/Home/HouseholdAreas.swift
+      - path: ../ios/Screens/Home/HouseholdSupplies.swift
+      - path: ../ios/Design/FaceChoices.swift
+      - path: ../ios/Screens/Home/HomeDetails.swift
+      - path: ../ios/Screens/Home/HomeEditing.swift
+      - path: ../ios/Screens/Home/HomeQuestions.swift
+      - path: ../ios/Screens/Home/Add/AddDraft.swift
+      - path: ../ios/Screens/Home/Add/AppliancePlanner.swift
+      - path: ../ios/Screens/Home/Add/HouseholdAddition.swift
+      - path: ../ios/Screens/Home/Add/AddAppliance.swift
+      - path: ../ios/Screens/Home/Add/AddKinds.swift
+      - path: ../ios/Screens/Home/Add/AddSearch.swift
+      - path: ../ios/Screens/Home/Add/VehicleLists.swift
+      - path: ../ios/Screens/Home/Add/VehicleIdentification.swift
+      - path: ../ios/Screens/Home/Add/VehicleLookup.swift
+      - path: ../ios/Screens/Home/Add/BusinessSearch.swift
+      - path: ../ios/Design/VehicleArt.swift
+      - path: ../ios/Screens/Today/TodayLogic.swift
+      - path: ../ios/Screens/Today/BookingWeek.swift
+      - path: ../ios/Screens/Today/EventPresentation.swift
+      # Today's model, the iPhone's own: the agenda and the to-dos read once after each change, the agenda's rows and
+      # the to-dos' lines worked out with them, and Done, Skip, Not needed and Not done after all with their notes
+      # (what it leans on from the iPhone's screens, `Router.show` among them, is in App/MacTodayShared.swift).
+      - path: ../ios/Screens/Today/TodayModel.swift
+      # Chores' words, for telling a grown-up's Mac when a reward is reached (RewardsTold).
+      - path: ../ios/Screens/Chores/ChoresWords.swift
+      # Each settled phrase adds one thing to the selected list.
+      - path: ../ios/Screens/Lists/ListListener.swift
+      # Shared design assets: fonts, paintings, illustrated faces, and bundled pick/model lists.
+      - path: ../../assets/fonts
+        buildPhase: resources
+        excludes: ["*.txt"]
+      - path: ../../assets/paintings
+        buildPhase: resources
+      - path: ../../assets/faces
+        buildPhase: resources
+      - path: ../../assets/lists/vehicles.json
+        buildPhase: resources
+      - path: ../../assets/lists/providers.json
+        buildPhase: resources
+      - path: ../../assets/lists/brands.json
+        buildPhase: resources
+      - path: ../../assets/lists/models.json
+        buildPhase: resources
+      - path: ../../assets/lists/voice_models.json
+        buildPhase: resources
+      - path: ../../assets/fonts/OFL-gloock.txt
+        buildPhase: resources
+      - path: ../../assets/fonts/OFL-onest.txt
+        buildPhase: resources
+      # Apple App Store / Notarization Privacy Manifest (Required Reason APIs; zero tracking/collection).
+      - path: Config/PrivacyInfo.xcprivacy
+        buildPhase: resources
+      # Written by apps/macos/scripts/build-ffi.sh; not in Git.
+      - path: Generated/homefellow_ffi.swift
+        optional: true
+      - path: Generated/Assets.xcassets
+        optional: true
+    dependencies:
+      - framework: Generated/HomefellowFFI.xcframework
+        embed: false
+      # Sparkle.framework, embedded in Contents/Frameworks (signed piece by piece by scripts/release-dmg.sh).
+      - package: Sparkle
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.homefellow.app
+        PRODUCT_NAME: Homefellow
+        CODE_SIGN_ENTITLEMENTS: Config/HomefellowMac.entitlements
+        ENABLE_HARDENED_RUNTIME: "YES"
+        CURRENT_PROJECT_VERSION: "1"
+        MARKETING_VERSION: "0.1.0"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        # The system's own controls take the app's accent (scripts/assets.sh, MacPalette.controlOn).
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        COMBINE_HIDPI_IMAGES: "YES"
+        # What llama.cpp and iroh (in the Rust static library) need linked on macOS.
+        OTHER_LDFLAGS: "$(inherited) -lc++ -lresolv -framework Accelerate -framework Metal -framework MetalKit -framework SystemConfiguration"
+      configs:
+        Debug:
+          # Local builds and the test host must never offer production updates.
+          HF_SPARKLE_PUBLIC_KEY: ""
+    info:
+      path: Generated/Info.plist
+      properties:
+        CFBundleDisplayName: Homefellow
+        HFChannel: production
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSApplicationCategoryType: public.app-category.lifestyle
+        # Registers Gloock and Onest TTFs bundled in Contents/Resources/.
+        ATSApplicationFontsPath: "."
+        NSCalendarsFullAccessUsageDescription: Homefellow shows the calendars you choose as one family week, and adds the events you add in Homefellow.
+        NSCalendarsWriteOnlyAccessUsageDescription: Homefellow adds the events you add in Homefellow.
+        # Home's "Choose from Contacts" for someone who helps: only the contact chosen is read.
+        # A list's mic: speech is turned into words on this Mac only (OnDeviceSpeech.swift).
+        NSMicrophoneUsageDescription: So you can say what goes on a list. Your voice is turned into words on this Mac.
+        NSContactsUsageDescription: Homefellow reads only the contact you choose, to fill in someone who helps.
+        NSLocalNetworkUsageDescription: Homefellow connects to a device beside you to bring in your home, and to the computer at home you choose for Ask.
+        HFWakeRelay: $(HF_WAKE_RELAY)
+        HFMailboxAddress: $(HF_MAILBOX_ADDRESS)
+        HFModelBaseURL: $(HF_MODEL_BASE_URL)
+        HFBuildLabel: $(HF_BUILD_LABEL)
+        # Sparkle: the appcast it reads and the EdDSA public key updates must be signed with (Config/Homefellow.xcconfig).
+        # With no key the app doesn't start the updater (App/MacUpdates.swift); scripts/release-dmg.sh refuses to build
+        # a release without one.
+        SUFeedURL: $(HF_SPARKLE_FEED_URL)
+        SUPublicEDKey: $(HF_SPARKLE_PUBLIC_KEY)
+        SUEnableAutomaticChecks: true
+        # The app's folder in iCloud Drive, where automatic backups go (as the iPhone's). The entitlement is added
+        # when a release is signed (scripts/release-dmg.sh).
+        NSUbiquitousContainers:
+          iCloud.org.homefellow.app:
+            NSUbiquitousContainerIsDocumentScopePublic: true
+            NSUbiquitousContainerName: Homefellow
+            NSUbiquitousContainerSupportedFolderLevels: None
+        # Updated with ITSEncryptionExportComplianceCode once BIS 742.15(b) TSU / App Store Connect wizard runs.
+        ITSAppUsesNonExemptEncryption: false
+        CFBundleURLTypes:
+          - CFBundleURLName: org.homefellow.app
+            CFBundleURLSchemes: [homefellow]
+        # A CSV opened with Homefellow, or dropped on its icon, goes to the address book's import; photos opened with it,
+        # or dropped on its icon, go to Save to Photos (docs/app.md, "Share handoff"). Never the default app for either.
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: CSV file
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [public.comma-separated-values-text, public.tab-separated-values-text]
+          - CFBundleTypeName: Photo
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [public.image]
+  HomefellowMacTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - Tests
+      - path: ../ios/Tests/TempRustRunner.swift
+      - path: ../ios/Tests/DevicePairTests.swift
+      - path: ../ios/Screens/Ask/VoiceSessionControllerTests.swift
+      - path: ../ios/Screens/Ask/VoiceCallsTests.swift
+      - path: ../ios/Tests/MaintenanceContractTests.swift
+      - path: ../ios/Tests/NativeWireTests.swift
+      - path: ../ios/Tests/InviteLinkTests.swift
+      - path: ../ios/Tests/CommandBoundaryTests.swift
+      - path: ../ios/Tests/DictationLifetimeTests.swift
+      - path: ../ios/Tests/CalendarReaderTests.swift
+      - path: ../ios/Tests/AccessChangeTests.swift
+      - path: ../ios/Tests/BackupDeliveryTests.swift
+      - path: ../ios/Tests/BoardMotionTests.swift
+      - path: ../../crates/ffi/tests/fixtures/backup.json
+        buildPhase: resources
+      - path: ../../crates/ffi/tests/fixtures/invite-links.json
+        buildPhase: resources
+      - path: ../../crates/ffi/tests/fixtures/appliance.json
+        buildPhase: resources
+      - path: ../../crates/ffi/tests/fixtures/maintenance.json
+        buildPhase: resources
+      - path: ../../crates/ffi/tests/fixtures/exchanges.json
+        buildPhase: resources
+      - path: ../../crates/ffi/tests/fixtures/sync.json
+        buildPhase: resources
+    dependencies:
+      - target: Homefellow
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.homefellow.app.macos.tests
+        GENERATE_INFOPLIST_FILE: "YES"
+schemes:
+  Homefellow:
+    build:
+      targets:
+        Homefellow: all
+        HomefellowMacTests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets: [HomefellowMacTests]

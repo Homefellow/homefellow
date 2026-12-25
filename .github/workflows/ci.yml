@@ -1,0 +1,676 @@
+name: CI
+
+on:
+  push:
+    branches: [main, release/1.0]
+  pull_request:
+  merge_group:
+    types: [checks_requested]
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  # A new revision of the same PR supersedes its earlier test run.
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  # Select affected PR jobs. Only verified guide edits may narrow a protected main push.
+  changes:
+    name: Detect Changed Areas
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      rust: ${{ steps.filter.outputs.rust }}
+      browser: ${{ steps.filter.outputs.browser }}
+      android: ${{ steps.filter.outputs.android }}
+      ios: ${{ steps.filter.outputs.ios }}
+      macos: ${{ steps.filter.outputs.macos }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: filter
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: python3 -I scripts/contracts/ci.py plan
+
+  submissions:
+    uses: ./.github/workflows/bench-submissions.yml
+
+  fast-gate:
+    name: Fast Gate (Contracts, Fmt, Shellcheck, Actionlint, Deny, Relay)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24.18.0'
+      - name: Prepare disposable build tools
+        env:
+          HF_RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: bash scripts/ci-host.sh
+
+      - name: Verify the Rust toolchain pinned by the repository
+        run: rustup show active-toolchain
+
+      - name: Contract checks (versions, pins, model manifest, leak guard, wrangler)
+        run: scripts/check-contracts.sh
+
+      - name: Operator profiles, invitation handling and synthetic training fixtures
+        run: |
+          python3 -IB services/links/test_links.py
+          python3 -IB scripts/test_independent_native.py
+          python3 -IB -m unittest discover -s tools/finetune
+
+      - name: Swift screen inventory (no browser build or npm install)
+        working-directory: apps/web
+        run: node scripts/coverage.mjs
+
+      - name: Rust formatting (all workspaces)
+        run: |
+          cargo fmt --all --check
+          cargo fmt --manifest-path services/mailbox/Cargo.toml --check
+          cargo fmt --manifest-path apps/web/Cargo.toml --check
+          cargo fmt --manifest-path services/wake/Cargo.toml --check
+          cargo fmt --manifest-path services/relay/check/Cargo.toml --check
+
+      - name: Shell scripts (shellcheck)
+        run: git ls-files -z '*.sh' | xargs -0 shellcheck -S warning
+
+      - name: GitHub Actions lint (actionlint)
+        run: actionlint
+
+      - name: Dependencies (cargo-deny across all 5 Cargo workspaces)
+        run: |
+          cargo deny --locked check
+          cargo deny --locked --manifest-path services/mailbox/Cargo.toml --config deny.toml check
+          cargo deny --locked --manifest-path apps/web/Cargo.toml --config deny.toml check
+          cargo deny --locked --manifest-path services/wake/Cargo.toml --config deny.toml check
+          cargo deny --locked --manifest-path services/relay/check/Cargo.toml --config deny.toml check
+
+      - name: iroh relay systemd, journald, and budget checks
+        run: services/relay/check-config.sh
+
+      - name: Home Node installer & Sparkle appcast self-tests
+        run: |
+          services/node/install-test.sh
+          python3 scripts/generate-appcast.py --self-test
+
+  rust-core-and-matrix:
+    name: Rust Core & Feature Matrix
+    needs: changes
+    if: needs.changes.outputs.rust == 'true'
+    runs-on: ubuntu-24.04
+    # A cold cache compiles both Rust feature sets and the standalone services.
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Prepare disposable build tools
+        env:
+          HF_RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: bash scripts/ci-host.sh
+
+      - name: Verify the Rust toolchain pinned by the repository
+        run: |
+          rustup show active-toolchain
+          rustup target add wasm32-unknown-unknown
+
+      - name: Clippy (workspace default + ask-agent, warnings denied)
+        run: |
+          cargo clippy --locked --workspace --all-targets -- -D warnings
+          cargo clippy --locked -p homefellow-core -p homefellow-ffi --features homefellow-ffi/ask-agent --all-targets -- -D warnings
+
+      - name: Full workspace tests (protocol, core, mailbox, near, sim, ffi, cli)
+        env:
+          HF_HISTORY_PARTS: "2"
+          HF_HISTORY_RECEIPTS: ${{ runner.temp }}/history-${{ github.run_attempt }}
+        run: |
+          mkdir "$HF_HISTORY_RECEIPTS"
+          cargo test --locked --workspace
+          python3 -IB scripts/contracts/histories.py "$HF_HISTORY_RECEIPTS"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: "!cancelled()"
+        with:
+          name: histories-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/history-${{ github.run_attempt }}
+          retention-days: ${{ github.event_name == 'pull_request' && 3 || 14 }}
+          if-no-files-found: error
+
+      - name: Core & FFI tests with Ask agent (rustls)
+        run: cargo test --locked -p homefellow-core -p homefellow-ffi --features homefellow-ffi/ask-agent
+
+      - name: Run interrupted delivery, restart, private views and Undo on one build
+        if: github.event_name != 'workflow_dispatch' && github.event_name != 'schedule'
+        run: scripts/test-household.sh quick
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24.18.0'
+      - name: Join and recover on a disposable mailbox through the operator link package
+        run: |
+          cargo build --locked -p homefellow-cli -p homefellow-mailbox
+          python3 -IB tools/harness/independent.py "${CARGO_TARGET_DIR:-target}/debug"
+
+      - name: First release without a shipped predecessor
+        if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
+        run: scripts/test-household.sh first-release "$RUNNER_TEMP/first.json"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
+        with:
+          name: first-release-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/first.json
+          retention-days: 14
+          if-no-files-found: error
+
+      - name: Validate public benchmark suite and example submission
+        run: |
+          python3 tools/bench.py validate
+          python3 tools/bench.py validate-submission bench/submissions/example.json
+
+      - name: Check homefellow-ffi without file-keys
+        run: |
+          cargo check --locked -p homefellow-ffi --no-default-features
+          cargo test --locked -p homefellow-ffi --no-default-features --test open_versions
+
+      - name: Check homefellow-ffi with ask-local (llama.cpp, no file-keys)
+        run: cargo check --locked -p homefellow-ffi --no-default-features --features ask-local
+
+      - name: Check homefellow-mailbox for wasm32-unknown-unknown
+        run: cargo check --locked -p homefellow-mailbox --no-default-features --target wasm32-unknown-unknown
+
+      - name: Clippy & unit tests for standalone service crates (mailbox, wake, relay/check)
+        run: |
+          cargo clippy --locked --manifest-path services/mailbox/Cargo.toml --all-targets -- -D warnings
+          cargo test --locked --manifest-path services/mailbox/Cargo.toml --lib
+          cargo clippy --locked --manifest-path services/wake/Cargo.toml --all-targets -- -D warnings
+          cargo clippy --locked --manifest-path services/wake/Cargo.toml --all-targets --features test-hooks -- -D warnings
+          cargo test --locked --manifest-path services/wake/Cargo.toml --lib
+          cargo clippy --locked --manifest-path services/relay/check/Cargo.toml --all-targets -- -D warnings
+
+  browser-build:
+    name: Browser build, WASI tests and case inventory
+    needs: changes
+    if: needs.changes.outputs.browser == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    outputs:
+      node: ${{ steps.client.outputs.node }}
+      manifest: ${{ steps.client.outputs.manifest }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24.18.0'
+      - name: Prepare disposable build tools
+        env:
+          HF_RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: bash scripts/ci-host.sh
+
+      - name: Verify the Rust toolchain pinned by the repository
+        run: |
+          rustup show active-toolchain
+          rustup target add wasm32-wasip1 wasm32-unknown-unknown
+
+      - name: Install browser build dependencies
+        working-directory: apps/web
+        run: |
+          npm ci
+
+      - name: Build the browser client and test against the shared Rust core
+        env:
+          CC_wasm32_wasip1: clang-18
+        run: scripts/test.sh browser
+
+      - name: Record the exact bundle and independently list ordinary tests
+        working-directory: apps/web
+        id: client
+        run: |
+          node scripts/client-smoke.mjs plan
+          echo "node=$(node --version)" >> "$GITHUB_OUTPUT"
+          echo "manifest=$(sha256sum .build/client.json | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          mkdir "$RUNNER_TEMP/tested-web"
+          cp -R dist .build/client.json "$RUNNER_TEMP/tested-web"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: tested-web-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/tested-web
+          retention-days: 3
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: receipt-${{ github.run_attempt }}-browser-plan
+          path: apps/web/.build/receipts/plan.json
+          include-hidden-files: true
+          retention-days: ${{ github.event_name == 'pull_request' && 3 || 14 }}
+          if-no-files-found: error
+
+  browser:
+    name: Browser client (${{ matrix.suite }})
+    needs: [changes, browser-build]
+    if: needs.changes.outputs.browser == 'true'
+    runs-on: ubuntu-24.04
+    # PRs and pushes exercise both engines. Manual release checks include the full ordinary suite.
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        suite: ${{ fromJSON((github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') && '["smoke","1","2","3","4","5","6"]' || '["smoke"]') }}
+    timeout-minutes: ${{ matrix.suite == 'smoke' && 25 || 50 }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24.18.0'
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: tested-web-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/tested-web
+
+      - name: Verify the shared build and install locked test dependencies
+        working-directory: apps/web
+        env:
+          MANIFEST: ${{ needs.browser-build.outputs.manifest }}
+          BUILD_NODE: ${{ needs.browser-build.outputs.node }}
+        run: |
+          mkdir -p .build
+          test "$(node --version)" = "$BUILD_NODE"
+          cp -R "$RUNNER_TEMP/tested-web/dist" dist
+          cp "$RUNNER_TEMP/tested-web/client.json" .build/client.json
+          test "$(sha256sum .build/client.json | cut -d' ' -f1)" = "$MANIFEST"
+          npm ci
+          node_modules/.bin/playwright install --with-deps chromium webkit
+
+      - name: Static invitation fallback on Chromium and WebKit
+        if: matrix.suite == 'smoke'
+        run: |
+          python3 -IB services/links/build.py services/links/example.json "$RUNNER_TEMP/link-site"
+          node services/links/browser.mjs "$RUNNER_TEMP/link-site"
+
+      - name: Verify the selected journeys and current build before and after execution
+        working-directory: apps/web
+        env:
+          SUITE: ${{ matrix.suite }}
+        run: node scripts/client-smoke.mjs "$SUITE"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: receipt-${{ github.run_attempt }}-browser-${{ matrix.suite }}
+          path: apps/web/.build/receipts/${{ matrix.suite }}.json
+          include-hidden-files: true
+          retention-days: ${{ github.event_name == 'pull_request' && 3 || 14 }}
+          if-no-files-found: error
+
+  android:
+    name: Android (Core Cross-Compile, Tests, Lint & Release R8)
+    needs: changes
+    if: needs.changes.outputs.android == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    env:
+      ANDROID_NDK_VERSION: "29.0.14206865"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Prepare disposable build tools
+        env:
+          HF_RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: bash scripts/ci-host.sh
+
+      - name: Verify the Rust toolchain pinned by the repository
+        run: |
+          rustup show active-toolchain
+          rustup target add aarch64-linux-android armv7-linux-androideabi
+
+      - name: Ensure Android NDK 29.0.14206865
+        run: |
+          test -d "$ANDROID_HOME/ndk/$ANDROID_NDK_VERSION"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$ANDROID_NDK_VERSION" >> "$GITHUB_ENV"
+
+      - name: Build Android native libraries (arm64-v8a ask-local & armeabi-v7a ask-agent) and UniFFI bindings
+        env:
+          HOMEFELLOW_ANDROID_ABIS: "arm64-v8a armeabi-v7a"
+        run: apps/android/scripts/build-core.sh
+
+      - name: Run JVM unit tests, lint, and unsigned Release APK (R8/ProGuard)
+        working-directory: apps/android
+        run: ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleRelease -PskipCore
+
+      - name: Verify built Release APK (ABIs, DEX, BuildConfig, Manifest)
+        run: |
+          apk="$(find apps/android/app/build/outputs/apk/release -maxdepth 1 -name '*.apk' | head -1)"
+          apps/android/scripts/verify-apk.sh "$apk"
+
+      - name: Check isolated staging android build
+        if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
+        run: python3 -IB scripts/channel.py build staging android --reuse-core --archive "$RUNNER_TEMP/staging-android"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
+        with:
+          name: staging-android-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/staging-android/build.json
+          retention-days: ${{ github.event_name == 'pull_request' && 3 || 14 }}
+          if-no-files-found: error
+
+  android-test-apks:
+    name: Android emulator APKs
+    needs: changes
+    if: needs.changes.outputs.android == 'true'
+    runs-on: ubuntu-24.04
+    outputs:
+      manifest: ${{ steps.apks.outputs.manifest }}
+    timeout-minutes: 120
+    env:
+      ANDROID_NDK_VERSION: "29.0.14206865"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Prepare disposable build tools
+        env:
+          HF_RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: bash scripts/ci-host.sh
+
+      - name: Verify the Rust toolchain pinned by the repository
+        run: |
+          rustup show active-toolchain
+          rustup target add x86_64-linux-android
+
+      - name: Ensure Android NDK 29.0.14206865
+        run: |
+          test -d "$ANDROID_HOME/ndk/$ANDROID_NDK_VERSION"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$ANDROID_NDK_VERSION" >> "$GITHUB_ENV"
+
+      - name: Build the app and test APKs together
+        id: apks
+        env:
+          HOMEFELLOW_ANDROID_ABIS: x86_64
+        run: |
+          apps/android/scripts/build-core.sh
+          (cd apps/android && ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest -PskipCore)
+          python3 -IB scripts/contracts/android_artifact.py collect
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: apks-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/apks
+          retention-days: 1
+          if-no-files-found: error
+
+  android-installed:
+    name: Android installed phone and tablet
+    env:
+      ANDROID_NDK_VERSION: "29.0.14206865"
+    needs: [changes, android-test-apks]
+    if: needs.changes.outputs.android == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Prepare disposable build tools
+        env:
+          HF_RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: bash scripts/ci-host.sh
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: apks-${{ github.run_attempt }}
+          path: apps/android/app/build/outputs/apk
+
+      - name: Match both APKs to the build from this attempt
+        env:
+          EXPECTED: ${{ needs.android-test-apks.outputs.manifest }}
+        run: python3 -IB scripts/contracts/android_artifact.py verify
+
+      - name: Verify the Rust toolchain pinned by the repository
+        run: rustup show active-toolchain
+
+      - name: Install the verified APKs on fresh emulators
+        run: |
+          test -r /dev/kvm && test -w /dev/kvm
+          test -d "$ANDROID_HOME/system-images/android-36/google_apis/x86_64"
+          df -h "$RUNNER_TEMP"
+          mkdir -p receipts
+          apps/android/scripts/test-installed.sh receipts
+
+      - name: Reinstall Android offline and reconnect to an independent CLI peer
+        if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
+        run: apps/android/scripts/test-installed.sh --mixed
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: receipt-${{ github.run_attempt }}-android
+          path: receipts/*.json
+          retention-days: ${{ github.event_name == 'pull_request' && 3 || 14 }}
+          if-no-files-found: error
+
+  ios:
+    name: iOS (Simulator Build & Tests)
+    needs: changes
+    if: needs.changes.outputs.ios == 'true'
+    runs-on: macos-26
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Prepare disposable build tools
+        env:
+          HF_RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: bash scripts/ci-host.sh
+
+      - name: Verify the Rust toolchain pinned by the repository
+        run: |
+          rustup show active-toolchain
+          rustup target add aarch64-apple-ios-sim
+
+      - name: Check isolated staging ios build
+        if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
+        run: python3 -IB scripts/channel.py build staging ios --archive "$RUNNER_TEMP/staging-ios"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
+        with:
+          name: staging-ios-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/staging-ios/build.json
+          retention-days: ${{ github.event_name == 'pull_request' && 3 || 14 }}
+          if-no-files-found: error
+
+      - name: Build iOS app for simulator (debug-only on PRs; full Debug + Release leak check on main)
+        working-directory: apps/ios
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            sh build.sh --debug-only
+          else
+            sh build.sh
+          fi
+
+      - name: Installed phone and tablet tests with two loopback mailboxes and scripted Ask
+        run: bash tools/harness/apple_mobile.sh "$GITHUB_SHA" receipts
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: receipt-${{ github.run_attempt }}-ios
+          path: receipts/*.json
+          retention-days: ${{ github.event_name == 'pull_request' && 3 || 14 }}
+          if-no-files-found: error
+
+  macos:
+    name: macOS (Build & Tests)
+    needs: changes
+    if: needs.changes.outputs.macos == 'true'
+    runs-on: macos-26
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Prepare disposable build tools
+        env:
+          HF_RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: bash scripts/ci-host.sh
+
+      - name: Verify the Rust toolchain pinned by the repository
+        run: |
+          rustup show active-toolchain
+          rustup target add aarch64-apple-darwin
+
+      # The pinned llama.cpp HTTP client uses OpenSSL 3 APIs. Homebrew also
+      # provides version 4 on this image. Limit the selection to the Mac job.
+      - name: Select OpenSSL 3 for the local inference build
+        run: |
+          prefix="$(brew --prefix openssl@3)"
+          "$prefix/bin/openssl" version | grep '^OpenSSL 3[.]'
+          {
+            echo "OPENSSL_ROOT_DIR=$prefix"
+            echo "CMAKE_PREFIX_PATH=$prefix"
+            echo "PKG_CONFIG_PATH=$prefix/lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
+          } >> "$GITHUB_ENV"
+
+      - name: Test shared Apple values and profile rules on the host
+        run: |
+          swift test --package-path apps/apple
+          python3 -IB -m unittest discover -s apps/apple -p 'test_*.py'
+
+      - name: Check isolated staging macos build
+        if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
+        run: python3 -IB scripts/channel.py build staging macos --archive "$RUNNER_TEMP/staging-macos"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
+        with:
+          name: staging-macos-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/staging-macos/build.json
+          retention-days: ${{ github.event_name == 'pull_request' && 3 || 14 }}
+          if-no-files-found: error
+
+      - name: Build macOS app (debug-only on PRs; full Debug + Release leak check on main)
+        working-directory: apps/macos
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            sh build.sh --debug-only
+          else
+            sh build.sh
+          fi
+
+      - name: Native Mac and two-device tests
+        run: |
+          mkdir -p receipts
+          python3 tools/harness/ask_cards.py python3 tools/harness/apple_tests.py mac \
+            --revision "$GITHUB_SHA" --output receipts/mac.json
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: receipt-${{ github.run_attempt }}-macos
+          path: receipts/*.json
+          retention-days: ${{ github.event_name == 'pull_request' && 3 || 14 }}
+          if-no-files-found: error
+
+  ci-status:
+    name: CI Status
+    needs: [changes, submissions, fast-gate, rust-core-and-matrix, browser-build, browser, android, android-test-apks, android-installed, ios, macos]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24.18.0'
+      - name: Reserve clean download folders
+        run: mkdir receipts staging
+      - name: Collect test receipts from this attempt
+        if: needs.changes.outputs.browser == 'true' || needs.changes.outputs.ios == 'true' || needs.changes.outputs.macos == 'true' || needs.changes.outputs.android == 'true'
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: receipt-${{ github.run_attempt }}-*
+          path: receipts
+          merge-multiple: false
+
+      - name: Check every job against the merge tree
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          CI_NEEDS: ${{ toJSON(needs) }}
+        run: python3 -I scripts/contracts/ci.py verify
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with:
+          name: integration-checks-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/integration.json
+          retention-days: 14
+          if-no-files-found: error
+
+      - name: Retrieve staging build records
+        if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: staging-*-${{ github.run_attempt }}
+          path: staging
+          merge-multiple: false
+      - name: Match every staged artifact record to the tested revision
+        if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
+        run: python3 -IB scripts/channel.py check-records staging --folder staging
+      - name: Retrieve the exact history records for review
+        if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: histories-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/histories
+      - name: Retrieve the tested browser files
+        if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: tested-web-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/tested-web
+      - name: Retrieve first-release evidence
+        if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: first-release-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/first-release
+      - name: Verify complete evidence in the disposable workspace
+        if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
+        run: python3 -IB scripts/keep-ci-evidence.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          name: candidate-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/evidence/${{ github.run_id }}/${{ github.run_attempt }}
+          retention-days: 14
+          if-no-files-found: error
+      - name: Preserve the full candidate decision for independent review
+        if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: verified-jobs-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/verified-jobs.json
+          retention-days: ${{ github.event_name == 'pull_request' && 3 || 14 }}
+          if-no-files-found: error

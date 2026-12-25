@@ -1,0 +1,30 @@
+// Generated from apps/web/src/edits.rs by scripts/contracts/clients.py --write.
+import type { IndividualSave } from './operations'
+
+export const grouped = [
+  'add_entity',
+  'change_entity',
+  'set_colour',
+  'set_photo',
+  'add_photo_collection',
+  'add_photo_pick',
+  'add_list',
+  'change_list',
+  'set_private',
+  'add_todo',
+  'change_todo',
+  'set_timing',
+  'set_todo_about',
+  'take_back_tick',
+  'tick',
+  'add_event',
+  'tie_appointment',
+  'change_own_event',
+  'set_event_note',
+  'change_contact',
+  'set_contact_tags',
+  'save_service',
+  'restock_supply',
+  'remove_service',
+  'undo',
+] as const satisfies readonly IndividualSave[]

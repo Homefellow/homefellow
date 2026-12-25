@@ -1,0 +1,171 @@
+{
+  "models": [
+    {
+      "id": "silero-vad-v5",
+      "role": "vad",
+      "name": "Silero VAD v5",
+      "file": "silero_vad_v5.onnx",
+      "bytes": 2313101,
+      "sha256": "6b99cbfd39246b6706f98ec13c7c50c6b299181f2474fa05cbc8046acc274396",
+      "size_words": "about 2.3 MB",
+      "line": "Detects when speech starts and stops, about 2.3 MB",
+      "notice": "Silero VAD v5 by Silero Team. MIT License.",
+      "memory_needed": 256000000,
+      "languages": [
+        "multi"
+      ],
+      "recommended": true,
+      "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad_v5.onnx"
+    },
+    {
+      "id": "sherpa-kws-zipformer-en",
+      "role": "kws",
+      "name": "Zipformer Wake Word (English)",
+      "file": "sherpa-onnx-kws-zipformer-gigaspeech-3.3M-2024-01-01.tar.bz2",
+      "bytes": 17626723,
+      "sha256": "f170013b4716e41b62b9bfd809687c207cef798ef9bc6534d524e17af9b6561a",
+      "size_words": "about 18 MB",
+      "line": "Listens locally for \"Hey Homefellow\", about 18 MB",
+      "notice": "Zipformer Keyword Spotter (GigaSpeech 3.3M) by Next-gen Kaldi (k2-fsa). Apache License 2.0.",
+      "memory_needed": 512000000,
+      "languages": [
+        "en"
+      ],
+      "recommended": true,
+      "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/kws-models/sherpa-onnx-kws-zipformer-gigaspeech-3.3M-2024-01-01.tar.bz2"
+    },
+    {
+      "id": "moonshine-tiny-en",
+      "role": "stt",
+      "name": "Moonshine Tiny (English)",
+      "file": "sherpa-onnx-moonshine-tiny-en-quantized-2026-02-27.tar.bz2",
+      "bytes": 29858559,
+      "sha256": "9ec31b342d8fa3240c3b81b8f82e1cf7e3ac467c93ca5a999b741d5887164f8d",
+      "size_words": "about 30 MB",
+      "line": "Lightest voice recognition for older tablets and picture frames, about 30 MB",
+      "notice": "Moonshine Tiny by Moonshine AI (Useful Sensors), ONNX export by k2-fsa. MIT License.",
+      "memory_needed": 1000000000,
+      "languages": [
+        "en"
+      ],
+      "recommended": false,
+      "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-moonshine-tiny-en-quantized-2026-02-27.tar.bz2"
+    },
+    {
+      "id": "moonshine-base-en",
+      "role": "stt",
+      "name": "Moonshine Base (English)",
+      "file": "sherpa-onnx-moonshine-base-en-quantized-2026-02-27.tar.bz2",
+      "bytes": 111266225,
+      "sha256": "43232c1d13013d37317163baec3135bd771a186a4356f28c889bab453bb0e891",
+      "size_words": "about 111 MB",
+      "line": "Fast, accurate voice recognition for phones, tablets and Macs, about 111 MB",
+      "notice": "Moonshine Base by Moonshine AI (Useful Sensors), ONNX export by k2-fsa. MIT License.",
+      "memory_needed": 2500000000,
+      "languages": [
+        "en"
+      ],
+      "recommended": true,
+      "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-moonshine-base-en-quantized-2026-02-27.tar.bz2"
+    },
+    {
+      "id": "parakeet-tdt-0.6b-v3",
+      "role": "stt",
+      "name": "Parakeet TDT 0.6B v3 (Multilingual)",
+      "file": "sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2",
+      "bytes": 487211443,
+      "sha256": "1495e91b59d7fc53ddca91f3431758ec99f8fa253fdb0e1e851be0f72b14b0f9",
+      "size_words": "about 487 MB",
+      "line": "High-accuracy voice recognition across 25 European languages, about 487 MB",
+      "notice": "NVIDIA Parakeet TDT 0.6B v3 by NVIDIA NeMo, INT8 ONNX export by k2-fsa. CC-BY-4.0 License.",
+      "memory_needed": 8000000000,
+      "languages": [
+        "en",
+        "es",
+        "fr",
+        "de",
+        "it",
+        "pt",
+        "nl",
+        "pl",
+        "sv",
+        "da",
+        "fi",
+        "cs",
+        "ro",
+        "hu",
+        "el",
+        "bg",
+        "hr",
+        "sk",
+        "sl",
+        "et",
+        "lt",
+        "lv",
+        "mt",
+        "ru",
+        "uk"
+      ],
+      "recommended": false,
+      "platforms": [
+        "macos"
+      ],
+      "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2"
+    },
+    {
+      "id": "pocket-tts-int8",
+      "role": "tts",
+      "name": "Pocket TTS",
+      "file": "sherpa-onnx-pocket-tts-int8-2026-01-26.tar.bz2",
+      "bytes": 98337865,
+      "sha256": "f4da7c7bd465f7b91e89191487fe90504396a51d6f0bcf94d0787633e2657293",
+      "size_words": "about 98 MB",
+      "line": "Warm, natural spoken answers with six preset voices, about 98 MB",
+      "notice": "Pocket TTS by Kyutai Labs (weights licensed under CC-BY-4.0; ONNX runtime code under MIT/Apache-2.0).",
+      "memory_needed": 2500000000,
+      "languages": [
+        "en",
+        "fr",
+        "de",
+        "es",
+        "pt",
+        "it",
+        "nl"
+      ],
+      "recommended": true,
+      "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/sherpa-onnx-pocket-tts-int8-2026-01-26.tar.bz2",
+      "voices": [
+        {
+          "id": "alba",
+          "name": "Alba",
+          "line": "Warm and steady"
+        },
+        {
+          "id": "marius",
+          "name": "Marius",
+          "line": "Calm and friendly"
+        },
+        {
+          "id": "cosette",
+          "name": "Cosette",
+          "line": "Bright and clear"
+        },
+        {
+          "id": "javert",
+          "name": "Javert",
+          "line": "Deep and measured"
+        },
+        {
+          "id": "fantine",
+          "name": "Fantine",
+          "line": "Gentle and conversational"
+        },
+        {
+          "id": "jean",
+          "name": "Jean",
+          "line": "Relaxed and natural"
+        }
+      ]
+    }
+  ]
+}

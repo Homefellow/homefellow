@@ -1,0 +1,2049 @@
+.two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--gap);
+}
+.notice {
+  background: var(--pale);
+  padding: 12px;
+  border-radius: 12px;
+  font-size: var(--body);
+}
+.calendar {
+  --inline: var(--gap);
+  min-height: 100%;
+  position: relative;
+}
+.calendar .calTitle {
+  flex-wrap: wrap;
+}
+.calTitle h1 {
+  font-size: var(--title);
+  min-width: 135px;
+}
+.shifts {
+  gap: 2px;
+}
+.shifts button {
+  min-width: 32px;
+  font-size: var(--body);
+}
+.calTools {
+  gap: 6px;
+}
+.segments {
+  display: flex;
+  align-items: center;
+  padding: 4px;
+  background: var(--glass);
+  box-shadow: var(--float);
+  border-radius: 30px;
+}
+.segments button {
+  font-size: var(--small);
+  min-height: 32px;
+  min-width: 0;
+  flex: 1;
+  padding: 0 0.9em;
+  border-radius: 30px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.segments button[aria-pressed='true'] {
+  background: var(--hair);
+}
+.mac .segments button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--sheet);
+}
+.mac .calendar:has(.calTools) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100%;
+  min-height: 0;
+}
+.mac .calendar:has(.calTools + .filters) {
+  grid-template-rows: auto auto minmax(0, 1fr);
+}
+.mac .calendar > .calTools {
+  grid-row: 1;
+  grid-column: 2;
+  justify-self: end;
+}
+.mac .calendar:has(.calTools) > .calTitle {
+  justify-content: flex-start;
+  grid-area: 1/1/2/2;
+}
+.mac .calendar:has(.calTools) > .filters {
+  grid-column: 1/-1;
+}
+.mac .calTitle .grow {
+  flex: 0 1 auto;
+}
+.mac .calendar .calPanels {
+  grid-column: 1/-1;
+  height: 100%;
+  min-height: 0;
+}
+.mac .calendar .calTools .icon:last-child {
+  background: var(--sun);
+  color: #14203a;
+}
+.mac .shifts {
+  background: var(--row);
+  box-shadow: var(--card);
+  border-radius: 40px;
+  padding: 0 4px;
+}
+.mac .shifts button {
+  min-width: 22px;
+  min-height: 28px;
+}
+.calPanels {
+  display: flex;
+  gap: var(--gap);
+  align-items: flex-start;
+  flex: 1;
+}
+.calPanels > * {
+  flex: 1;
+}
+.calPanels > * + .agendaList {
+  flex: 0 0 26%;
+}
+.agendaList {
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.agendaDay + .agendaDay {
+  border-top: 1px solid var(--hair);
+  padding-top: 12px;
+  margin-top: 12px;
+}
+.dayLink {
+  width: 100%;
+  justify-content: space-between;
+  --icon: 16px;
+}
+.agendaList .eventRow {
+  width: 100%;
+  border-radius: 0;
+}
+.agendaList .eventRow + .eventRow {
+  border-top: 1px solid var(--hair);
+}
+.monthGrid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-rows: 32px;
+  grid-auto-rows: minmax(82px, 1fr);
+  gap: 1px;
+  padding: 8px;
+}
+.monthGrid .weekday {
+  font-weight: 600;
+  color: var(--sub);
+  text-align: center;
+  align-self: center;
+  font-size: var(--small);
+}
+.monthGrid button {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  padding: 4px;
+  gap: 2px;
+  border: 1px solid var(--hair);
+  font-size: var(--body);
+  border-radius: 5px;
+}
+.monthGrid button[aria-pressed='true'] {
+  border-color: var(--ink);
+  background: var(--paper);
+}
+.monthGrid button span,
+.gridHead button.current {
+  padding: 4px 7px;
+  border-radius: 30px;
+}
+.monthGrid button.current span,
+.gridHead button.current {
+  background: var(--ink);
+  color: var(--row);
+}
+.monthGrid .outside {
+  color: var(--sub);
+}
+.marks {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+}
+.mark {
+  --tint: light-dark(var(--tint-light), var(--tint-dark));
+  font-size: var(--small);
+  min-height: 0;
+  text-align: left;
+  white-space: nowrap;
+  border-left: 3px solid var(--tint);
+  background: color-mix(in srgb, var(--tint) 13%, var(--row));
+  border-radius: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 2px 4px;
+}
+.gridPanel {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-height: 340px;
+  height: 100%;
+  padding: 10px;
+}
+.gridHead,
+.gridBody {
+  display: grid;
+}
+.gridHead {
+  border-bottom: 1px solid var(--hair);
+  padding-bottom: 5px;
+  max-height: 35%;
+  overflow: auto;
+  flex-shrink: 0;
+}
+.gridHead > div {
+  padding: 1px 3px;
+  text-align: center;
+}
+.gridHead .mark,
+.tinyTask {
+  display: block;
+  font-size: var(--small);
+  min-height: 25px;
+  white-space: normal;
+  width: 100%;
+  text-align: left;
+  margin-top: 2px;
+}
+.gridScroll {
+  overflow: auto;
+  scrollbar-width: thin;
+  flex: 1;
+}
+.gridBody small {
+  font-size: var(--small);
+  line-height: 1.2;
+}
+.hourColumn {
+  border-left: 1px solid var(--hair);
+  background-image: linear-gradient(var(--hair) 1px, transparent 1px);
+  position: relative;
+}
+.hourColumn.current {
+  background-color: color-mix(in srgb, var(--sun) 10%, transparent);
+}
+.timeBlock {
+  display: block;
+  position: absolute;
+  white-space: normal;
+  line-height: 1.25;
+  overflow: hidden;
+}
+.timeLine {
+  width: 100%;
+  border-top: 1px solid var(--danger);
+  position: absolute;
+  pointer-events: none;
+}
+/* An event inspector can narrow a tablet to a single column. Keep the
+   agenda as the scrolling view so opening it never drops the selected day. */
+.tablet .calendar.agenda {
+  height: 100%;
+}
+.tablet .calendar.agenda > .agendaList {
+  min-height: 0;
+  flex: 1;
+  align-items: stretch;
+}
+@container (min-width:860px) {
+  .calendar {
+    height: 100%;
+  }
+  .calPanels,
+  .calendar > .agendaList {
+    min-height: 0;
+    flex: 1;
+    align-items: stretch;
+  }
+  .monthGrid {
+    overflow: auto;
+  }
+}
+@container (max-width:859px) {
+  .calPanels {
+    flex-direction: column;
+    align-items: stretch;
+    flex: 0 0 auto;
+  }
+  .calPanels > * + .agendaList {
+    flex: auto;
+  }
+  .gridPanel {
+    min-height: 450px;
+    height: calc(100cqh - 225px);
+    flex: none;
+  }
+  .calendar .monthGrid {
+    grid-auto-rows: minmax(46px, 1fr);
+    gap: 3px;
+  }
+  .calendar .monthGrid:not(.macMonth) button {
+    border-color: transparent;
+    align-items: center;
+    padding: 0;
+    gap: 0;
+  }
+  .calendar .monthGrid .marks {
+    display: flex;
+    justify-content: center;
+  }
+  .calendar .monthGrid .mark {
+    width: 5px;
+    height: 5px;
+    font-size: 0;
+    padding: 0;
+    border: 0;
+    background: var(--tint);
+  }
+  .calendar .monthGrid button:nth-child(7n),
+  .calendar .monthGrid button:nth-child(7n + 1) {
+    background: var(--paper);
+  }
+  .calTools .back {
+    font-size: 0;
+    gap: 0;
+  }
+}
+@container (max-width:430px) {
+  .calTools .segments {
+    flex: 1;
+  }
+  .calTools .segments button {
+    padding: 0 5px;
+  }
+  .calTools .grow {
+    display: none;
+  }
+  .calTools button.icon {
+    width: 36px;
+  }
+  .calTitle h1 {
+    font-size: 22px;
+  }
+  .calTitle .shifts .icon {
+    width: 30px;
+  }
+  .calTitle {
+    gap: 3px;
+  }
+  .calTools {
+    gap: 3px;
+  }
+}
+.phone .calTitle h1 {
+  font-size: 27px;
+}
+.phone .calTools .back {
+  background: var(--glass);
+  border-radius: 50%;
+  width: var(--tap);
+  box-shadow: var(--float);
+}
+.phone .calPanels .monthGrid button {
+  min-height: 48px;
+  border-radius: 7px;
+}
+.sheet.creating {
+  height: min(94%, 860px);
+}
+.sheet.creating .sheetBody {
+  flex: 1;
+}
+.creating .sheetBody > h2:first-child {
+  font:
+    400 var(--title, 28px)/1.2 Gloock,
+    Georgia,
+    serif;
+}
+.creating .sheetBody > h2 + .field > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.creating .sheetBody > h2 + .field input {
+  font-size: 22px;
+  border-radius: 22px;
+  min-height: 62px;
+  border-color: transparent;
+}
+.creating .sheetSave {
+  margin: 6px 16px calc(14px + env(safe-area-inset-bottom));
+  min-height: 48px;
+  flex-shrink: 0;
+}
+.creating .sheetBody .chip {
+  border-color: var(--hint);
+  min-height: 40px;
+}
+[data-recent],
+[data-arrived] {
+  animation: recentEntry 2s ease-out;
+  scroll-margin: 40px;
+}
+[data-arrived] {
+  animation-delay: 350ms;
+}
+@keyframes recentEntry {
+  0%,
+  20% {
+    box-shadow: inset 0 0 0 3px var(--sun);
+    background: var(--softSun, #ffd96855);
+  }
+}
+
+/* The header takes one row on a pushed day. The timeline scrolls independently. */
+.calendar .dayTools {
+  flex-wrap: nowrap;
+  gap: min(var(--gap), 2cqw);
+}
+.dayTools .pill {
+  gap: 0;
+}
+.dayTools .pill button {
+  width: 43px;
+}
+.dayTools h1,
+.phone .dayTools h1 {
+  font: 600 var(--body) Onest;
+  min-width: 0;
+  text-align: center;
+}
+.dayTools .back {
+  font-size: 0;
+  gap: 0;
+  width: 44px;
+  height: 44px;
+  background: var(--glass);
+  box-shadow: var(--float);
+  border-radius: 50%;
+}
+.phone .calendar.day {
+  min-height: 0;
+  height: 100%;
+  flex: 1;
+}
+.phone .calendar.day .calPanels {
+  flex: 1;
+  min-height: 0;
+}
+.phone .calendar.day .gridPanel {
+  height: 100%;
+  min-height: 205px;
+}
+.phone .calendar.day .gridHead:has(> div:empty) {
+  display: none;
+}
+.calendar.day .gridHead .mark {
+  padding: 6px;
+}
+.calendar.day .hourColumn.current {
+  background-color: transparent;
+}
+.phone .calendar.day .gridBody .timeBlock {
+  padding: 4px 8px;
+}
+.phone .calendar.day .timeBlock small {
+  display: block;
+}
+
+.device .overlay.quickMenu {
+  align-items: flex-start;
+  justify-content: flex-end;
+  background: transparent;
+  padding: var(--margin);
+}
+.device .quickMenu .sheet {
+  border-radius: 25px;
+  background: var(--glass);
+  width: min(248px, 100%);
+  border: 1px solid #fff5;
+  box-shadow:
+    var(--float),
+    0 12px 50px #06102d32;
+  backdrop-filter: blur(24px) saturate(1.4);
+}
+.quickMenu .sheetBody,
+.quickMenu .card {
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.quickMenu .sheetBody {
+  padding: 6px;
+}
+.quickMenu .handle,
+.quickMenu .sheetTop:not(:focus-within),
+.quickMenu .row .arrow {
+  display: none;
+}
+.quickMenu .row {
+  padding: 6px 14px;
+  min-height: 46px;
+  border: none;
+  border-radius: 18px;
+}
+.quickMenu .card .row + .row {
+  border-top: 0;
+}
+.quickMenu .row:is(:hover, :focus-visible) {
+  background: var(--hair);
+}
+.device .quickMenu .handle {
+  display: none;
+}
+.calendar .timeBlock {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 1px;
+}
+.eventTiming .eventHours .row input[type='time'],
+.eventTiming .field input[type='date'] {
+  max-width: 100%;
+  width: auto;
+  min-height: 40px;
+  font-variant-numeric: tabular-nums;
+  border: 0;
+  background: var(--paper);
+  padding: 5px 10px;
+}
+.eventTiming .field:has(input[type='date']) {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 400;
+  font-size: var(--item);
+}
+.eventTiming .eventHours + .row {
+  border-top: 1px solid var(--hair);
+}
+.eventTiming .row {
+  padding-block: 5px;
+}
+.eventTiming .eventHours + .row,
+.eventTiming .eventHours {
+  margin-bottom: calc(var(--gap) * -0.5);
+}
+.eventDay {
+  container-type: inline-size;
+  padding-block: 9px;
+}
+.dayTaps {
+  gap: 8px;
+}
+.dayTaps .dayChoices {
+  min-width: 0;
+  flex: 1;
+}
+.dayTaps .otherDate {
+  flex-shrink: 0;
+  min-height: 44px;
+}
+.eventDay .chip {
+  min-height: 44px;
+}
+.eventDates {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--hair);
+}
+.dateGrid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  gap: 2px 0;
+}
+.dateGrid small {
+  font-weight: 600;
+  padding-block: 7px;
+}
+.dateGrid button {
+  justify-self: center;
+  width: 100%;
+  max-width: 48px;
+  min-height: 43px;
+  border-radius: 40px;
+  padding: 0;
+}
+.dateGrid .outside {
+  color: var(--sub);
+}
+.dateGrid button[aria-current='date'] {
+  background: var(--pale);
+  font-weight: 700;
+}
+.dateGrid button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--sheet);
+}
+.dateGrid button:focus-visible {
+  outline-offset: -2px;
+}
+.dayChoices {
+  gap: 7px;
+  overflow: auto;
+  scrollbar-width: none;
+  padding: 3px 1px;
+  flex-shrink: 0;
+}
+.dayChoices .chip {
+  flex: none;
+  white-space: nowrap;
+}
+
+.frameCalendar {
+  height: 100%;
+  min-height: 0;
+}
+.frameMonth {
+  flex: 1;
+  min-height: 0;
+  gap: 8px;
+  overflow: auto;
+  padding: 12px 20px;
+}
+.monthTools .shifts {
+  gap: 9px;
+}
+.monthTools .shifts button {
+  border: 1.5px solid var(--hint);
+  border-radius: 32px;
+  font-size: 18px;
+  font-weight: 600;
+}
+.monthTools .shifts button:not(.icon) {
+  padding-inline: 18px;
+}
+.monthTools .solid {
+  gap: 6px;
+}
+.monthFaces {
+  justify-content: flex-end;
+  gap: 2px;
+  overflow: auto;
+}
+.monthFaces button {
+  border-radius: 50%;
+  width: 46px;
+  height: 46px;
+  min-height: 46px;
+}
+.monthFaces button[aria-pressed='true'] {
+  outline: 3px solid var(--ink);
+  outline-offset: -3px;
+}
+.monthFaces:has([aria-pressed='true']) button[aria-pressed='false'] {
+  opacity: 0.48;
+}
+.frameMonth .monthGrid {
+  flex: 1;
+  padding: 0;
+  min-height: 0;
+  grid-template-rows: 32px;
+  grid-auto-rows: minmax(82px, 1fr);
+  gap: 0;
+  overflow: auto;
+}
+.frameMonth .monthGrid .weekday {
+  font-weight: 600;
+  font-size: 18px;
+  text-align: left;
+  padding-left: 10px;
+}
+.frameMonth .monthGrid button {
+  align-items: flex-start;
+  border-radius: 0;
+  border: 0;
+  border-top: 1px solid var(--hair);
+  font-weight: 600;
+  font-size: 19px;
+  overflow: hidden;
+  gap: 2px;
+  padding: 4px 6px;
+}
+.frameMonth .monthGrid button:not(:nth-child(7n + 1)) {
+  border-left: 1px solid var(--hair);
+}
+.frameMonth .monthGrid button[aria-pressed='true']:not(.current) {
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+.frameMonth .monthGrid button.current {
+  background: var(--row);
+}
+.frameMonth .monthGrid button span {
+  padding: 1px 4px;
+}
+.frameMonth .monthGrid .marks {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1;
+  min-height: 0;
+  line-height: 18px;
+}
+.frameMonth .monthGrid .mark {
+  --tint: light-dark(var(--tint-light, var(--sub)), var(--tint-dark, var(--sub)));
+  font-size: 15px;
+  padding: 2px 5px;
+  line-height: inherit;
+  color: var(--ink);
+  font-weight: 600;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--tint) 16%, var(--row));
+  flex: none;
+}
+.frameMonth .monthGrid .mark.busyLabel {
+  font-weight: 500;
+  color: var(--sub);
+  background: color-mix(in srgb, var(--tint) 8%, var(--row));
+}
+.frameMonth .monthGrid .mark.wrapLabel {
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow-wrap: anywhere;
+}
+.frameMonth .monthGrid .marks small {
+  text-align: left;
+  font-size: 14px;
+  line-height: inherit;
+  color: var(--sub);
+}
+@container (max-width:720px) {
+  .monthTools {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .monthTools .shifts {
+    gap: 4px;
+    margin-right: auto;
+  }
+  .monthFaces {
+    min-width: 100%;
+    order: 3;
+    justify-content: flex-start;
+  }
+  .frameMonth {
+    padding: 10px;
+  }
+  .frameMonth .monthGrid .weekday {
+    font-size: 16px;
+    text-align: center;
+    padding: 0;
+  }
+  .frameMonth .monthGrid button {
+    font-size: 17px;
+  }
+}
+
+.frame .overlay:has(.bottomActions) {
+  align-items: flex-end;
+}
+.frame .overlay .bottomActions {
+  width: min(90%, 864px);
+  border-radius: 26px 26px 0 0;
+  background: var(--sheet);
+  --gap: 14px;
+  --tap: 46px;
+}
+.frame .bottomActions .sheetBody {
+  padding: 22px 26px 8px;
+}
+.frame .bottomActions .sheetBody h2 {
+  font:
+    clamp(34px, 5cqmin, 46px)/1.18 Gloock,
+    Georgia,
+    serif;
+}
+.frame .bottomActions .sheetBody h3 {
+  color: var(--sub);
+}
+.frame .bottomActions .sheetBody .wrap {
+  gap: 8px;
+}
+.frame .bottomActions .sheetBody .chip {
+  font-size: 18px;
+  padding-inline: 10px;
+  background: var(--paper);
+}
+.frame .bottomActions .chip[aria-pressed='true'],
+.frame .bottomActions .chip[aria-checked='true'] {
+  background: var(--ink);
+  color: var(--row);
+}
+.frame .actionFooter {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 14px 26px max(22px, env(safe-area-inset-bottom));
+}
+.frame .actionFooter button {
+  font-size: 20px;
+}
+.frame .actionFooter .danger {
+  margin-inline-end: auto;
+  padding-inline: 18px;
+  border: 2px solid color-mix(in srgb, currentColor 45%, transparent);
+  border-radius: 32px;
+}
+.frame .frameEvent > input {
+  background: var(--paper);
+  padding: 10px 16px;
+  font-size: 22px;
+  border-radius: 14px;
+}
+.frame .frameEvent > input[aria-label='Title'] {
+  font-size: 26px;
+}
+.frame .frameEvent details {
+  font-size: 18px;
+}
+.frame .frameEvent summary {
+  color: var(--sub);
+  cursor: pointer;
+  line-height: 2;
+}
+.frame .frameEvent .icon {
+  border-radius: 50%;
+  border: 1px solid var(--hint);
+  --icon: 24px;
+}
+.frame .frameDate label {
+  position: relative;
+  cursor: pointer;
+  text-align: center;
+  line-height: 46px;
+  min-height: 46px;
+  font-weight: 600;
+}
+.frame .frameDate input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  width: 100%;
+}
+.frame .frameDate input::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.frame .frameDate label:focus-within {
+  outline: 3px solid var(--hint);
+  border-radius: 24px;
+}
+.frameTime {
+  gap: 4px;
+  background: var(--paper);
+  padding: 7px 10px 7px 17px;
+  border-radius: 14px;
+  font-size: 18px;
+}
+.frameTime input {
+  border: 0;
+  padding: 4px 0;
+  background: transparent;
+  min-width: 0;
+  width: 40%;
+  text-align: center;
+}
+.frameTime input::-webkit-calendar-picker-indicator {
+  display: none;
+}
+@container (max-width:840px) {
+  .frame .overlay .bottomActions {
+    width: 95%;
+  }
+  .frame .frameEvent .two {
+    grid-template-columns: 1fr;
+  }
+  .frame .frameDate label {
+    line-height: 1.25;
+    display: grid;
+    align-items: center;
+  }
+}
+
+@container (min-width:620px) {
+  .mac .calendar .calPanels {
+    flex-direction: row;
+    align-items: stretch;
+  }
+  .mac .calendar .calPanels > .gridPanel {
+    min-height: 0;
+    flex: 1;
+    height: 100%;
+  }
+  .mac .calendar .calPanels > * + .agendaList {
+    flex: 0 0 clamp(240px, 29%, 340px);
+  }
+  .mac .calendar.day:not(:has(.calTools)) .calPanels {
+    height: auto;
+    min-height: 330px;
+    flex: 1;
+  }
+}
+@container (max-width:819px) {
+  .mac .calendar.day .calPanels > .agendaList {
+    display: none;
+  }
+  .mac .calendar .shifts button {
+    font-size: 12px;
+  }
+  .mac .calendar .calTitle {
+    gap: 6px;
+  }
+  .mac .calendar .calTitle h1 {
+    font-size: 20px;
+  }
+  .mac .calendar .gridHead .mark,
+  .mac .calendar .timeBlock,
+  .mac .tinyTask {
+    font-size: 11px;
+  }
+}
+.detailSummary .eventDot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background-color: var(--sub);
+}
+.detailSummary .eventHeading {
+  display: flex;
+  gap: 10px;
+}
+.detailSummary .eventHeading h1 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.detailSummary .directions {
+  font-weight: 500;
+  padding-inline: 4px;
+  min-height: max(36px, var(--tap));
+}
+.calendarNote {
+  margin-top: 12px;
+}
+.calendarNote p,
+.row.eventNote > span {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.calendarNote p {
+  user-select: text;
+}
+.calendarNote .noteAction {
+  display: inline;
+  min-height: 0;
+  text-decoration: underline;
+  font: inherit;
+  text-align: inherit;
+  user-select: text;
+}
+.detailSummary > small {
+  margin-block: 6px;
+}
+
+/* The personal agenda aligns the titles of to-dos and appointments.
+   A time can split across lines at “to”, never between a minute and am. */
+.calendar :is(.personalAgenda, .chosenDate, .dayAsList, .pinnedDay) {
+  --times: 92px;
+  --inset: calc(var(--times) + 20px);
+  padding: 16px 18px;
+}
+.tablet .calendar :is(.personalAgenda, .chosenDate, .dayAsList, .pinnedDay) {
+  --times: 132px;
+}
+.personalAgenda h1 {
+  font-size: var(--title);
+  margin-bottom: 6px;
+}
+.agendaList .agendaEvent {
+  align-items: start;
+  width: 100%;
+  min-height: var(--tap);
+  position: relative;
+  display: grid;
+  grid-template-columns: 3px var(--times, 92px) minmax(0, 1fr);
+  gap: 8px;
+  padding: 8px 0;
+  border-radius: 0;
+  text-align: left;
+}
+.agendaRule {
+  width: 3px;
+  flex-shrink: 0;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  border-radius: 2px;
+  overflow: hidden;
+}
+.agendaRule span {
+  flex: 1;
+  background: light-dark(var(--tint-light), var(--tint-dark));
+}
+.agendaTime,
+.agendaWords {
+  font-size: var(--body);
+  color: var(--sub);
+  line-height: 1.35;
+}
+.agendaTime {
+  font-variant-numeric: tabular-nums;
+}
+.agendaWords {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+}
+.agendaWords strong {
+  font-size: calc(var(--body) + 2px);
+  font-weight: 500;
+  line-height: 1.25;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.agendaWords .ownEvent {
+  padding: 0 3px;
+  background: var(--pale);
+  border-radius: 4px;
+}
+.agendaWords .noteLine {
+  max-width: 100%;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.agendaPeople,
+.agendaFaces {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  max-width: 100%;
+}
+.agendaFaces {
+  flex-shrink: 0;
+  gap: 2px;
+  margin-top: 1px;
+}
+.agendaPeople > span:last-child {
+  overflow-wrap: anywhere;
+}
+.personalAgenda .agendaDay + .agendaDay {
+  border-top: none;
+  margin-top: 10px;
+  padding-top: 0;
+}
+.personalAgenda .dayLink {
+  margin-bottom: 0;
+  min-height: 40px;
+}
+.personalAgenda .sectionTitle {
+  font-size: calc(var(--body) + 2px);
+  color: var(--ink);
+  text-transform: none;
+  letter-spacing: normal;
+}
+.personalAgenda .agendaDay > .todoRow,
+.personalAgenda .agendaDay > .agendaEvent,
+.personalAgenda .dayLink {
+  border-bottom: 1px solid var(--hair);
+  border-radius: 0;
+}
+.personalAgenda .agendaDay > :last-child {
+  border-bottom: 0;
+}
+:is(.personalAgenda, .chosenDate, .dayAsList, .pinnedDay) .todoRow {
+  display: grid;
+  grid-template-columns: var(--inset) minmax(0, 1fr) auto;
+  gap: 0;
+}
+:is(.personalAgenda, .chosenDate, .dayAsList, .pinnedDay) .todoRow .checkButton {
+  justify-self: start;
+}
+:is(.personalAgenda, .chosenDate, .dayAsList, .pinnedDay) .todoRow button.grow {
+  font-weight: 500;
+}
+:is(.personalAgenda, .chosenDate, .dayAsList, .pinnedDay) .todoRow small {
+  font-size: var(--body);
+  font-weight: 400;
+}
+:is(.personalAgenda, .chosenDate, .dayAsList, .pinnedDay) .todoRow .face {
+  margin-left: 6px;
+}
+.personalAgenda .later {
+  margin: 26px 0 8px;
+  scroll-margin-top: 16px;
+}
+.personalAgenda .agendaMonth {
+  margin: 18px 0 4px;
+  font-size: var(--lead);
+}
+.extendAgenda {
+  width: 100%;
+  margin-top: 12px;
+}
+@container (max-width:380px) {
+  .calendar .personalAgenda {
+    padding: 12px;
+    --times: 84px;
+  }
+  .agendaList .agendaEvent {
+    --times: 84px;
+  }
+}
+@container (max-width:340px) {
+  .calendar .personalAgenda {
+    padding: 12px;
+    --times: 74px;
+  }
+  .agendaList .agendaEvent {
+    --times: 74px;
+  }
+  .agendaPeople {
+    flex-wrap: wrap;
+  }
+}
+
+/* Keep the calendar controls reachable while a long agenda scrolls. */
+.phone .calendar.agenda {
+  height: 100%;
+  gap: 10px;
+}
+.phone .calendar.agenda > .agendaList {
+  flex: 1;
+  min-height: 0;
+}
+.phone .calendar.agenda .personalAgenda {
+  margin-inline: -6px;
+}
+.agendaWeek {
+  touch-action: pan-y pinch-zoom;
+  flex: none;
+  user-select: none;
+}
+.agendaWeek h2 {
+  font-size: min(var(--lead), 7cqw, 26px);
+  font-weight: 600;
+  margin-bottom: 3px;
+}
+.agendaWeek > div {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.agendaWeek button {
+  flex-direction: column;
+  min-width: 0;
+  padding: 3px 0;
+  color: var(--sub);
+  border-radius: 12px;
+  font-size: clamp(12px, var(--small), 18px);
+  gap: 3px;
+}
+.agendaWeek strong {
+  display: grid;
+  place-items: center;
+  width: min(100%, max(32px, 1.9em));
+  aspect-ratio: 1;
+  border-radius: 50%;
+  font-size: clamp(14px, var(--small), min(6cqw, 21px));
+  white-space: nowrap;
+  color: var(--ink);
+  font-weight: 500;
+}
+.agendaWeek button[aria-pressed='true'] strong {
+  box-shadow: inset 0 0 0 1.2px var(--sub);
+  font-weight: 600;
+}
+.agendaWeek button[aria-current='date'] strong {
+  background: var(--sun);
+  color: #14203a;
+  box-shadow: none;
+  font-weight: 600;
+}
+.tablet .calTools {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+}
+.tablet .calTools .segments {
+  grid-area: 1/2;
+}
+.tablet .calTools .grow {
+  display: none;
+}
+.tablet .calTools .icon {
+  grid-area: 1/1;
+  justify-self: start;
+}
+.tablet .calTools .icon:last-child {
+  grid-area: 1/3;
+  justify-self: end;
+}
+@container (max-width:460px) {
+  .calTools .segments button {
+    flex: 1 1 auto;
+  }
+}
+@container (max-width:359px) {
+  .phone .calTools {
+    margin-inline: -8px;
+  }
+  .phone .calTools .segments {
+    padding: 3px;
+  }
+  .phone .calTools .segments button {
+    padding: 0 4px;
+    font-size: 12px;
+  }
+  .phone .calTools .back,
+  .phone .calTools .icon {
+    width: 34px;
+  }
+}
+@container (max-height:380px) {
+  .phone .calendar.agenda {
+    height: auto;
+  }
+}
+
+:is(.tablet, .phone)
+  .calendar:is(.month, .week, .day)
+  :is(.calPanels, .agendaList, .compactWeek, .emptyDay) {
+  touch-action: pan-y pinch-zoom;
+}
+.calendar .emptyDay {
+  align-items: flex-start;
+  padding: 32px var(--pad);
+  min-height: min(240px, 65cqh);
+}
+.calendar .gridHead.pinnedDay {
+  display: block;
+  max-height: 38%;
+}
+.calendar .pinnedDay .todoRow {
+  text-align: left;
+}
+.calendar .pinnedDay > * + * {
+  border-top: 1px solid var(--hair);
+}
+
+.calendar.compactCalendar {
+  height: 100%;
+  gap: 10px;
+}
+.compactCalendar .calendarPaper {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  overflow: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-width: thin;
+  touch-action: pan-y pinch-zoom;
+  padding: 12px 16px;
+}
+.phone .compactCalendar .calendarPaper {
+  margin-inline: -6px;
+}
+.compactCalendar .calendarPaper > * {
+  flex-shrink: 0;
+}
+.compactCalendar .calTitle {
+  gap: 4px;
+  margin-bottom: 6px;
+}
+.compactCalendar .calTitle h1 {
+  font-size: var(--title);
+}
+.compactCalendar .shifts {
+  gap: 4px;
+}
+.compactCalendar .shifts > button {
+  min-height: 36px;
+}
+.compactCalendar .weekRows {
+  flex: 1 0 auto;
+  display: grid;
+  grid-template-rows: repeat(7, minmax(auto, 1fr));
+  max-height: 728px;
+}
+.compactDay {
+  display: flex;
+  min-height: 52px;
+}
+.compactDay + .compactDay {
+  border-top: 1px solid var(--hair);
+}
+.compactDay .weekLink {
+  width: 100%;
+  padding: 8px;
+  text-align: left;
+  border-radius: 12px;
+}
+.weekContent {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  width: 100%;
+}
+.weekLine > span:last-child {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.compactDay .weekDate {
+  display: grid;
+  gap: 4px;
+  flex: 0 0 96px;
+  font-weight: 500;
+  padding-top: 2px;
+}
+.compactDay.current .weekDate b {
+  background: var(--ink);
+  color: var(--row);
+  border-radius: 20px;
+  padding: 1px 8px;
+}
+.compactDay .weekDate b {
+  font-weight: 500;
+}
+.compactDay.weekend .weekLink {
+  background-color: color-mix(in srgb, var(--paper) 65%, transparent);
+}
+.compactDay.current .weekLink,
+.personalHours .hourColumn.current {
+  background-color: color-mix(in srgb, var(--capsule) 11%, var(--row));
+}
+.weekLines {
+  display: grid;
+  gap: 4px;
+  font-size: var(--body);
+  font-weight: 400;
+  flex: 1;
+}
+.weekLine {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.weekRule,
+.taskDot {
+  flex-shrink: 0;
+  width: 3px;
+  height: 14px;
+  border-radius: 4px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.taskDot {
+  width: 6px;
+  height: 6px;
+  background: var(--sub);
+  margin: 0 -1.5px;
+  align-self: center;
+}
+.weekRule {
+  align-self: center;
+}
+.weekRule i,
+.monthDots i {
+  display: block;
+  flex: 1;
+  background-color: light-dark(var(--tint-light), var(--tint-dark));
+}
+.weekTime {
+  font-variant-numeric: tabular-nums;
+  color: var(--sub);
+}
+.weekLines small {
+  color: var(--sub);
+}
+.calendar .weekWeather {
+  display: flex;
+  gap: 2px;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.calendar .weekWeather small {
+  font-size: var(--small);
+  font-weight: 400;
+}
+.calendar .weekWeather .dayHeat {
+  justify-content: start;
+  gap: 3px;
+}
+.calendar .weekWeather svg {
+  width: 14px;
+  height: 14px;
+}
+.calendar .personalMonth.monthGrid {
+  gap: 4px 0;
+  grid-template-rows: 25px;
+  grid-auto-rows: minmax(48px, 1fr);
+  padding: 6px 0;
+}
+.calendar .personalMonth button.monthDay {
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  background: transparent;
+  padding: 2px 0;
+  border: 1.5px solid transparent;
+  gap: 3px;
+  color: var(--ink);
+  font-size: calc(var(--body) + 2px);
+  border-radius: 10px;
+}
+.calendar .personalMonth button.monthDay.weekend {
+  background-color: color-mix(in srgb, var(--paper) 65%, transparent);
+}
+.calendar .personalMonth button.monthDay.current {
+  background-color: color-mix(in srgb, var(--capsule) 11%, var(--row));
+}
+.calendar .personalMonth button.monthDay[aria-pressed='true'] {
+  border-color: var(--ink);
+}
+.calendar .personalMonth .monthDay span {
+  padding: 0;
+  background: none;
+  color: inherit;
+  border-radius: 0;
+}
+.calendar .personalMonth .monthDay .dayNumber {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  border-radius: 50%;
+}
+.calendar .personalMonth .current .dayNumber {
+  background: var(--ink);
+  color: var(--row);
+}
+.calendar :is(.personalMonth, .agendaWeek) .monthDots {
+  height: 5px;
+  display: flex;
+  gap: 3px;
+}
+.monthDots i {
+  border-radius: 50%;
+  width: 5px;
+  height: 5px;
+}
+.calendar .personalMonth.roomy {
+  grid-auto-rows: minmax(104px, max-content);
+  padding: 10px 8px;
+  align-content: start;
+}
+.calendar .personalMonth .monthNames {
+  width: 100%;
+  padding: 1px 5px;
+  text-align: left;
+}
+.monthNames small {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--ink);
+}
+.compactCalendar .agendaList {
+  margin-top: 12px;
+}
+
+.tablet .calendar.roomy .calPanels > * + .agendaList {
+  flex: 0 0 330px;
+}
+.tablet .calendar.roomy .calPanels > .personalMonth {
+  flex: 1;
+  min-width: 0;
+}
+@container (max-width:539px) {
+  .compactCalendar .calTitle {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+  }
+}
+@container (max-width:360px) {
+  .compactCalendar .calendarPaper {
+    padding: 12px;
+  }
+  .compactDay .weekDate {
+    flex-basis: 78px;
+  }
+  .weekLine {
+    gap: 6px;
+  }
+  .compactDay .weekLink {
+    padding: 6px;
+  }
+  .calendar .personalMonth.monthGrid {
+    grid-auto-rows: minmax(46px, 1fr);
+    gap: 2px 0;
+  }
+  .calendar .personalMonth .monthDay .dayNumber {
+    width: 30px;
+    height: 30px;
+  }
+}
+
+/* Selected date below Month and the six-day column on a wide iPad. */
+.calendar .agendaList.chosenDate {
+  padding: 0;
+}
+.chosenDate .chosenDay {
+  font-size: var(--lead);
+  padding: 8px 0;
+}
+.chosenDate .agendaDay > * + *,
+.dayAsList > * + * {
+  border-top: 1px solid var(--hair);
+}
+.chosenDate .addHere {
+  display: grid;
+  grid-template-columns: var(--inset) auto;
+  justify-content: stretch;
+  width: 100%;
+  min-height: var(--tap);
+  text-align: left;
+  border-radius: 0;
+}
+.chosenDate .addHere svg {
+  justify-self: start;
+  margin-left: 12px;
+}
+.calendar.day .personalDay {
+  flex: 1;
+  align-items: stretch;
+  min-height: 0;
+}
+.tablet .calendar.day {
+  height: 100%;
+}
+.personalDay .dayAsList {
+  align-self: stretch;
+  overflow: auto;
+}
+.dayAsList h2 {
+  font-family: Gloock, Georgia, serif;
+  font-weight: 400;
+  font-size: min(var(--title), 12cqw);
+  margin-bottom: 10px;
+}
+.personalDay .emptyDay {
+  overflow: auto;
+  border-radius: 16px;
+}
+.calendar .comingUp {
+  padding: 16px;
+}
+.comingUp .dayLink {
+  min-height: 44px;
+  border-radius: 0;
+  border-bottom: 1px solid var(--hair);
+}
+.comingUp .dayLink h2 {
+  font-size: 16px;
+}
+.comingUp > h2 {
+  font-size: 17px;
+  margin: 14px 0 4px;
+}
+.comingUp > h2:first-child {
+  margin-top: 0;
+}
+.comingUp .muted {
+  padding: 8px 0;
+}
+.comingUp .comingEvent,
+.comingUp .comingTodo {
+  justify-content: flex-start;
+  text-align: left;
+  width: 100%;
+  min-height: 44px;
+  padding: 4px 0;
+}
+.comingEvent small {
+  display: block;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+.comingTodo svg {
+  width: 20px;
+}
+.personalHours .weekHeader {
+  display: grid;
+  border-bottom: 1px solid var(--hair);
+  padding-bottom: 6px;
+}
+.weekHeader button {
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 2px;
+  padding: 4px;
+  min-height: 44px;
+}
+.weekHeader button > span:first-child {
+  padding: 4px 8px;
+  border-radius: 20px;
+  font-size: 15px;
+}
+.weekHeader button > span[aria-current='date'] {
+  color: var(--row);
+  background: var(--ink);
+}
+.weekHeader .weekWeather {
+  align-items: center;
+}
+.personalHours .gridHead {
+  padding: 4px 0;
+  max-height: max(58px, 24%);
+}
+.personalHours .gridHead > small {
+  text-align: center;
+}
+.personalHours .gridHead :is(.mark, .tinyTask) {
+  min-height: 44px;
+  border: none;
+  font-size: var(--small);
+  padding: 4px;
+}
+.personalHours .gridHead .tinyTask {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+}
+.personalHours .gridHead .tinyTask svg {
+  width: 14px;
+  height: 14px;
+}
+.personalHours .gridHead.pinnedDay {
+  padding: 4px 8px;
+  max-height: 38%;
+}
+.personalHours .hourColumn.weekend {
+  background-color: color-mix(in srgb, var(--paper) 65%, transparent);
+}
+.personalHours .gridBody > div:first-child small {
+  display: block;
+  padding-right: 8px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.personalHours .hourColumn {
+  container-type: inline-size;
+}
+.personalHours .timeBlock {
+  min-height: 0;
+  border: none;
+  border-radius: 6px;
+  padding: 2px 4px 2px 10px;
+  gap: 0;
+  max-width: 100%;
+}
+.personalHours .timeBlock.owned {
+  background: var(--pale);
+}
+.personalHours .timeBlock .agendaRule {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+}
+.personalHours .timeBlock strong {
+  font-weight: 500;
+}
+.personalHours .timeBlock small {
+  font-weight: 400;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  width: 100%;
+  flex-shrink: 0;
+}
+.personalHours .timeLine {
+  border-color: #e95b39;
+}
+.personalHours .timeLine::before {
+  content: '';
+  display: block;
+  position: absolute;
+  background: #cb4329;
+  border-radius: 50%;
+  width: 7px;
+  height: 7px;
+  left: 0;
+  top: -4px;
+}
+@container (max-width:125px) {
+  .personalHours .timeBlock small {
+    display: none;
+  }
+  .personalHours .timeBlock {
+    padding-left: 5px;
+  }
+}
+
+.mac .macPeriod {
+  display: flex;
+  flex-direction: column;
+}
+.mac .macPeriod small {
+  font-size: 13px;
+  color: var(--sub);
+}
+.mac .shifts {
+  flex-shrink: 0;
+}
+.mac .weekHeader button {
+  justify-content: center;
+  min-height: 32px;
+  padding: 2px 0;
+}
+.mac .weekHeader button > span:first-child {
+  color: var(--sub);
+  padding: 0;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.mac .weekHeader button > span[aria-current='date'] {
+  color: var(--ink);
+  background: none;
+}
+.mac .weekHeader b {
+  display: inline-grid;
+  place-items: center;
+  height: 26px;
+  min-width: 26px;
+  color: var(--ink);
+  border-radius: 50%;
+}
+.mac .weekHeader [aria-current='date'] b {
+  background: var(--ink);
+  color: var(--row);
+}
+.mac .timeRail {
+  position: relative;
+}
+.mac .nowPill {
+  position: absolute;
+  right: 3px;
+  transform: translateY(-50%);
+  background: #bf391e;
+  border-radius: 20px;
+  color: #fff;
+  font:
+    600 11px/18px Onest,
+    sans-serif;
+  padding: 0 5px;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 0 0 3px var(--row);
+  pointer-events: none;
+}
+.mac .gridPanel.personalHours {
+  padding: 0;
+}
+.mac .calendar .personalHours .weekHeader {
+  padding: 0;
+}
+.mac .calendar .personalHours .weekHeader button {
+  min-height: 42px;
+  border-radius: 0;
+}
+.mac .personalHours .weekHeader button:has([aria-current='date']),
+.mac .calendar.week .personalHours .hourColumn.current {
+  background-color: color-mix(in srgb, var(--sun) 10%, var(--row));
+}
+.mac .calendar .personalHours .hourColumn.weekend,
+.mac .personalHours .weekHeader button.weekend {
+  background-color: color-mix(in srgb, var(--ink) 3%, var(--row));
+}
+.mac .personalHours .gridHead > small {
+  text-align: right;
+  padding: 5px 6px 0 0;
+  font-size: 12px;
+}
+.mac .personalHours .gridHead :is(.mark, .tinyTask) {
+  border-radius: 6px;
+  padding: 4px 5px;
+  font-size: 12px;
+  line-height: 1.24;
+  white-space: normal;
+  min-height: 22px;
+}
+.mac .personalHours .gridHead .tinyTask {
+  display: block;
+  border: 1px solid var(--hair);
+}
+.mac .calendar .gridBody .timeBlock {
+  font-size: 12.5px;
+  width: auto;
+  max-width: 100%;
+  border-radius: 6px;
+  min-height: 22px;
+  text-align: left;
+  box-shadow:
+    inset -1px 0 var(--row),
+    inset 0 -1px var(--row);
+}
+.mac .calendar .gridBody .timeBlock small {
+  font-size: 12px;
+}
+.mac .calendar .gridBody .timeRail small {
+  font-size: 12px;
+  padding-top: 2px;
+}
+@container (max-width: 800px) {
+  .mac .calendar .macPeriod small {
+    font-size: 11.5px;
+  }
+  .mac .weekHeader button > span:first-child {
+    font-size: 12px;
+  }
+  .mac .weekHeader b {
+    height: 21px;
+    min-width: 21px;
+  }
+}
+
+/* Mac date menus open from the toolbar or the clicked date. */
+.mac .detailPopover.quickMenu[data-detail='dayAdd'] .sheet {
+  width: min(238px, 90%);
+  border-radius: 14px;
+  background: var(--glass);
+}
+.mac .detailPopover.quickMenu[data-detail='dayAdd'] .sheetBody {
+  padding: 5px;
+}
+.mac .quickMenu[data-detail='dayAdd'] .row {
+  min-height: 32px;
+  border-radius: 9px;
+  padding: 5px 9px;
+  gap: 7px;
+  font-size: 14px;
+}
+.mac .calendar .calPanels > * + .macDays {
+  flex-basis: clamp(240px, calc(100% - 310px), 328px);
+}
+.macDays {
+  padding: 16px;
+  --times: 92px;
+  --inset: 112px;
+  --tap: 32px;
+}
+.macDays .dayLink {
+  min-height: 32px;
+  border-bottom: 1px solid var(--hair);
+  margin-bottom: 0;
+}
+.macDays .agendaEvent + .agendaEvent,
+.macDays .agendaEvent + .todoRow {
+  border-top: 1px solid var(--hair);
+}
+.macDays h2,
+.macEmptyDay h2 {
+  font:
+    600 17px/1.3 Onest,
+    sans-serif;
+}
+.mac .calendar :is(.macDays, .pinnedDay) .agendaWords strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+.mac .calendar :is(.macDays, .pinnedDay) .agendaWords .ownEvent {
+  padding: 0;
+  background: none;
+}
+.mac .calendar .macDays .todoRow {
+  min-height: 40px;
+}
+.macDays .agendaTime {
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+}
+.macDays .addHere {
+  justify-content: flex-start;
+  width: 100%;
+  margin: 0;
+  min-height: 32px;
+}
+.mac .calendar .gridHead.pinnedDay {
+  padding: 0 20px;
+  max-height: min(220px, 40%);
+}
+.macEmptyDay {
+  display: grid;
+  height: 100%;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+}
+.macEmptyDay > * {
+  grid-area: 1/1;
+}
+.macEmptyDay .gridPanel {
+  min-height: 0;
+}
+.macEmptyDay .gridScroll {
+  overflow: hidden;
+}
+.macEmptyDay section {
+  max-height: 100%;
+  overflow: auto;
+  width: min(380px, 95%);
+  place-self: center;
+  align-items: center;
+  padding: 22px;
+  text-align: center;
+  position: relative;
+  box-shadow: var(--float);
+  gap: 12px;
+}
+.macEmptyDay section > svg {
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  fill: var(--sun);
+}
+.mac .calendar .macMonth {
+  align-self: stretch;
+  container-type: inline-size;
+  grid-template-rows: 34px;
+  grid-auto-rows: minmax(56px, 1fr);
+  overflow-y: auto;
+  gap: 0;
+  padding: 0;
+}
+.macMonth > .outsideMonth {
+  background: var(--paper);
+}
+.mac .calendar .macMonth :is(.outsideMonth, button) {
+  border: 0;
+  border-top: 1px solid var(--hair);
+  border-right: 1px solid var(--hair);
+  border-radius: 0;
+}
+.macMonth .weekday {
+  font-size: 13px;
+}
+.mac .calendar .macMonth button {
+  padding: 6px 4px;
+  overflow: hidden;
+}
+.macMonth button[aria-current='date'] {
+  background: color-mix(in srgb, var(--sun) 10%, var(--row));
+}
+.mac .calendar .macMonth button.weekend {
+  background: color-mix(in srgb, var(--ink) 3%, var(--row));
+}
+.mac .calendar .macMonth button[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--ink) 9%, var(--row));
+  box-shadow: inset 0 0 0 3px var(--row);
+  border-color: var(--hair);
+}
+.macMonth button b {
+  display: grid;
+  place-items: center;
+  height: 24px;
+  width: 24px;
+  font-size: 13px;
+  margin-left: 4px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  flex-shrink: 0;
+}
+.macMonth button[aria-current='date'] b {
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--row);
+}
+.macMonth button[aria-pressed='true'] b {
+  font-weight: 600;
+}
+.macMonth .tileTitles {
+  width: 100%;
+  display: none;
+  text-align: left;
+}
+.macMonth .tileTitles small {
+  padding-left: 4px;
+}
+.macMonth button .tileTitles .mark {
+  width: 100%;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 1px 4px;
+  line-height: 16px;
+}
+.tileDots {
+  display: flex;
+  gap: 3px;
+  padding: 3px 0 0 6px;
+}
+.tileDots i {
+  --tint: light-dark(var(--tint-light), var(--tint-dark));
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--tint);
+}
+.tileDots i.hasTask {
+  background: var(--sub);
+}
+@container (min-width:650px) {
+  .macMonth .tileTitles {
+    display: grid;
+    gap: 2px;
+  }
+  .macMonth .tileTitles:has(> .mark) + .tileDots {
+    display: none;
+  }
+}
+@container (max-width:619px) {
+  .mac .calendar.month .calPanels {
+    flex-direction: row;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .mac .calendar.month .calPanels .macDays {
+    flex: 0 0 42%;
+    padding: 10px;
+    --times: 74px;
+  }
+}
+.tablet .calTools:has(.plannerTodos) .icon:not(.plannerTodos, .addDate) {
+  grid-area: 1/3;
+  justify-self: end;
+  margin-inline-end: 50px;
+}

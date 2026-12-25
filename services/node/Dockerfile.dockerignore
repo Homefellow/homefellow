@@ -1,0 +1,15 @@
+# BuildKit reads this beside services/node/Dockerfile instead of a root .dockerignore: the Rust workspace goes
+# into the build, nothing else.
+**/target
+.git
+apps
+assets/fonts
+docs
+services/web
+services/mailbox
+services/wake
+tools
+**/node_modules
+**/*.hfbackup
+**/master.key
+**/immich_api_key

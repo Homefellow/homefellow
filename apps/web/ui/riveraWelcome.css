@@ -1,0 +1,319 @@
+.lab:has(.riveraWelcome) > :is(.dev, .devTab) {
+  display: none;
+}
+.riveraWelcome {
+  --inset: clamp(22px, 7cqw, 60px);
+  --art-height: min(42cqh, 72cqw);
+  --accent: light-dark(#995025, #ffc07a);
+  height: 100%;
+  display: grid;
+  grid-template-rows: auto var(--art-height) minmax(0, 1fr) auto;
+  grid-template-areas: 'head' 'painting' 'body' 'foot';
+  background: var(--paper);
+  touch-action: pan-y pinch-zoom;
+  outline: none;
+}
+.riveraPrint {
+  grid-area: painting;
+  margin: 0;
+  min-width: 0;
+  min-height: 0;
+}
+.riveraPrint figcaption {
+  display: none;
+}
+.riveraPainting {
+  height: 100%;
+  overflow: hidden;
+  position: relative;
+  background: var(--rail);
+}
+.riveraPainting img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.riveraPainting img[aria-hidden='false'] {
+  opacity: 1;
+  z-index: 1;
+}
+.riveraControls,
+.riveraFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: var(--inset);
+}
+.riveraControls {
+  grid-area: head;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  min-height: clamp(54px, 8cqh, 92px);
+  font-size: max(14px, var(--small));
+  font-weight: 600;
+}
+.riveraControls button {
+  min-height: 44px;
+  min-width: 44px;
+}
+.riveraControls button:first-child {
+  justify-self: start;
+  margin-inline-start: -13px;
+}
+.riveraControls button:last-child {
+  justify-self: end;
+  color: var(--sub);
+}
+.riveraControls span {
+  font:
+    400 clamp(17px, 4cqw, 23px)/1.2 Gloock,
+    Georgia,
+    serif;
+}
+.riveraControls svg {
+  width: 24px;
+  height: 24px;
+}
+.riveraBody {
+  grid-area: body;
+  padding-inline: var(--inset);
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+}
+.riveraChapter {
+  margin: auto 0;
+  padding-block: clamp(12px, 3cqh, 38px);
+}
+.riveraChapter h1 {
+  font-size: clamp(34px, min(10cqw, 6.2cqh), 61px);
+  text-wrap: balance;
+}
+.riveraChapter p {
+  margin-top: clamp(10px, 1.8cqh, 18px);
+  line-height: 1.5;
+  font-size: max(var(--body), clamp(16px, 2.25cqh, 20px));
+  text-wrap: pretty;
+}
+.riveraDetail {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: clamp(15px, 3cqh, 30px);
+  font-size: max(var(--body), clamp(15px, 1.92cqh, 18px));
+  line-height: 1.35;
+  font-weight: 600;
+  padding: clamp(12px, 1.9cqh, 20px);
+  border-radius: 18px;
+  background: var(--sheet);
+  box-shadow: var(--card);
+}
+.riveraDetail > svg {
+  width: 40px;
+  height: 40px;
+  padding: 9px;
+  color: var(--accent);
+  background: var(--pale);
+  border-radius: 50%;
+}
+.riveraDetail small {
+  font-size: max(13px, 0.82em);
+  display: block;
+  font-weight: 400;
+  color: var(--sub);
+  margin-bottom: 2px;
+}
+.riveraRewards {
+  width: 100%;
+  display: grid;
+  gap: 9px;
+}
+.riveraRewards > div,
+.riveraRewards strong {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.riveraRewards svg {
+  width: 19px;
+  height: 19px;
+  color: var(--accent);
+}
+.riveraRewards strong {
+  margin-left: auto;
+  font-size: 0.9em;
+  white-space: nowrap;
+  gap: 4px;
+}
+.riveraRewards strong svg {
+  width: 16px;
+  height: 16px;
+  fill: var(--gold);
+  stroke: var(--gold);
+}
+.riveraFoot {
+  grid-area: foot;
+  gap: 16px;
+  padding-block: 10px max(env(safe-area-inset-bottom), clamp(18px, 3.8cqh, 50px));
+}
+.riveraDots {
+  display: flex;
+  gap: 6px;
+}
+.riveraDots i {
+  width: 7px;
+  height: 7px;
+  border-radius: 6px;
+  background: var(--hair);
+}
+.riveraDots i.here {
+  background: var(--ink);
+  width: 21px;
+}
+.riveraFoot button.solid {
+  min-height: 50px;
+  min-width: min(45%, 190px);
+  padding-inline: 1.3em;
+  font-size: max(16px, var(--body));
+  gap: 12px;
+}
+.riveraFoot button.solid svg {
+  width: 20px;
+  height: 20px;
+}
+@container (min-width:700px) and (min-aspect-ratio: 1.15) {
+  .riveraWelcome {
+    --inset: clamp(36px, 5.1cqw, 98px);
+    grid-template-areas: 'painting head' 'painting body' 'painting foot';
+    grid-template-columns: minmax(0, 1fr) clamp(390px, 42cqw, 710px);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+  .riveraControls {
+    min-height: clamp(72px, 13cqh, 120px);
+  }
+  .riveraFoot {
+    padding-bottom: clamp(32px, 7cqh, 84px);
+  }
+  .riveraChapter h1 {
+    font-size: clamp(40px, 4.5cqw, 64px);
+  }
+}
+@container (max-height:730px) {
+  .riveraWelcome {
+    --art-height: min(36cqh, 67cqw);
+    --inset: clamp(20px, 6cqw, 45px);
+  }
+  .riveraControls {
+    min-height: 48px;
+  }
+  .riveraChapter {
+    padding-block: 10px;
+  }
+  .riveraChapter h1 {
+    font-size: clamp(28px, 5cqh, 36px);
+  }
+  .riveraChapter p {
+    font-size: max(15px, var(--body));
+    line-height: 1.36;
+    margin-top: 8px;
+  }
+  .riveraDetail {
+    padding: 10px;
+    gap: 9px;
+    margin-top: 12px;
+    border-radius: 14px;
+  }
+  .riveraRewards {
+    gap: 5px;
+  }
+  .riveraFoot {
+    padding-block: 6px max(12px, env(safe-area-inset-bottom));
+  }
+  .riveraFoot button.solid {
+    min-height: 46px;
+    padding-inline: 14px;
+    gap: 6px;
+    font-size: max(15px, var(--body));
+  }
+}
+@container (max-height:500px) and (min-width:500px) {
+  .riveraWelcome {
+    --inset: 20px;
+    grid-template-areas: 'painting head' 'painting body' 'painting foot';
+    grid-template-columns: minmax(0, 1fr) clamp(330px, 56cqw, 460px);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+  .riveraChapter {
+    padding: 4px 0;
+  }
+  .riveraChapter h1 {
+    font-size: 26px;
+  }
+  .riveraChapter p {
+    margin-top: 4px;
+    font-size: max(14px, var(--body));
+  }
+  .riveraDetail {
+    margin-top: 8px;
+    padding: 7px 10px;
+  }
+  .riveraFoot {
+    padding-block: 4px 8px;
+  }
+}
+@container ((min-width:700px) and (min-aspect-ratio:1.15)) or ((max-height:500px) and (min-width:500px)) {
+  .riveraWelcome {
+    background:
+      radial-gradient(ellipse at 10% 45%, light-dark(#f5dfbb, #252d53), transparent 60%), var(--paper);
+  }
+  .riveraPrint {
+    --edge: clamp(7px, 1.2cqw, 20px);
+    place-self: center;
+    width: min(88%, 121cqh);
+    background: #fffdf8;
+    color: #513524;
+    padding: var(--edge);
+    border-radius: 5px;
+    transform: rotate(-2.25deg);
+    box-shadow:
+      0 24px 56px #40240421,
+      0 3px 8px #50290025;
+  }
+  .riveraPainting {
+    height: auto;
+    aspect-ratio: 1.59;
+  }
+  .riveraPrint figcaption {
+    display: block;
+    padding-top: var(--edge);
+    font:
+      400 clamp(16px, 2.1cqw, 34px)/1.35 Gloock,
+      Georgia,
+      serif;
+    text-align: center;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .riveraPainting img {
+    transition: opacity 0.36s ease;
+  }
+  .riveraChapter {
+    animation: riveraAppear 0.32s ease-out both;
+  }
+  .riveraDots i {
+    transition:
+      width 0.3s,
+      background 0.3s;
+  }
+  @keyframes riveraAppear {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+}

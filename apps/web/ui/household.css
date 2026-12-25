@@ -1,0 +1,146 @@
+.home .familyPortraits .cast {
+  gap: 10px;
+}
+.home .familyPortraits .cast.fullFamily {
+  flex-wrap: wrap;
+}
+.home .familyPortraits .cast button {
+  flex: 0 0 80px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.2;
+}
+.phone .home .familyPortraits .cast button {
+  flex-basis: 64px;
+  padding-inline: 2px;
+}
+.familyPortraits .familyToggle {
+  font-size: var(--small);
+  min-height: var(--tap);
+  margin-left: auto;
+}
+.areaGrid {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+}
+.tablet .areaGrid {
+  grid-template-columns: repeat(auto-fit, minmax(max(23%, min(100%, 180px)), 1fr));
+}
+.viewport[data-text] .areaGrid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
+}
+.viewport[data-text='largest'] .areaGrid {
+  grid-template-columns: minmax(0, 1fr);
+}
+.areaGrid .areaTile {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  text-align: left;
+  padding: 14px;
+  gap: 5px;
+  font-size: var(--small);
+  line-height: 1.32;
+  overflow-wrap: anywhere;
+}
+.areaTile strong {
+  font-size: var(--item);
+  margin-top: 4px;
+}
+.areaTile .line > svg,
+.familyToggle svg,
+.areaPanel .disclosure > svg:last-child {
+  width: 16px;
+  color: var(--sub);
+}
+.areaSymbol {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 50%;
+  color: #14203a;
+}
+.areaSymbol svg {
+  width: 24px;
+  height: 24px;
+}
+.areaPage {
+  width: min(100%, 720px);
+  margin-inline: auto;
+}
+.areaRow {
+  display: flex;
+  align-items: center;
+}
+.areaRow > .row {
+  flex: 1;
+  min-width: 0;
+}
+.areaRow + .areaRow,
+.suggestion + .suggestion,
+.later > div {
+  border-top: 1px solid var(--hair);
+}
+.areaRow .icon[aria-pressed='true'] svg {
+  fill: currentColor;
+}
+.areaPanel .card > button,
+.later button {
+  min-height: var(--tap);
+}
+.areaPanel .disclosure {
+  text-align: left;
+  justify-content: flex-start;
+}
+.areaPanel .disclosure svg:last-child,
+.later .disclosure svg:last-child {
+  margin-left: auto;
+}
+.areaPanel p,
+.suggestionPause {
+  font-size: var(--small);
+  color: var(--sub);
+}
+.areaChoices {
+  padding-left: 12px;
+  border-left: 2px solid var(--hair);
+}
+.later h3 {
+  margin-top: 10px;
+}
+.areaColumns {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--gap);
+}
+.areaColumns > .stack {
+  flex: 1;
+  min-width: 0;
+}
+.areaColumns .areaPanel {
+  gap: 6px;
+}
+.areaColumns .areaPanel > .card {
+  padding: 0;
+  box-shadow: none;
+  background: none;
+}
+.areaColumns h2 {
+  font-size: var(--lead);
+}
+.areaColumns h2.sectionTitle {
+  font-size: var(--small);
+  color: var(--sub);
+}
+.home .familyPortraits .cast:not(.fullFamily) {
+  scroll-snap-type: x proximity;
+}
+.home .familyPortraits .cast:not(.fullFamily) button {
+  flex-basis: min(100px, calc((100% + 10px) / var(--portraits) - 10px));
+  scroll-snap-align: start;
+}

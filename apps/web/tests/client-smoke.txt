@@ -1,0 +1,10 @@
+demo-entry.spec.ts › Desktop › A trip recording, a new household item and the Explore route keep the same local session
+demo-entry.spec.ts › The proposal, Photos, Ask and Explore use one Rivera history and grocery list
+demo-entry.spec.ts › Touch phone › A trip recording, a new household item and the Explore route keep the same local session
+household-board.spec.ts › Everyday phone launch › A new single-person home starts empty and gains Pets when the family adds a dog
+household-board.spec.ts › Everyday phone launch › Explore, visit eight areas, save a partial fridge and find its model on the other phone after reload
+navigation.spec.ts › Disabling an app removes its saved pages before another device restores access
+screen-boundary.spec.ts › A personal tablet recalled to Family Screen loses private content and shortcuts until it returns to personal use
+service.spec.ts › Competing visits reject stale completion and correction without losing another person’s saved work
+demo-entry.spec.ts › Only the exact trip link offers the recording on a fresh visitor page
+early.spec.ts › Both ways through the mailbox, privacy and reload

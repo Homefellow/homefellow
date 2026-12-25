@@ -1,0 +1,97 @@
+.pageBody .factCard {
+  padding-block: 0;
+}
+.factCard .factCells {
+  gap: 0;
+}
+.factCard .factCells > button {
+  justify-content: flex-start;
+  overflow-wrap: anywhere;
+  padding-block: 12px;
+  min-width: 0;
+  border: none;
+  width: 100%;
+}
+.factCells > button[data-wide] {
+  grid-column: 1 / -1;
+}
+.factCard .factSource {
+  margin-top: 2px;
+}
+.factCard .sectionTitle {
+  padding: 16px 0 6px;
+}
+.factCard > * + .addPageFact,
+.providerDetails .providerDetail + .addPageFact {
+  border-top: 1px solid var(--hair);
+}
+.factCard .factCells > button + button {
+  border-top: 1px solid var(--hair);
+}
+.viewport:not(.mac):not([data-text]) .entityPage:not([data-split]) .factCells button {
+  min-height: 60px;
+}
+.viewport:not(.mac):not([data-text]) .entityPage:not([data-split]) .factCells button[data-right] {
+  padding-left: 16px;
+  position: relative;
+}
+.viewport:not(.mac):not([data-text]) .entityPage:not([data-split]) .factCells button[data-first] {
+  border-top: none;
+}
+.viewport:not(.mac):not([data-text])
+  .entityPage:not([data-split])
+  .factCells
+  button[data-right]::before {
+  content: '';
+  position: absolute;
+  inset: 12px auto 12px 0;
+  width: 1px;
+  background: var(--hair);
+}
+.viewport:not(.mac):not([data-text])
+  .entityPage:not([data-split])
+  .factCells
+  button[data-left]:has(+ [data-right]) {
+  padding-right: 14px;
+}
+.factCells > button[data-left]:not(:has(+ [data-right])) {
+  grid-column: 1 / -1;
+}
+.viewport[data-android] .pageSide .card.factCard {
+  padding-block: 0;
+}
+.viewport[data-android] .entityPage[data-split] .factCells > button {
+  grid-template-columns: 96px minmax(0, 1fr);
+  font-size: var(--body);
+  font-weight: 400;
+}
+.viewport:not(.mac) .entityPage[data-split] .factCells > button > small {
+  font-size: var(--body);
+}
+.mac .pageDetails .factCells {
+  display: flex;
+  flex-direction: column;
+}
+.mac .pageDetails .factCells > button {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  align-items: baseline;
+  font-variant-numeric: tabular-nums;
+  gap: 12px;
+  padding: 8px 0;
+}
+.mac .factCells > button > small {
+  font-size: var(--body);
+}
+.mac .factCells > button:hover {
+  background: var(--hair);
+}
+.quickMenu .manualCopy {
+  padding: 8px;
+}
+.quickMenu .manualCopy textarea {
+  user-select: text;
+  -webkit-user-select: text;
+  resize: vertical;
+  min-height: 72px;
+}

@@ -1,0 +1,45 @@
+.localReader video:not([hidden]),
+.readLabel {
+  display: block;
+  width: 100%;
+  max-height: min(220px, 34dvh);
+  object-fit: contain;
+  border-radius: 14px;
+}
+.localReader button {
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+}
+.localReader button svg {
+  flex: none;
+}
+.labelLines .row {
+  font-family: ui-monospace, monospace;
+  overflow-wrap: anywhere;
+}
+.viewport[data-text] .localReader button.soft {
+  padding-inline: 10px;
+  font-size: min(var(--item), 9.5cqw);
+  line-height: 1.15;
+}
+.viewport[data-text='largest'] .localReader .soft svg {
+  display: none;
+}
+.localReader {
+  position: relative;
+}
+.localReader .switchCamera {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  width: 44px;
+  height: 44px;
+  color: white;
+  background: rgb(0 0 0 / 75%);
+  border: 1px solid white;
+  border-radius: 50%;
+}

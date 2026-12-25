@@ -1,0 +1,14 @@
+// Machine-specific build settings for the native macOS app.
+// HF_MAILBOX_ADDRESS is where "Start a household" starts one: empty here so no real address is committed.
+// Create Config/Local.xcconfig (gitignored) to override, e.g.:
+//   HF_MAILBOX_ADDRESS = https:/$()/mailbox.example.org
+HF_MAILBOX_ADDRESS =
+HF_WAKE_RELAY =
+HF_MODEL_BASE_URL = https:/$()/releases.homefellow.org/models
+// Sparkle (the Mac updating itself): the appcast scripts/generate-appcast.py makes, published beside the DMGs, and
+// the EdDSA public key its updates are signed with. The public key is public: put the one Sparkle's generate_keys
+// prints here (its private half stays in the release Mac's Keychain, never in the repository). Empty, the app
+// doesn't start the updater and scripts/release-preflight.sh and scripts/release-dmg.sh refuse a release.
+HF_SPARKLE_FEED_URL = https:/$()/releases.homefellow.org/appcast.xml
+HF_SPARKLE_PUBLIC_KEY = l8OolcG619OMtV8a6dFFaho+jzJV7BLj8IrEnZKog1s=
+#include? "Local.xcconfig"

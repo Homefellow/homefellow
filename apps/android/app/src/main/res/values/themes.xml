@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Homefellow" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">#1A2150</item>
+    </style>
+
+    <!-- Android 12+ SplashScreen theme (backported via androidx.core:core-splashscreen to API 23+). -->
+    <style name="Theme.Homefellow.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">#1A2150</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_crane</item>
+        <item name="postSplashScreenTheme">@style/Theme.Homefellow</item>
+    </style>
+</resources>

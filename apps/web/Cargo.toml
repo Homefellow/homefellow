@@ -1,0 +1,46 @@
+[workspace]
+members = ["agent"]
+default-members = ["."]
+
+[package]
+name = "homefellow-browser"
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+homefellow-core = { path = "../../crates/core" }
+homefellow-commands = { path = "../../crates/commands" }
+homefellow-protocol = { path = "../../crates/protocol" }
+homefellow-mailbox = { path = "../../crates/mailbox", default-features = false, features = ["sqlite"] }
+serde_json = "1"
+serde = { version="1", features=["derive"] }
+sha2 = "0.10"
+base64 = "0.22"
+hex = "0.4"
+qrcode = { version = "0.14", default-features = false }
+zeroize = { version = "1", features = ["serde"] }
+
+[profile.dev]
+debug = 0
+
+[profile.test]
+debug = 0
+
+[profile.release]
+opt-level = "s"
+strip = true
+panic = "abort"
+
+# Signing and verification run for each device during an edit. Keep the
+# rest of the download size-optimized.
+[profile.release.package.curve25519-dalek]
+opt-level = 3
+
+# Keep target_features for wasm-bindgen until it has generated the JS loader.
+[profile.release.package.homefellow-ask-web]
+strip = "debuginfo"

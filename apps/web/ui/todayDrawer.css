@@ -1,0 +1,146 @@
+/* Keep the board interactive as the trailing panel opens. The grid
+   already adapts its columns to the space left beside the controls. */
+.desktopCards {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+  gap: 16px;
+  container: desktopCards / inline-size;
+}
+.desktopCards > .board.stacked {
+  overflow: auto;
+}
+.desktopCards:has(.todayDrawer) {
+  flex-wrap: wrap;
+  overflow: auto;
+}
+.desktopCards > .board:has(+ .todayDrawer),
+.todayDrawer {
+  min-height: 280px;
+  height: 100%;
+}
+.mac .boardHeader .pill[aria-expanded='true'] {
+  background: var(--ink);
+  color: var(--row);
+}
+@container (max-width:615px) {
+  .mac .boardTools {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .mac .boardTools > .grow {
+    flex: auto;
+  }
+  .mac .boardTools > .line,
+  .mac .boardTools .dateTitle {
+    flex-wrap: wrap;
+  }
+}
+.mac .today .desktopCards {
+  min-height: 200px;
+}
+.todayDrawer {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  width: clamp(240px, 46cqi, 332px);
+  margin-inline-start: auto;
+  border-radius: 20px;
+  color: var(--ink);
+  background: var(--sheet);
+  box-shadow: 0 8px 24px #10152a20;
+  border: 1px solid var(--hair);
+  overflow: hidden;
+}
+.todayDrawer:focus {
+  outline: none;
+}
+.todayDrawer > .line {
+  padding: 10px 14px;
+  flex: none;
+}
+.todayDrawer h2 {
+  font-size: var(--lead);
+}
+.todayDrawer > .line .solid {
+  margin-left: auto;
+  min-height: 32px;
+  padding: 6px 18px;
+}
+.todayDrawer .panelCards {
+  flex: 1;
+  overflow: auto;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+  padding: 12px;
+  border-block: 1px solid var(--hair);
+  gap: 12px;
+}
+.todayDrawer h3 {
+  font-size: var(--item);
+}
+.starterLayouts {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: repeat(auto-fit, minmax(min(max(122px, 45%), 100%), 1fr));
+}
+.todayDrawer button[aria-pressed] {
+  border-radius: 10px;
+  background: var(--row);
+  border: 1px solid var(--hair);
+  padding: 4px 7px;
+  min-height: 28px;
+  font-size: var(--small);
+}
+.todayDrawer .starterLayouts button {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: start;
+  text-align: left;
+  font-size: var(--item);
+  padding: 8px;
+}
+.todayDrawer button[aria-pressed='true'] {
+  border-color: var(--ink);
+  background: color-mix(in srgb, var(--sun) 25%, var(--sheet));
+  color: var(--ink);
+}
+.panelCards section {
+  border-top: 1px solid var(--hair);
+  padding-top: 8px;
+}
+.panelCards section .row {
+  padding: 0;
+}
+.panelCards .wrap {
+  gap: 4px;
+  margin-top: 6px;
+}
+.panelCards .wrap small {
+  width: 34px;
+}
+.desktopCards .cardHead:has(.switchStyle) {
+  flex-wrap: wrap;
+}
+.desktopCards .cardHead .switchStyle {
+  background: var(--sun);
+  border-radius: 2em;
+  min-height: 26px;
+  padding: 4px 8px;
+  gap: 5px;
+  --icon: 13px;
+  color: #14203a;
+}
+@container desktopCards (max-width:520px) {
+  .desktopCards > .board:has(+ .todayDrawer) {
+    flex: none;
+    width: 100%;
+    height: auto;
+  }
+  .todayDrawer {
+    order: -1;
+    width: 100%;
+    height: 80%;
+  }
+}

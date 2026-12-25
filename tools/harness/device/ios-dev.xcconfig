@@ -1,0 +1,15 @@
+// A device test build of the iOS app (tools/harness/device.py ios), signed automatically by the build Mac's team
+// under an identifier of its own, so the production ones (org.homefellow.app, its extension,
+// group.org.homefellow.app and iCloud.org.homefellow.app) are never registered by a team other than the one they
+// belong to. Passed with `xcodebuild -xcconfig`, which sits above every target's own settings; the project comes
+// from apps/apple/channel.py (no share extension). The team comes on the command line (DEVELOPMENT_TEAM), found on the
+// build Mac at run time; it is never written here.
+PRODUCT_BUNDLE_IDENTIFIER = org.homefellow.app.dev
+CODE_SIGN_ENTITLEMENTS = $(SRCROOT)/../../tools/harness/device/HomefellowDev.entitlements
+CODE_SIGN_STYLE = Automatic
+CODE_SIGN_IDENTITY = Apple Development
+CODE_SIGN_IDENTITY[sdk=iphoneos*] = Apple Development
+PROVISIONING_PROFILE_SPECIFIER =
+CODE_SIGNING_ALLOWED = YES
+CODE_SIGNING_REQUIRED = YES
+COMPILER_INDEX_STORE_ENABLE = NO

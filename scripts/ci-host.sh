@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# Provision only disposable GitHub-hosted jobs. No shared build directory.
+set -euo pipefail
+[[ ${HF_RUNNER_ENVIRONMENT:-} == github-hosted ]]
+df -h "$RUNNER_TEMP"
+{
+    echo "CARGO_TARGET_DIR=$RUNNER_TEMP/target"
+    echo "CARGO_INCREMENTAL=0"
+} >> "$GITHUB_ENV"
+
+case "$RUNNER_OS/$RUNNER_ARCH" in
+    Linux/X64) ;;
+    macOS/ARM64)
+        brew install xcodegen openssl@3
+        # Select an installed Xcode for this job only.
+        for app in /Applications/Xcode*.app; do
+            export DEVELOPER_DIR="$app/Contents/Developer"
+            if xcodebuild -version | grep -E '^Xcode 26[.]6([.]|$)'; then
+                echo "DEVELOPER_DIR=$DEVELOPER_DIR" >> "$GITHUB_ENV"
+                break
+            fi
+        done
+        xcodebuild -version | grep -E '^Xcode 26[.]6([.]|$)'
+        ;;
+    *) echo "Unexpected runner platform" >&2; exit 1 ;;
+esac
+python3 -c 'import tomllib, hashlib; assert hasattr(hashlib, "file_digest")'
+case "$GITHUB_JOB" in
+    fast-gate)
+        command -v shellcheck
+        GOBIN="$RUNNER_TEMP/bin" go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
+        echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+        cargo install cargo-deny --version '=0.20.2' --locked
+        ;;
+    browser-build)
+        sudo apt-get update
+        sudo apt-get install -y clang-18 llvm-18
+        cargo install wasm-bindgen-cli --version '=0.2.130' --locked
+        ;;
+    android|android-test-apks)
+        sdkmanager "platforms;android-37.2" "build-tools;36.0.0" "build-tools;36.1.0" "ndk;$ANDROID_NDK_VERSION"
+        cargo install cargo-ndk --version '=4.1.2' --locked
+        ;;
+    android-installed)
+        sdkmanager "platform-tools" "emulator" "system-images;android-36;google_apis;x86_64"
+        sudo chown "$(id -u)" /dev/kvm
+        ;;
+esac

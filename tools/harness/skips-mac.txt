@@ -1,0 +1,2 @@
+MacLiveInteropTests/testLiveMetalAsk()
+MacLiveInteropTests/testLiveSyncWithSimulator()

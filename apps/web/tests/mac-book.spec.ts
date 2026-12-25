@@ -1,0 +1,117 @@
+import { test, expect, start, btn, view, device, scene, dialog, clean } from './helpers'
+
+test('Mac address book keeps a filtered selection and card year through keys, resizing and a phone round trip', async ({
+  page: p,
+}) => {
+  await start(p, 'mac', 1520, 920)
+  const v = view(p),
+    m = dialog(v),
+    index = v.locator('.contactList'),
+    detail = v.locator('.contactPage')
+  await btn(v.locator('nav'), 'Address book').click()
+  await expect(index).toContainText('3 sent · 3 received')
+  await expect(btn(index, /^On the list/)).toHaveText('On the list6')
+  await expect(btn(index, /^Missing an address/)).toHaveText('Missing an address1')
+  await expect(detail.locator('.bookFlags')).toContainText('Received')
+  const width = async () => Math.round((await index.boundingBox())!.width)
+  await expect.poll(width).toBe(300)
+  await btn(index, /Aunt Sarah/).press('ArrowDown')
+  await expect(detail.locator('h1')).toHaveText('Coach Dana')
+  await expect(btn(index, /Coach Dana/)).toBeFocused()
+  await btn(index, /Coach Dana/).press('End')
+  await expect(detail.locator('h1')).toHaveText('The Patels')
+  await p.keyboard.press('Meta+f')
+  const search = index.getByRole('searchbox')
+  await expect(search).toBeFocused()
+  await search.fill('62702')
+  await btn(index, /Coach Dana/).click()
+  await expect(search).toHaveValue('62702')
+  await btn(detail, '2027').click()
+  const box = (name: string) => detail.getByRole('checkbox', { name, exact: true })
+  await box('Sent').check()
+  await expect(box('On the list')).toBeChecked()
+  await expect(detail).toContainText('Sent December 14')
+  await box('Received').check()
+  await expect(detail.locator('.bookFlags')).toContainText('Received')
+  await p.setViewportSize({ width: 900, height: 640 })
+  await expect.poll(width).toBeLessThan(300)
+  await expect(detail.locator('h1')).toHaveText('Coach Dana')
+  await expect(search).toHaveValue('62702')
+  await p.getByLabel('Layout', { exact: true }).selectOption('phone')
+  await expect(detail.locator('h1')).toHaveText('Coach Dana')
+  await expect(detail).toContainText('This year’s card, 2026')
+  await expect(detail).toContainText('2027')
+  await btn(detail, 'Back').click()
+  await expect(btn(index, '2027')).toHaveAttribute('aria-pressed', 'true')
+  await expect(search).toHaveValue('62702')
+  await p.getByLabel('Layout', { exact: true }).selectOption('mac')
+  await search.press('Escape')
+  await expect(search).toHaveValue('')
+  await btn(index, /Coach Dana/).click()
+  await p.keyboard.press('Meta+e')
+  await expect(m.getByLabel('Name on the envelope')).toHaveValue('Coach Dana')
+  await p.keyboard.press('Escape')
+  await btn(v, 'Address book options').click()
+  await btn(m, 'Copy address check').click()
+  await expect(m.getByRole('textbox')).toHaveValue(/Hi .*best address/)
+  await btn(m, 'Close').click()
+  await clean(p)
+  await device(p, 1)
+  await btn(v.locator('nav'), 'Address book').click()
+  await btn(index, /Coach Dana/).click()
+  await btn(detail, '2027').click()
+  await expect(box('Received')).toBeChecked()
+  await btn(detail, '2025').click()
+  await expect(box('Received')).not.toBeChecked()
+  await clean(p)
+})
+
+test('Import uses the selected year, including after filtering to an empty Mac address book', async ({
+  page: p,
+}) => {
+  await start(p)
+  const v = view(p),
+    m = dialog(v),
+    index = v.locator('.contactList'),
+    detail = v.locator('.contactPage')
+  await scene(p, 'contacts')
+  await btn(detail, '2027').click()
+  const search = index.getByRole('searchbox')
+  await search.fill('Nowhere near here')
+  await expect(v.locator('.bookRows')).toContainText('No households match')
+  await expect(btn(v, '2027')).toHaveAttribute('aria-pressed', 'true')
+  await btn(v, 'Address book options').click()
+  await btn(m, 'Import CSV').click()
+  const label = 'Household with an especially long name from the nearby neighborhood along the lake'
+  await m.locator('[type=file]').setInputFiles({
+    name: 'example.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from(
+      'Name,Street,City,State,ZIP\r\n' + label + ',22 Lake Drive,Chicago,IL,60611\r\n',
+    ),
+  })
+  await m.getByRole('switch', { name: /2027/ }).check()
+  await btn(m, 'Import').click()
+  await expect(m).toContainText('Added 1')
+  await btn(m, 'Done').click()
+  await search.fill('lake drive')
+  await btn(index, /Household with/).click()
+  await expect(detail.locator('h1')).toHaveText(label)
+  await expect(detail.getByRole('checkbox', { name: 'On the list' })).toBeChecked()
+  await p.setViewportSize({ width: 900, height: 640 })
+  await btn(p, 'Preview').click()
+  await p.getByLabel('Appearance', { exact: true }).selectOption('dark')
+  await expect(btn(detail, '2027')).toBeInViewport()
+  await btn(detail, '2026').click()
+  await expect(detail.getByRole('checkbox', { name: 'On the list' })).not.toBeChecked()
+  await btn(detail, 'Address book options').click()
+  await btn(m, 'Remove').click()
+  await btn(m, 'Remove').click()
+  await expect(index).not.toContainText(label)
+  await btn(v, 'Undo').click()
+  await expect(index).toContainText(label)
+  await p.keyboard.press('Meta+n')
+  await expect(m.getByLabel('Name on the envelope')).toHaveValue('')
+  await p.keyboard.press('Escape')
+  await clean(p)
+})

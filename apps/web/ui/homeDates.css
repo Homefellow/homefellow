@@ -1,0 +1,89 @@
+.dateSummary {
+  width: 100%;
+  text-align: left;
+  justify-content: space-between;
+}
+.dateSummary span:nth-child(2) {
+  color: var(--sub);
+  text-align: right;
+}
+.dateParts {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 0.94fr) minmax(0, 1.05fr);
+  gap: 5px;
+}
+.dateParts.registrationParts {
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+}
+.dateParts select {
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  min-height: var(--tap);
+  border-radius: 12px;
+  border: 1px solid var(--hair);
+  background: var(--row);
+  font-size: var(--body);
+}
+.dateFact,
+.registrationPicker {
+  container-type: inline-size;
+}
+@media (pointer: coarse) {
+  .dateParts select {
+    font-size: max(16px, var(--body));
+  }
+}
+.registrationMonths {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+}
+.registrationMonths button {
+  padding: 0;
+  min-height: max(52px, var(--tap));
+  background: var(--row);
+  border: 1px solid var(--hair);
+  border-radius: 12px;
+  font-size: var(--body);
+  font-weight: 600;
+}
+.mac .registrationMonths button {
+  min-height: 36px;
+  border-radius: 8px;
+}
+.registrationMonths button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--sheet);
+}
+@container (width < 324px) {
+  .dateParts:not(.registrationParts) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dateParts:not(.registrationParts) select:first-child {
+    grid-column: span 2;
+  }
+  .registrationMonths {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.viewport[data-text] .dateParts {
+  grid-template-columns: 1fr;
+}
+.viewport[data-text] .dateParts select:first-child {
+  grid-column: auto;
+}
+.viewport[data-text] .dateSummary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px;
+}
+.viewport[data-text] .dateSummary span:nth-child(2) {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  text-align: left;
+  font-size: var(--small);
+}
+.viewport[data-text] .registrationMonths {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 3em), 1fr));
+}

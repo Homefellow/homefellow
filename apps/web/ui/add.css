@@ -1,0 +1,330 @@
+.entryFlow {
+  gap: 18px;
+}
+.mac .sheet:has(.entryFlow[data-step='vin']) {
+  width: min(440px, 100%);
+  height: auto;
+}
+.vinActions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.1em), 1fr));
+  gap: 8px;
+}
+.vinActions .soft {
+  min-height: max(44px, var(--tap));
+  padding-inline: 0.4em;
+}
+.entryFlow :is(input, select, button, textarea) {
+  scroll-margin-block: 16px;
+}
+.entryFlow .memberName {
+  font-size: 1.375em;
+  min-height: calc(1lh + 1.4em + 2px);
+  max-height: calc(4lh + 1.4em + 2px);
+  padding: 0.7em;
+  flex-shrink: 0;
+  resize: none;
+}
+.entryFlow .memberKinds {
+  gap: 8px;
+}
+.creating .entryFlow .chip {
+  min-height: 44px;
+}
+.entryFlow .swatch {
+  width: 44px;
+  height: 44px;
+  border: 4px solid var(--sheet);
+}
+.entryFlow .fittedPicture {
+  width: 88px;
+  align-self: center;
+}
+.entryNext {
+  margin: 6px clamp(18px, 9%, 44px) calc(12px + env(safe-area-inset-bottom));
+  min-height: 48px;
+  flex-shrink: 0;
+  max-height: 24cqh;
+  overflow: auto;
+}
+.sheet:has(.entryNext) .sheetBody {
+  padding-bottom: 12px;
+}
+.viewport[data-text] button.solid.entryNext {
+  font-size: min(var(--item), 9.5cqw, 7.5cqh, 32px);
+  line-height: 1.2;
+  padding: 8px 12px;
+}
+.sheet:has(.entryFlow) {
+  width: min(556px, 100%);
+  height: min(94%, 870px);
+}
+.sheet:has(.entryFlow) .sheetBody {
+  padding-inline: clamp(18px, 9%, 44px);
+}
+.sheet:has(.entryFlow) .sheetTop .strong {
+  background: var(--ink);
+  color: var(--row);
+}
+.entryFlow .chip {
+  background: transparent;
+  border-color: color-mix(in srgb, var(--ink) 35%, transparent);
+  min-height: 44px;
+}
+.entryFlow .chip[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--row);
+}
+.entryFlow .draftTitle {
+  margin-bottom: 14px;
+}
+.entryFlow .draftTitle .chip {
+  font-size: 13px;
+  min-height: 30px;
+  padding: 3px 9px;
+}
+.draftTitle .wrap {
+  gap: 4px;
+}
+.draftTitle h1 {
+  font-size: 28px;
+}
+.entryFlow .row {
+  padding-block: 14px;
+}
+.tileIcon {
+  background: var(--paper);
+  color: var(--ink);
+  height: 42px;
+  width: 42px;
+  border-radius: 100%;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.shade0,
+.shade1,
+.shade2,
+.shade3,
+.shade4 {
+  color: #182448;
+}
+.shade0 {
+  background: #f4d1df;
+}
+.shade1 {
+  background: #dae5cd;
+}
+.shade2 {
+  background: #d1e4f5;
+}
+.shade3 {
+  background: #ffdebb;
+}
+.shade4 {
+  background: #ded6ef;
+}
+.draftTitle .tileIcon {
+  height: 60px;
+  width: 60px;
+  --icon: 30px;
+}
+.entryFlow .tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.entryFlow .tiles.pairs {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.tiles button {
+  flex-direction: column;
+  border-radius: 14px;
+  background: var(--row);
+  border: 1px solid var(--hair);
+  min-height: 56px;
+  padding: 12px 4px;
+  font-size: var(--body);
+  font-weight: 600;
+}
+.tiles .drawing {
+  width: 72%;
+  max-width: 112px;
+}
+.targets button {
+  position: relative;
+  flex-direction: column;
+  width: 74px;
+  font-size: var(--body);
+}
+.targets button > svg {
+  position: absolute;
+  top: 2px;
+  right: 0;
+  background: var(--ink);
+  color: var(--row);
+  padding: 3px;
+  border-radius: 30px;
+  width: 25px;
+  height: 25px;
+}
+.targets button[aria-pressed='true'] .face {
+  outline: 3px solid var(--ink);
+}
+.yearWheel select {
+  min-width: 100%;
+  border-radius: 18px;
+  background: var(--row);
+  font-size: 21px;
+  scrollbar-width: thin;
+}
+.yearWheel option {
+  text-align: center;
+  padding: 9px;
+  border-radius: 8px;
+}
+.yearWheel option:checked {
+  background: var(--soft);
+  color: var(--ink);
+}
+@container (max-width:350px) {
+  .entryFlow .tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .draftTitle h1 {
+    font-size: 22px;
+  }
+}
+.sheet .entrySearch {
+  display: flex;
+  gap: 10px;
+  padding: 14px 16px 24px;
+}
+.entrySearch .search {
+  flex: 1;
+  background: var(--glass);
+  box-shadow: var(--float);
+}
+.entrySearch .search:focus-within {
+  outline: 2px solid var(--sub);
+  outline-offset: 1px;
+}
+.entrySearch .search input {
+  font-size: var(--item);
+  width: 0;
+}
+.entrySearch .icon {
+  width: var(--tap);
+  padding: 0;
+  --icon: 24px;
+}
+.entrySearch + .sheetBody {
+  padding: 12px 20px;
+}
+.entryFlow .addCategories .row {
+  padding-block: 17px;
+  gap: 13px;
+  font-size: var(--item);
+}
+.entryFlow .addCategories small {
+  font-size: var(--body);
+  margin-top: 3px;
+}
+.addCategories .tileIcon {
+  height: 38px;
+  width: 38px;
+  --icon: 21px;
+}
+.shade5 {
+  background: #ebdbbf;
+  color: #182448;
+}
+.sampleLabel {
+  white-space: pre-line;
+  background: #fffbef;
+  color: #363125;
+  border: 1px solid #afa589;
+  border-radius: 4px;
+  align-self: center;
+  padding: 16px;
+  font: 600 15px/1.5 monospace;
+  transform: rotate(-1deg);
+}
+@container (max-width:430px) {
+  .sheet:has(.entryFlow) .entrySearch + .sheetBody {
+    padding-inline: 20px;
+  }
+}
+
+.entryFlow .tiles button {
+  overflow-wrap: anywhere;
+}
+.entryFlow .tiles button[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 2px var(--ink);
+  background: var(--soft);
+}
+.viewport[data-text] .entryFlow .tiles {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.viewport[data-text] .entryFlow .tiles.pairs {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.entryFlow .providerSubjects,
+.providerCompanies {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 6em), 1fr));
+  gap: 12px 8px;
+}
+.entryFlow .providerSubjects button {
+  width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  justify-content: flex-start;
+}
+.providerCompanies {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+}
+.providerCompanies button {
+  padding-inline: 6px;
+  min-height: 52px;
+  overflow-wrap: anywhere;
+  background: var(--row);
+}
+.reachFields .field {
+  display: grid;
+  grid-template-columns: min(84px, 34%) minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  padding-block: 4px;
+  color: var(--sub);
+}
+.reachFields .field + .field {
+  border-top: 1px solid var(--hair);
+}
+.reachFields .field input {
+  border-color: transparent;
+  background: transparent;
+  color: var(--ink);
+  padding: 0.45em 0;
+}
+.mac .reachFields .field {
+  grid-template-columns: min(104px, 34%) minmax(0, 1fr);
+  gap: 12px;
+  min-height: 36px;
+}
+.mac .reachFields .field input {
+  border: 1px solid var(--hair);
+  border-radius: 6px;
+  background: var(--row);
+  padding: 0.32em 0.55em;
+}
+.viewport[data-text] .reachFields .field {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  padding-block: 0.5em;
+}
+.viewport[data-text] .providerCompanies {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11em), 1fr));
+}

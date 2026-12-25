@@ -1,0 +1,36 @@
+# Homefellow's iroh relay (services/relay/README.md). Installed as /etc/iroh-relay/iroh-relay.toml.
+#
+# The relay passes encrypted iroh traffic between a household's server and its devices when they
+# can't connect directly, and tells devices their public address over QUIC (address discovery) so
+# they usually can. It never sees what's inside: only which keys talk, when and how much.
+
+enable_relay = true
+# Plain HTTP: the captive-portal check iroh does on port 80. Relaying itself is on 443.
+http_bind_addr = "[::]:80"
+# Devices learn their public address here (UDP 7842), which makes direct connections possible.
+enable_quic_addr_discovery = true
+# Prometheus metrics, on the droplet only: `curl -s localhost:9090/metrics`.
+enable_metrics = true
+metrics_bind_addr = "127.0.0.1:9090"
+
+[tls]
+https_bind_addr = "[::]:443"
+quic_bind_addr = "[::]:7842"
+hostname = "relay.example.org"
+# A Let's Encrypt certificate, fetched and renewed by the relay itself (TLS-ALPN-01 on 443).
+cert_mode = "LetsEncrypt"
+cert_dir = "/var/lib/iroh-relay/certs"
+prod_tls = true
+contact = "operator@example.org"
+
+# A free, public relay: keep one client or a flood of connections from starving the rest.
+[limits]
+# New connections accepted per second, with a burst allowance.
+accept_conn_limit = 50.0
+accept_conn_burst = 200
+
+# What one client may send through the relay: 2 MiB/s, bursting to 8 MiB. A household's traffic
+# is small and mostly goes direct; a photo upload through the relay still takes seconds.
+[limits.client.rx]
+bytes_per_second = 2097152
+max_burst_bytes = 8388608

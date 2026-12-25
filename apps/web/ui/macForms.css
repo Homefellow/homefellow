@@ -1,0 +1,424 @@
+/* Matches MacModal's permanent header and foot. Only the form body scrolls. */
+.mac .device .overlay .sheet.macEditor {
+  width: min(520px, 100%);
+  max-height: min(680px, 96%);
+  border-radius: 16px;
+}
+.mac
+  .device
+  .overlay:is(
+    [data-detail='editEvent'],
+    [data-detail='newEvent'],
+    [data-detail='editTodo'],
+    [data-detail='newTodo'],
+    [data-detail='editEntity']
+  )
+  .macEditor {
+  width: min(580px, 100%);
+}
+.mac .device .overlay[data-detail='editContact'] .macEditor {
+  width: min(540px, 100%);
+}
+.mac .device .overlay[data-detail='importCsv'] .macEditor {
+  width: min(820px, 100%);
+  max-height: min(660px, 96%);
+}
+.mac .device .overlay[data-detail='editCollection'] .macEditor {
+  width: min(480px, 100%);
+}
+.mac
+  .device
+  .overlay:is([data-detail='item'], [data-detail='note'], [data-detail='eventNote'])
+  .macEditor {
+  width: min(440px, 100%);
+}
+.macEditor .macEditorHead {
+  flex: none;
+  padding: 14px 14px 12px 24px;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  justify-content: space-between;
+}
+.macEditorHead h2 {
+  font:
+    normal 22px/1.25 Gloock,
+    Georgia,
+    serif;
+  letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
+  margin-top: 1px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.macEditorHead .icon {
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  min-height: 28px;
+  padding: 0;
+  background: var(--row);
+  border: 1px solid var(--hair);
+}
+.macEditorHead .icon svg {
+  height: 14px;
+  width: 14px;
+  stroke-width: 2.45;
+}
+.mac .macEditor .sheetBody {
+  overflow-y: auto;
+  padding: 4px 24px 20px;
+  min-height: 0;
+  gap: 16px;
+  scrollbar-width: thin;
+  scroll-padding-block: 12px;
+}
+.macEditor .card {
+  padding: 12px 14px;
+  border-radius: 12px;
+}
+.macEditor .field {
+  gap: 6px;
+}
+.macEditor textarea,
+.macEditor input:not([type='checkbox'], [type='radio']) {
+  border-radius: 10px;
+  padding: 8px 11px;
+  min-height: 38px;
+}
+.macEditor .card .row {
+  min-height: 40px;
+  padding-block: 6px;
+}
+.macEditor .card .row:first-child {
+  padding-top: 0;
+}
+.macEditor .card .row:last-child {
+  padding-bottom: 0;
+}
+.macEditor .actionFooter {
+  border-top: 1px solid var(--hair);
+  padding: 14px 24px;
+  gap: 10px;
+  justify-content: flex-end;
+  flex: none;
+}
+.macEditor .actionFooter button {
+  min-height: 32px;
+  padding: 5px 16px;
+  font-size: 14px;
+  border-radius: 22px;
+  font-weight: 575;
+}
+.macEditor .actionFooter .chip {
+  background: var(--row);
+  color: var(--ink);
+  box-shadow: var(--card);
+  border: 1px solid var(--hair);
+}
+.macEditor .actionFooter .danger {
+  margin-right: auto;
+  padding-inline: 0;
+}
+.macEditor .actionFooter button.solid:disabled {
+  opacity: 0.55;
+}
+@media (forced-colors: active) {
+  .macEditor .actionFooter button {
+    border: 1px solid ButtonText;
+  }
+}
+
+.macEditor .dayTaps,
+.macEditor .dayChoices {
+  gap: 6px;
+}
+.macEditor .dayTaps .dayChoices {
+  flex: none;
+}
+.macEditor .dayTaps .chip {
+  font-size: 14px;
+  min-height: 30px;
+  padding: 4px 11px;
+}
+.macDateField > button[aria-haspopup] {
+  background: var(--row);
+  border: 1px solid var(--hair);
+  min-height: 30px;
+  padding: 4px 8px 4px 10px;
+  font-size: 15px;
+  border-radius: 8px;
+  font-variant-numeric: tabular-nums;
+  gap: 6px;
+}
+.macDateField svg {
+  width: 13px;
+  height: 13px;
+  color: var(--sub);
+}
+.macPickerLayer {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+}
+.macPicker {
+  position: absolute;
+  width: min(320px, calc(100% - 16px));
+  max-height: calc(100% - 16px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--row);
+  border: 1px solid var(--hair);
+  border-radius: 14px;
+  padding: 12px;
+  box-shadow:
+    0 9px 34px #0c112433,
+    0 2px 8px #0c112412;
+}
+.macDayPopover .eventDates {
+  padding-top: 0;
+  margin-top: 0;
+  border: 0;
+}
+.macDayPopover .dateGrid button {
+  width: 34px;
+  min-height: 34px;
+  height: 34px;
+  font-size: 15px;
+}
+.macDayPopover .dateGrid button:disabled {
+  opacity: 0.42;
+}
+.macDayPopover .dateGrid button:enabled:hover:not([aria-pressed='true']) {
+  background: var(--pale);
+}
+.macDayPopover .icon,
+.macDateField .icon {
+  min-height: 28px;
+  width: 28px;
+  height: 28px;
+}
+.macDayPopover .icon svg {
+  height: 16px;
+  width: 16px;
+}
+
+.macColumnForm {
+  --label: 96px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  font-size: 15px;
+  min-width: 0;
+}
+.macTodoForm {
+  --label: 126px;
+}
+.macTodoForm > input {
+  margin-top: -8px;
+}
+.macTodoForm .macMissing {
+  margin: -10px 12px 0;
+}
+.macEditor .macLead input {
+  font-size: 18px;
+  font-weight: 550;
+  padding: 9px 12px;
+}
+.macColumnForm select {
+  background: var(--row);
+  border: 1px solid var(--hair);
+  border-radius: 8px;
+  max-width: 100%;
+  padding: 4px 8px;
+  min-height: 30px;
+  font-size: 15px;
+  justify-self: start;
+}
+.macHours {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.macHours label {
+  gap: 10px;
+  color: var(--sub);
+}
+.macHours label:first-child > span {
+  text-align: right;
+  width: var(--label);
+}
+.macHours select {
+  font-variant-numeric: tabular-nums;
+}
+.macColumnForm > :is(.macPair, .field, .row),
+.macColumnForm :is(.macTiming, .macShowing) > :is(.field, .row),
+.macEventForm > .stack {
+  display: grid;
+  grid-template-columns: var(--label) minmax(0, 1fr);
+  align-items: center;
+  padding: 0;
+  gap: 10px;
+  border: 0;
+  min-height: 30px;
+}
+.macColumnForm :is(.macPair, .field, .row) > span:first-child,
+.macEventForm > .stack > h3 {
+  color: var(--sub);
+  text-align: right;
+  font-size: 15px;
+  font-weight: 400;
+  margin: 0;
+}
+.macEventForm > .stack,
+.macPair:has(.formFaceTiles) {
+  align-items: start;
+}
+.macEventForm > .stack > h3 {
+  margin-top: 8px;
+}
+.macPair:has(.formFaceTiles) > span:first-child {
+  padding-top: 14px;
+}
+.macEventForm > label.row:has([role='switch']) {
+  display: flex;
+  flex-direction: row-reverse;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-left: calc(var(--label) + 10px);
+}
+.macEventForm > label.row:has([role='switch']) span.grow {
+  flex: 0 0 auto;
+  color: var(--ink);
+}
+.macEventForm > small {
+  margin-top: -10px;
+  padding-left: calc(var(--label) + 10px);
+}
+.macColumnForm input[type='checkbox'] {
+  font-size: 13px;
+}
+.macEditor .macColumnForm input[type='number'] {
+  justify-self: start;
+  width: min(100%, 110px);
+  min-height: 30px;
+  padding-block: 4px;
+}
+.macTiming {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.formFaceTiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(74px, 1fr));
+  gap: 8px 4px;
+  align-items: start;
+  padding-top: 3px;
+}
+.formFaceTiles button {
+  flex-direction: column;
+  font-size: 13px;
+  padding: 0;
+  gap: 6px;
+  min-width: 0;
+  position: relative;
+  font-weight: 400;
+  border-radius: 8px;
+  color: var(--ink);
+}
+.formFaceTiles button > span:last-child {
+  overflow-wrap: anywhere;
+  max-width: 100%;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.formFaceTiles button[aria-pressed='true'] {
+  font-weight: 650;
+}
+.formFaceTiles i {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  color: var(--row);
+  background: var(--ink);
+  border-radius: 50%;
+  width: 16px;
+  height: 16px;
+  top: 26px;
+  left: calc(50% + 9px);
+}
+.formFaceTiles i svg {
+  width: 11px;
+  height: 11px;
+  stroke-width: 3;
+}
+.formAnyone {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  place-items: center;
+  background: var(--row);
+  border: 1px solid var(--hair);
+}
+.formFaceTiles [aria-pressed='true'] .formAnyone {
+  border: 2px solid var(--ink);
+}
+.formAnyone svg {
+  width: 18px;
+}
+.macAboutField > button {
+  border: 1px solid var(--hair);
+  border-radius: 10px;
+  padding: 7px 10px;
+  background: var(--row);
+  text-align: left;
+  gap: 7px;
+  min-height: 38px;
+}
+.macAboutField > button .grow {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.macAboutField > button > svg {
+  height: 14px;
+  width: 14px;
+  color: var(--sub);
+}
+.macPicker.macAboutPopover {
+  display: flex;
+  flex-direction: column;
+  width: min(400px, calc(100% - 16px));
+  background: var(--paper);
+  padding: 0;
+  overflow: hidden;
+}
+.macAboutPopover h3 {
+  font-weight: 600;
+  font-size: 18px;
+  padding: 16px 24px 12px;
+}
+.macAboutScroll {
+  max-height: 400px;
+  padding: 4px 24px 12px;
+  overflow-y: auto;
+  scroll-padding-block: 8px;
+}
+.macAboutScroll .formFaceTiles {
+  margin-bottom: 12px;
+}
+.macAboutPopover .actionFooter {
+  padding: 14px 24px;
+  justify-content: flex-end;
+  border-top: 1px solid var(--hair);
+}
+.macAboutPopover .actionFooter button {
+  font-size: 14px;
+  min-height: 32px;
+  padding: 5px 16px;
+}

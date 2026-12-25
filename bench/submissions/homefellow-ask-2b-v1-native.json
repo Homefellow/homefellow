@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "id": "homefellow-ask-2b-v1-native",
+  "suite_id": "v1.0",
+  "track": "stock",
+  "model_name": "Homefellow Ask 2B v1 native",
+  "base_model": "Qwen3.5-2B",
+  "quant": "Q4_K_M",
+  "license": "Apache-2.0",
+  "author": "Homefellow",
+  "model_url": "https://homefellow.org/bench/",
+  "gguf_url": "https://releases.homefellow.org/models/homefellow-ask-2b-v1-q4_k_m-split.gguf",
+  "gguf_sha256": "915bc99753058b264a82da422a6ce8a88f6eb049bf86a1fa7aabd01e1c634f0b",
+  "size_mb": 1225.7,
+  "hardware_tier": "compact",
+  "thinking": "short",
+  "notes": "Native evaluation example for the split GGUF. Validate local bytes against the native catalog. This example does not certify download availability or a score."
+}

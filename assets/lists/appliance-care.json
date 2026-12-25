@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "reminderKinds": ["furnace", "air_conditioner", "smoke_alarm", "water_heater", "fridge"],
+  "airMonths": 3,
+  "waterMonths": 6,
+  "fallbackDays": 7,
+  "firstMonths": {
+    "thisMonth": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+    "oneToThree": [null, null, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+    "threeToSix": [null, null, null, null, 1, 2, 3, 4, 5, 6, 7, 8],
+    "thisYear": [1, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6]
+  },
+  "filterSizes": ["16 × 25 × 1", "20 × 25 × 1", "16 × 20 × 1", "20 × 20 × 1", "14 × 20 × 1"],
+  "filterPlaces": {
+    "filter_location": ["At the unit", "Return grille", "Hall closet", "Ceiling vent"],
+    "water_filter_location": ["Inside the fridge", "Top right", "Bottom grille", "Behind the fridge"]
+  },
+  "defaultPlaces": ["Basement", "Garage", "Utility room", "Kitchen", "Attic", "Closet", "Outside"],
+  "places": [
+    {"kinds": ["solar_panels"], "choices": ["Roof", "Ground mount", "Carport", "Garage"]},
+    {"kinds": ["inverter", "home_battery"], "choices": ["Garage", "Utility room", "Basement", "Outside"]},
+    {"kinds": ["fridge", "dishwasher", "oven"], "choices": ["Kitchen", "Garage", "Basement", "Pantry", "Utility room", "Outside"]},
+    {"kinds": ["washer", "dryer"], "choices": ["Laundry room", "Utility room", "Basement", "Garage", "Closet", "Kitchen"]}
+  ]
+}
