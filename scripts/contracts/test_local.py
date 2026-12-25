@@ -52,17 +52,30 @@ class Local(unittest.TestCase):
 
     def result(self, root, *args, code=0, **env):
         with self.command(root, *args, **env) as process:
-            data, _ = process.communicate(timeout=10)
+            try:
+                data, _ = process.communicate(timeout=10)
+            except subprocess.TimeoutExpired:
+                self.stop_launcher(process)
+                raise
             self.assertEqual(process.returncode, code, data)
             return json.loads(data)
+
+    @staticmethod
+    def stop_launcher(process):
+        # Give the launcher a chance to stop its own services before forcing exit.
+        if process.poll() is None:
+            process.terminate()
+            try:
+                process.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.wait()
 
     def start(self, root):
         process = self.command(root, "up", "mailbox")
 
         def cleanup():
-            if process.poll() is None:
-                process.terminate()
-                process.wait(timeout=10)
+            self.stop_launcher(process)
             process.stdout.close()
         self.addCleanup(cleanup)
         self.assertTrue(select.select([process.stdout], [], [], 10)[0])
@@ -100,6 +113,36 @@ class Local(unittest.TestCase):
         data = self.result(root, "up", "android", code=1, PATH="", ANDROID_HOME=str(root))
         self.assertIn("Android SDK Platform 37.2 (ANDROID_HOME)", data["missing"])
         self.assertFalse((root / ".homefellow").exists())
+
+    def test_android_reports_missing_package_tools_before_building(self):
+        root = self.checkout()
+        tools = root / "build-tools/36.0.0"
+        tools.mkdir(parents=True)
+        for tool in ("aapt2", "apksigner", "zipalign"):
+            (tools / tool).touch(mode=0o700)
+        for tool in ("aapt2", "apksigner", "zipalign"):
+            with self.subTest(tool=tool):
+                (tools / tool).chmod(0o600)
+                result = self.result(root, "up", "android", code=1, PATH="", ANDROID_HOME=str(root))
+                self.assertIn("Android SDK Build-Tools: " + tool, result["missing"])
+                self.assertFalse((root / ".homefellow").exists())
+                (tools / tool).chmod(0o700)
+        result = self.result(root, "doctor", "android", code=1, PATH="", ANDROID_HOME=str(root))
+        self.assertFalse(any("Build-Tools" in name for name in result["missing"]))
+
+    def test_wasi_sdk_needs_archiver_and_sysroot(self):
+        root = self.checkout()
+        (root / "bin").mkdir()
+        (root / "bin/clang").touch(mode=0o700)
+        result = self.result(root, "up", code=1, PATH="", WASI_SDK_PATH=str(root))
+        self.assertIn("WASI SDK: bin/llvm-ar", result["missing"])
+        self.assertIn("WASI SDK: share/wasi-sysroot", result["missing"])
+        self.assertNotIn("WASI SDK: bin/clang", result["missing"])
+        self.assertFalse((root / ".homefellow").exists())
+        (root / "bin/llvm-ar").touch(mode=0o700)
+        (root / "share/wasi-sysroot").mkdir(parents=True)
+        result = self.result(root, "doctor", code=1, PATH="", WASI_SDK_PATH=str(root))
+        self.assertFalse(any("WASI SDK" in name for name in result["missing"]))
 
     def test_native_entry_builds_only_dev_and_leaves_forwarding_manual(self):
         for profile in ("android", "ios", "macos"):

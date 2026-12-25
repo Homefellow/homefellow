@@ -27,7 +27,7 @@ the records, and what should happen offline and after Undo.
 ## Run a local household
 
 On Linux or macOS with Python 3.11+, run `python3 scripts/local.py doctor`.
-Add `--json` to any launcher command for one JSON object per event.
+Use the Python commands with `--json` for one JSON object per event.
 [Build the browser](apps/web/README.md#run-it) once, then run
 `python3 scripts/local.py up`. With installed dependencies and a WASI
 sysroot, the first launch can also build offline. Rebuild after source edits.
@@ -47,6 +47,9 @@ exits and removes its temporary devices. Logs and saved ports live in
 `.homefellow/`. Use fictional data and a fresh browser profile. Stopping
 keeps the preview in that browser’s storage and any native mailbox on disk.
 Run one preview per checkout. Use separate checkouts to run two together.
+If the browser port is busy, free it to keep using the same preview household.
+To start on a new origin, stop the launcher and remove `.homefellow/browser.port`.
+The old household stays in the browser under the previous origin.
 
 ### Optional clients and services
 
@@ -54,7 +57,9 @@ Run one preview per checkout. Use separate checkouts to run two together.
   or `doctor macos` before the corresponding `up` command. Each builds
   [Homefellow Dev](docs/environments.md) against that checkout’s loopback
   mailbox with the model base and wake URLs empty. Prepare SDKs and cached
-  build dependencies first. Builds use platform debug signing. No installation,
+  build dependencies first. Native previews use this checkout’s `target/` for
+  Cargo, so the first build can recompile libraries built elsewhere.
+  Builds use platform debug signing. No installation,
   simulator launch or forwarding is automatic. Use a disposable iOS simulator
   or Mac. For Android, use the printed `adb` commands with your test device
   serial and remove the reverse mapping afterwards. Leave optional downloads

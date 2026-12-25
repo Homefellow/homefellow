@@ -7,7 +7,9 @@ core (`crates/core`, `crates/commands`, `crates/near`, `crates/ffi`) via UniFFI 
 
 ## Requirements
 
-- **JDK 17** and **Android SDK** (`ANDROID_HOME` set, targeting API 36, `minSdk = 23`).
+- **JDK 17** and **Android SDK** with `ANDROID_HOME` set. Install SDK Platform 37.2
+  to compile the app. It targets API 36 and supports API 23 and up.
+- For Dev builds, install Android SDK Build-Tools with `aapt2`, `zipalign` and `apksigner`.
 - For rebuilding the native Rust libraries (`libhomefellow_ffi.so`): Rust (`rust-toolchain.toml`), `cargo-ndk`,
   Android NDK (`ANDROID_NDK_VERSION`, default `29.0.14206865`), and targets `aarch64-linux-android`,
   `armv7-linux-androideabi`, `x86_64-linux-android`.
