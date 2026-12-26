@@ -25,6 +25,13 @@ case "$RUNNER_OS/$RUNNER_ARCH" in
     *) echo "Unexpected runner platform" >&2; exit 1 ;;
 esac
 python3 -c 'import tomllib, hashlib; assert hasattr(hashlib, "file_digest")'
+# The hosted image provides ANDROID_HOME without adding its tools to PATH.
+case "$GITHUB_JOB" in
+    android|android-test-apks|android-installed)
+        export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+        command -v sdkmanager
+        ;;
+esac
 case "$GITHUB_JOB" in
     fast-gate)
         command -v shellcheck
