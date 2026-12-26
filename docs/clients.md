@@ -1698,9 +1698,12 @@ The household entry, grocery interaction, Today board and forecast UI tests set
 prepares a named in-memory preview before showing the first tab or page.
 The Today layout, app discovery and forecast interactions share the same
 launch helper. The status bar appearance check retains an ordinary launch.
-This separates fixture setup from the first tap. All subsequent
-gestures and animations run normally. Setup, launches with a saved household
-and Release builds use the normal launch path.
+The empty household loads its list after selecting the page. Its tests
+wait for the first-use text because the starting household also has area
+buttons. The iPad keyboard tests open New event from the board's Add menu
+in each orientation and require the software keyboard to appear. Gestures
+and animations run normally. Setup, launches with a saved household and
+Release builds use the normal launch path.
 
 Each mobile run creates and retires one simulator. Add `--reduced-motion` to
 the phone or tablet command to check setup and board changes with Reduce

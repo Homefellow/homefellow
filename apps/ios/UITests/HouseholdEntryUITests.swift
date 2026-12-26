@@ -9,6 +9,12 @@ final class HouseholdEntryUITests: XCTestCase {
         app.launchEnvironment["HFPreviewAtPlace"] = "1"
         app.launchArguments = ["-HFPreview", "YES", "-HFPlace", place]
         app.launch()
+        if place == "home-empty" {
+            // The seeded household also has area buttons. Only interact once
+            // the empty list refresh has reached the board.
+            let intro = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Pick an area to start.'")).firstMatch
+            XCTAssertTrue(intro.waitForExistence(timeout: 12), "Empty household introduction did not appear")
+        }
         return app
     }
 
