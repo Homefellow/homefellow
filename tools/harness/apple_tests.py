@@ -211,11 +211,12 @@ def main():
             system = "macOS " + subprocess.check_output(["sw_vers", "-productVersion"], text=True).strip()
             destination = "platform=macOS,arch=" + model
         else:
-            destination, model, system = stack.enter_context(simulator(profile, args.reduced_motion))
             env["TEST_RUNNER_HF_EXPECT_REDUCED_MOTION"] = "1" if args.reduced_motion else "0"
             # Pair tests already use ten primary and nine setup starts per run.
             # Keep the full setup UI independent of both rate-limit windows.
             ui = stack.enter_context(mailbox(binary, tmp / "ui"))
+            # Start all mailboxes before first-boot migration puts the host under load.
+            destination, model, system = stack.enter_context(simulator(profile, args.reduced_motion))
             env["TEST_RUNNER_HF_SETUP_PORT"] = ui.split(":")[-1]
             env["TEST_RUNNER_HF_SETUP_FAMILY"] = "1"
             env["TEST_RUNNER_HF_DISPOSABLE_NOTIFICATIONS"] = "1"

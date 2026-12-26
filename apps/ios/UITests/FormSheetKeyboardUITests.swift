@@ -15,13 +15,23 @@ final class FormSheetKeyboardUITests: XCTestCase {
     private func check(_ orientation: UIDeviceOrientation) throws {
         try XCTSkipIf(UIDevice.current.userInterfaceIdiom != .pad, "an iPad's form sheet")
         XCUIDevice.shared.orientation = orientation
-        let app = XCUIApplication()
-        app.launchArguments = ["-HFPreview", "YES", "-HFPlace", "newevent"]
-        app.launch()
+        // Let the board finish launching before the form requests keyboard focus.
+        // Present the same new-event sheet from the menu a person would use.
+        let app = XCUIApplication.interactiveToday(allApps: false)
+        // Tear down the keyboard and sheet before tearDown restores portrait.
+        defer { app.terminate() }
+        let menu = app.buttons["Add"].firstMatch
+        XCTAssertTrue(menu.waitForExistence(timeout: 60))
+        menu.waitForTapTarget(in: app)
+        menu.tap()
+        let newEvent = app.buttons["New event"].firstMatch
+        XCTAssertTrue(newEvent.waitForExistence(timeout: 10))
+        newEvent.tap()
         let add = app.buttons["Add to today"].firstMatch
         XCTAssertTrue(add.waitForExistence(timeout: 60), app.debugDescription)
         let keyboard = app.keyboards.firstMatch
-        try XCTSkipUnless(keyboard.waitForExistence(timeout: 5), "no on-screen keyboard (a hardware keyboard is connected)")
+        XCTAssertTrue(keyboard.waitForExistence(timeout: 5),
+                      "New event must open with the software keyboard. Alerts: \(app.alerts.count), orientation: \(XCUIDevice.shared.orientation.rawValue)")
 
         // The form's last field, tapped low in the sheet with the keys down: when they come up it stands above them.
         // A docked keyboard can still be in the accessibility tree after it moves below

@@ -13,6 +13,7 @@ final class TodayLayoutUITests: XCTestCase {
     }
 
     private func launch(_ place: String, allApps: Bool = false) -> XCUIApplication {
+        if place == "today" { return XCUIApplication.interactiveToday(allApps: allApps) }
         let app = XCUIApplication()
         app.launchArguments = ["-HFPreview", "YES", "-HFPlace", place] + (allApps ? ["-HFPreviewAllApps", "YES"] : [])
         app.launch()
@@ -113,6 +114,7 @@ final class TodayLayoutUITests: XCTestCase {
         XCTAssertTrue(eli.waitForExistence(timeout: 30), app.debugDescription)
         let soccer = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Soccer'")).firstMatch
         XCTAssertTrue(soccer.waitForExistence(timeout: 10))
+        eli.waitForTapTarget(in: app)
         eli.tap()
         XCTAssertTrue(eli.isSelected)
         XCTAssertTrue(soccer.waitForNonExistence(timeout: 5))
@@ -207,8 +209,11 @@ final class TodayLayoutUITests: XCTestCase {
         let apps = app.buttons["Apps"].firstMatch
         XCTAssertTrue(apps.waitForExistence(timeout: 45), app.debugDescription)
         func replace(_ old: String, with next: String) {
+            apps.waitForTapTarget(in: app)
             apps.tap()
-            app.buttons["Shortcuts"].firstMatch.tap()
+            let shortcuts = app.buttons["Shortcuts"].firstMatch
+            shortcuts.waitForTapTarget(in: app)
+            shortcuts.tap()
             let edit = app.buttons["Edit shortcuts"].firstMatch
             XCTAssertTrue(edit.waitForExistence(timeout: 10), app.debugDescription)
             edit.tap()
@@ -287,8 +292,11 @@ final class TodayLayoutUITests: XCTestCase {
         let app = launch("today", allApps: true)
         let lists = app.buttons["Apps"].firstMatch
         XCTAssertTrue(lists.waitForExistence(timeout: 45), app.debugDescription)
+        lists.waitForTapTarget(in: app)
         lists.tap()
-        app.buttons["appLibrary.lists"].firstMatch.tap()
+        let listsTile = app.buttons["appLibrary.lists"].firstMatch
+        listsTile.waitForTapTarget(in: app)
+        listsTile.tap()
         if !isPad {
             let row = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Groceries'")).firstMatch
             XCTAssertTrue(row.waitForExistence(timeout: 10), app.debugDescription)

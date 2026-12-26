@@ -1,20 +1,48 @@
 import XCTest
 
+extension XCUIApplication {
+    /// An interactive Today fixture starts with its route and enabled apps in place.
+    /// Startup appearance tests deliberately exercise an ordinary launch instead.
+    static func interactiveToday(allApps: Bool, weather: String? = nil) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchEnvironment["HFPreviewAtPlace"] = "1"
+        app.launchArguments = ["-HFPreview", "YES", "-HFPlace", "today",
+                               "-HFPreviewAllApps", allApps ? "YES" : "NO"]
+        if let weather { app.launchArguments += ["-HFPreviewWeather", weather] }
+        app.launch()
+        return app
+    }
+}
+
 extension XCUIElement {
+    /// On failure record the presentation state without dumping household content.
+    func expectSheetContent(in app: XCUIApplication, after sender: XCUIElement,
+                            file: StaticString = #filePath, line: UInt = #line) {
+        guard !waitForExistence(timeout: 5) else { return }
+        XCTFail("Sheet content missing after tap. Foreground: \(app.state == .runningForeground), "
+            + "sender visible: \(sender.exists && sender.isHittable), sheets: \(app.sheets.count), "
+            + "alerts: \(app.alerts.count), keyboards: \(app.keyboards.count), "
+            + "windows: \(app.windows.count), orientation: \(XCUIDevice.shared.orientation.rawValue)",
+            file: file, line: line)
+    }
+
     /// Preview navigation can publish a destination before the first tap reaches it.
     /// Require two matching, interactive snapshots. Never send the gesture twice.
     func waitForTapTarget(in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
         var previous: CGRect?
         let ready = NSPredicate { _, _ in
-            guard app.state == .runningForeground, self.exists, self.isEnabled, self.isHittable else {
+            // Reading each attribute separately can span multiple layouts. On a busy
+            // simulator even one accessibility lookup can take several seconds.
+            guard app.state == .runningForeground, let target = try? self.snapshot(),
+                  target.isEnabled, self.isHittable else {
                 previous = nil
                 return false
             }
-            let current = self.frame
+            let current = target.frame
             defer { previous = current }
             return !current.isEmpty && current == previous
         }
-        let result = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: ready, object: nil)], timeout: 12)
+        let result = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: ready, object: nil)], timeout: 24)
         if result != .completed {
             XCTFail("Tap target did not settle. Foreground: \(app.state == .runningForeground), "
                 + "exists: \(exists), hittable: \(exists && isHittable), sheets: \(app.sheets.count), "

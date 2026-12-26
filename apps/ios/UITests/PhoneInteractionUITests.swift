@@ -95,14 +95,14 @@ final class PhoneInteractionUITests: XCTestCase {
     func testDiscoverHouseholdApps() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "Uses the iPhone tab bar")
         continueAfterFailure = false
-        let app = XCUIApplication()
-        app.launchArguments = ["-HFPreview", "YES", "-HFPlace", "today", "-HFPreviewAllApps", "NO"]
-        app.launch()
+        let app = XCUIApplication.interactiveToday(allApps: false)
         let tab = app.tabBars.buttons["Apps"].firstMatch
         XCTAssertTrue(tab.waitForExistence(timeout: 15))
+        tab.waitForTapTarget(in: app)
         tab.tap()
         let contacts = app.buttons["appSetup.contacts"].firstMatch
-        XCTAssertTrue(contacts.waitForExistence(timeout: 5))
+        XCTAssertTrue(contacts.waitForExistence(timeout: 5),
+                      "Apps selected: \(tab.isSelected), Contacts already active: \(app.buttons["appLibrary.contacts"].firstMatch.exists)")
         XCTAssertTrue(app.buttons["appSetup.photos"].firstMatch.exists)
         XCTAssertFalse(app.buttons["appLibrary.contacts"].firstMatch.exists)
         try shot("discover")

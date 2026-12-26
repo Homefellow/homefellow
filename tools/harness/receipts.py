@@ -76,14 +76,19 @@ def verify(folder, selected, revision, context, full=False):
     if "browser" in selected:
         groups.update({"browser-" + key: {key} for key in browser_receipts.suites(full)})
     prefix = "receipt-" + context["attempt"] + "-"
-    expected = {f"{prefix}{area}/{key}.json" for area, keys in groups.items() for key in keys}
+
+    def receipt(area, key):
+        # Each mobile Apple job owns one artifact. Validate the pair together below.
+        group = f"ios-{key}" if area == "ios" else area
+        return f"{prefix}{group}/{key}.json"
+
+    expected = {receipt(area, key) for area, keys in groups.items() for key in keys}
     actual = {path.relative_to(folder).as_posix() for path in folder.rglob("*") if not path.is_dir()}
     if actual != expected:
         raise ValueError(f"Missing or unexpected receipt files: {sorted(actual ^ expected)}")
     browser = {}
     for area, keys in groups.items():
-        path = folder / (prefix + area)
-        records = {name: read(path / (name + ".json"), revision, context) for name in keys}
+        records = {name: read(folder / receipt(area, name), revision, context) for name in keys}
         if area in NATIVE:
             native(area, records)
         else:

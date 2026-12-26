@@ -1680,21 +1680,30 @@ python3 tools/harness/ask_cards.py python3 tools/harness/apple_tests.py phone \
   --pairs --revision "$(git rev-parse HEAD)" --output "$TMPDIR/phone.json"
 ```
 
-After building iOS, run both suites concurrently with
-`bash tools/harness/apple_mobile.sh "$(git rev-parse HEAD)" "$TMPDIR/mobile-results"`.
-On a GitHub-hosted Mac the same command runs the phone first, then the
-tablet, so only one fresh simulator boots at a time. Each boot reports
-progress and has a ten-minute limit. The phone reuses the build directory. The tablet
-uses temporary Xcode derived data for its build, inventory and binary hashes.
-Each suite has separate loopback services and results. The job waits for
-both profiles and fails if either fails.
+Hosted CI gives each profile a separate Mac, app build and simulator.
+Both profiles start their loopback mailboxes before booting. Each uploads
+its own result under `receipt-<attempt>-ios-phone` or `receipt-<attempt>-ios-tablet`.
+CI Status checks the revision, attempt, full inventories and complementary
+phone and tablet coverage together. A failure leaves the other job running.
 
-The household entry, grocery interaction and forecast UI tests set
+For a local run after building iOS, use
+`bash tools/harness/apple_mobile.sh "$(git rev-parse HEAD)" "$TMPDIR/mobile-results"`.
+The wrapper runs both suites concurrently on a local Mac. The tablet uses
+temporary derived data to avoid overlapping Xcode writes. If invoked on
+a single GitHub-hosted Mac, this wrapper runs the profiles in sequence.
+Each simulator boot reports progress and has a ten-minute limit.
+
+The household entry, grocery interaction, Today board and forecast UI tests set
 `HFPreviewAtPlace=1` in the launched app's environment. In Debug this
 prepares a named in-memory preview before showing the first tab or page.
-It keeps fixture navigation separate from the launch fade. All subsequent
-gestures and animations run normally. Setup, launches with a saved household
-and Release builds use the normal launch path.
+The Today layout, app discovery and forecast interactions share the same
+launch helper. The status bar appearance check retains an ordinary launch.
+The empty household loads its list after selecting the page. Its tests
+wait for the first-use text because the starting household also has area
+buttons. The iPad keyboard tests open New event from the board's Add menu
+in each orientation and require the software keyboard to appear. Gestures
+and animations run normally. Setup, launches with a saved household and
+Release builds use the normal launch path.
 
 Each mobile run creates and retires one simulator. Add `--reduced-motion` to
 the phone or tablet command to check setup and board changes with Reduce

@@ -1,4 +1,5 @@
 """Exercise missing or skipped required results without installing any app."""
+from contextlib import contextmanager, nullcontext
 from pathlib import Path
 import re
 import json
@@ -15,6 +16,35 @@ from fixtures import ci_run
 
 
 class Installed(unittest.TestCase):
+    def test_mobile_mailboxes_must_be_ready_before_boot(self):
+        @contextmanager
+        def fixture(binary, directory):
+            if directory.name == "ui":
+                raise TimeoutError("UI mailbox unavailable")
+            active.append(directory.name)
+            try:
+                yield "http://127.0.0.1:12345"
+            finally:
+                active.remove(directory.name)
+
+        for profile in ("phone", "tablet"):
+            active = []
+            argv = ["apple_tests.py", profile, "--revision", "abc", "--output", "unused.json"]
+            with (
+                self.subTest(profile=profile),
+                patch.object(sys, "argv", argv),
+                patch.dict(apple_tests.os.environ, HF_TEST_ASK_PORT="12345"),
+                patch.object(apple_tests, "ci_run"),
+                patch.object(apple_tests.subprocess, "run"),
+                patch.object(apple_tests, "mailbox", fixture),
+                patch.object(apple_tests, "held_mailbox", fixture),
+                patch.object(apple_tests, "simulator", return_value=nullcontext(("stub", "", ""))) as boot,
+            ):
+                with self.assertRaisesRegex(TimeoutError, "UI mailbox unavailable"):
+                    apple_tests.main()
+                self.assertEqual(active, [])
+                boot.assert_not_called()
+
     def test_apple_pair_fixtures_fit_the_local_start_limit(self):
         source = Path("apps/ios/Tests/DevicePairTests.swift").read_text()
         calls = re.findall(r"await makePair\((.*?)\)", source, re.S)
