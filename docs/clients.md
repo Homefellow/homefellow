@@ -1693,7 +1693,7 @@ temporary derived data to avoid overlapping Xcode writes. If invoked on
 a single GitHub-hosted Mac, this wrapper runs the profiles in sequence.
 Each simulator boot reports progress and has a ten-minute limit.
 
-The household entry, grocery interaction and forecast UI tests set
+The household entry, grocery interaction, Today board and forecast UI tests set
 `HFPreviewAtPlace=1` in the launched app's environment. In Debug this
 prepares a named in-memory preview before showing the first tab or page.
 It keeps fixture navigation separate from the launch fade. All subsequent

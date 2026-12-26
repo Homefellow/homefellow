@@ -783,6 +783,7 @@ final class HouseholdEntryUITests: XCTestCase {
         app.navigationBars.buttons.firstMatch.tap()
         let later = app.buttons["household.later"].firstMatch
         XCTAssertTrue(later.waitForExistence(timeout: 5))
+        later.waitForTapTarget(in: app)
         later.tap()
         let open = app.buttons["Open The Honda"].firstMatch
         XCTAssertTrue(open.waitForExistence(timeout: 5))
