@@ -141,7 +141,8 @@ and run identity before using the record. Full qualification uses separate
 `verified-jobs-<attempt>` records and the candidate artifacts.
 
 The Apple job runs the [iPhone and iPad suites](clients.md#installed-checks)
-together on one runner. Up to three browser groups can run concurrently.
+in sequence on one hosted Mac. Both must pass. Up to three browser groups
+can run concurrently.
 
 Android emulator builds and installed tests use separate disposable Linux runners. The install
 job checks both APKs against the build job’s manifest for that attempt.

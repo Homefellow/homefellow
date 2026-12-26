@@ -387,7 +387,8 @@ exit 2
             for failure in ("", "phone", "tablet"):
                 dest = base / (failure or "pass")
                 dest.mkdir()
-                env = dict(os.environ, FAIL=failure, PATH=tmp + ":" + os.environ["PATH"])
+                env = dict(os.environ, FAIL=failure, RUNNER_ENVIRONMENT="self-hosted",
+                           PATH=tmp + ":" + os.environ["PATH"])
                 script = Path("tools/harness/apple_mobile.sh").resolve()
                 run = subprocess.run(["bash", script, "test-sha", "out"], cwd=dest, env=env, timeout=10)
                 self.assertEqual(run.returncode == 0, not failure)
@@ -396,6 +397,34 @@ exit 2
                     self.assertEqual(done, "done")
                     self.assertIn(f"{name} --revision test-sha --output out/{name}.json", line)
                     self.assertEqual("--isolated-build" in line, name == "tablet")
+
+    def test_hosted_mobile_profiles_run_in_order_and_preserve_both_results(self):
+        import os
+        script = Path("tools/harness/apple_mobile.sh").resolve()
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            fake = base / "python3"
+            fake.write_text("""#!/bin/bash
+set -eu
+echo "start $4" >> events
+if test "$4" = phone; then
+  sleep 0.1
+else
+  test "${!#}" = --isolated-build
+fi
+echo "finish $4" >> events
+test "$4" != "$FAIL"
+""")
+            fake.chmod(0o700)
+            for failure in ("", "phone", "tablet"):
+                dest = base / (failure or "pass")
+                dest.mkdir()
+                env = dict(os.environ, FAIL=failure, RUNNER_ENVIRONMENT="github-hosted",
+                           PATH=tmp + ":" + os.environ["PATH"])
+                run = subprocess.run(["bash", script, "test-sha", "out"], cwd=dest, env=env, timeout=10)
+                self.assertEqual((dest / "events").read_text().splitlines(),
+                                 ["start phone", "finish phone", "start tablet", "finish tablet"])
+                self.assertEqual(run.returncode == 0, not failure)
 
     def test_only_replaced_pr_runs_are_cancelled(self):
         workflow = Path(".github/workflows/ci.yml").read_text()

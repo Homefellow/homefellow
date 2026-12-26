@@ -1682,7 +1682,9 @@ python3 tools/harness/ask_cards.py python3 tools/harness/apple_tests.py phone \
 
 After building iOS, run both suites concurrently with
 `bash tools/harness/apple_mobile.sh "$(git rev-parse HEAD)" "$TMPDIR/mobile-results"`.
-CI uses the same command. The phone reuses the build directory. The tablet
+On a GitHub-hosted Mac the same command runs the phone first, then the
+tablet, so only one fresh simulator boots at a time. Each boot reports
+progress and has a ten-minute limit. The phone reuses the build directory. The tablet
 uses temporary Xcode derived data for its build, inventory and binary hashes.
 Each suite has separate loopback services and results. The job waits for
 both profiles and fails if either fails.
