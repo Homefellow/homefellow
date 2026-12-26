@@ -96,13 +96,19 @@ final class HouseholdEntryUITests: XCTestCase {
         XCTAssertTrue(inverter.buttons["Add the inverter"].firstMatch.isEnabled)
     }
 
+    // The list can expose both actions before the Insurance screen has finished opening.
+    private func tapInsuranceAction(_ button: XCUIElement, in app: XCUIApplication,
+                                    file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(button.waitForExistence(timeout: 10), file: file, line: line)
+        XCTAssertTrue(app.navigationBars["Insurance"].firstMatch.waitForExistence(timeout: 6), file: file, line: line)
+        button.waitForTapTarget(in: app, file: file, line: line)
+        button.tap()
+    }
+
     func testHealthInsuranceCanStartWithCompanyAndNoPolicyNumber() throws {
         let app = try launch("home-insurance", phoneOnly: false)
         let health = app.buttons["household.add.health_insurance"].firstMatch
-        XCTAssertTrue(health.waitForExistence(timeout: 10))
-        XCTAssertTrue(app.navigationBars["Insurance"].firstMatch.waitForExistence(timeout: 6))
-        health.waitForTapTarget(in: app)
-        health.tap()
+        tapInsuranceAction(health, in: app)
         let company = app.buttons["Aetna"].firstMatch
         XCTAssertTrue(company.waitForExistence(timeout: 6))
         company.tap()
@@ -117,9 +123,7 @@ final class HouseholdEntryUITests: XCTestCase {
 
     func testCompanyAloneDoesNotAssumeCoverage() throws {
         let app = try launch("home-insurance", phoneOnly: false)
-        let add = app.buttons["Add by company name"].firstMatch
-        XCTAssertTrue(add.waitForExistence(timeout: 10))
-        add.tap()
+        tapInsuranceAction(app.buttons["Add by company name"].firstMatch, in: app)
         let name = app.textFields["provider.name"].firstMatch
         XCTAssertTrue(name.waitForExistence(timeout: 5))
         name.tap()
@@ -130,8 +134,7 @@ final class HouseholdEntryUITests: XCTestCase {
         save.tap()
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Aetna'")).firstMatch.waitForExistence(timeout: 5))
         let health = app.buttons["household.add.health_insurance"].firstMatch
-        XCTAssertTrue(health.exists)
-        health.tap()
+        tapInsuranceAction(health, in: app)
         let existing = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Open to add insurance type'")).firstMatch
         XCTAssertTrue(existing.waitForExistence(timeout: 5))
         existing.tap()
