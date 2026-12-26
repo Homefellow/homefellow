@@ -471,11 +471,15 @@ jobs:
           if-no-files-found: error
 
   ios:
-    name: iOS (Simulator Build & Tests)
+    name: iOS (${{ matrix.profile }})
     needs: changes
     if: needs.changes.outputs.ios == 'true'
     runs-on: macos-26
     timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [phone, tablet]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -491,32 +495,37 @@ jobs:
           rustup target add aarch64-apple-ios-sim
 
       - name: Check isolated staging ios build
-        if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
+        if: matrix.profile == 'phone' && (github.event_name == 'workflow_dispatch' || github.event_name == 'schedule')
         run: python3 -IB scripts/channel.py build staging ios --archive "$RUNNER_TEMP/staging-ios"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
+        if: matrix.profile == 'phone' && (github.event_name == 'workflow_dispatch' || github.event_name == 'schedule')
         with:
           name: staging-ios-${{ github.run_attempt }}
           path: ${{ runner.temp }}/staging-ios/build.json
           retention-days: ${{ github.event_name == 'pull_request' && 3 || 14 }}
           if-no-files-found: error
 
-      - name: Build iOS app for simulator (debug-only on PRs; full Debug + Release leak check on main)
+      - name: Build simulator app (phone also checks Release outside PRs)
         working-directory: apps/ios
         run: |
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
+          if [ "${{ github.event_name }}" = "pull_request" ] || [ "${{ matrix.profile }}" = "tablet" ]; then
             sh build.sh --debug-only
           else
             sh build.sh
           fi
 
-      - name: Installed phone and tablet tests with two loopback mailboxes and scripted Ask
-        run: bash tools/harness/apple_mobile.sh "$GITHUB_SHA" receipts
+      - name: Installed ${{ matrix.profile }} tests with loopback mailboxes and scripted Ask
+        env:
+          PROFILE: ${{ matrix.profile }}
+        run: |
+          mkdir -p receipts
+          python3 tools/harness/ask_cards.py python3 tools/harness/apple_tests.py \
+            "$PROFILE" --revision "$GITHUB_SHA" --output "receipts/$PROFILE.json"
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: receipt-${{ github.run_attempt }}-ios
-          path: receipts/*.json
+          name: receipt-${{ github.run_attempt }}-ios-${{ matrix.profile }}
+          path: receipts/${{ matrix.profile }}.json
           retention-days: ${{ github.event_name == 'pull_request' && 3 || 14 }}
           if-no-files-found: error
 

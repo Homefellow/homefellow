@@ -1680,14 +1680,18 @@ python3 tools/harness/ask_cards.py python3 tools/harness/apple_tests.py phone \
   --pairs --revision "$(git rev-parse HEAD)" --output "$TMPDIR/phone.json"
 ```
 
-After building iOS, run both suites concurrently with
+Hosted CI gives each profile a separate Mac, app build and simulator.
+Both profiles start their loopback mailboxes before booting. Each uploads
+its own result under `receipt-<attempt>-ios-phone` or `receipt-<attempt>-ios-tablet`.
+CI Status checks the revision, attempt, full inventories and complementary
+phone and tablet coverage together. A failure leaves the other job running.
+
+For a local run after building iOS, use
 `bash tools/harness/apple_mobile.sh "$(git rev-parse HEAD)" "$TMPDIR/mobile-results"`.
-On a GitHub-hosted Mac the same command runs the phone first, then the
-tablet, so only one fresh simulator boots at a time. Each boot reports
-progress and has a ten-minute limit. The phone reuses the build directory. The tablet
-uses temporary Xcode derived data for its build, inventory and binary hashes.
-Each suite starts all its loopback mailboxes before booting its simulator.
-The job keeps separate results, waits for both profiles and fails if either fails.
+The wrapper runs both suites concurrently on a local Mac. The tablet uses
+temporary derived data to avoid overlapping Xcode writes. If invoked on
+a single GitHub-hosted Mac, this wrapper runs the profiles in sequence.
+Each simulator boot reports progress and has a ten-minute limit.
 
 The household entry, grocery interaction and forecast UI tests set
 `HFPreviewAtPlace=1` in the launched app's environment. In Debug this

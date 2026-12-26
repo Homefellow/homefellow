@@ -327,6 +327,19 @@ class RequiredResults(unittest.TestCase):
         self.assertIn("path: ${{ runner.temp }}/integration.json", block[1])
         self.assertLess(final.index("ci.py verify"), final.index("integration.json"))
 
+    def test_hosted_apple_profiles_use_distinct_workers_and_records(self):
+        workflow = Path(".github/workflows/ci.yml").read_text()
+        ios = workflow.split("\n  ios:\n")[1].split("\n  macos:\n")[0]
+        self.assertIn("fail-fast: false", ios)
+        self.assertIn("profile: [phone, tablet]", ios)
+        self.assertIn("tools/harness/ask_cards.py python3 tools/harness/apple_tests.py", ios)
+        self.assertIn('PROFILE: ${{ matrix.profile }}', ios)
+        self.assertIn('"$PROFILE" --revision "$GITHUB_SHA" --output "receipts/$PROFILE.json"', ios)
+        self.assertIn("path: receipts/${{ matrix.profile }}.json", ios)
+        self.assertEqual(ios.count("matrix.profile == 'phone' &&"), 2)
+        self.assertIn("sh build.sh --debug-only", ios)
+        self.assertIn("sh build.sh\n", ios)
+
     def test_workflow_wiring(self):
         workflow = Path(".github/workflows/ci.yml").read_text().split("\njobs:\n")[1]
         jobs = set(re.findall(r"^  ([\w-]+):$", workflow, re.M))
@@ -350,7 +363,7 @@ class RequiredResults(unittest.TestCase):
         self.assertIn("needs: [changes, browser-build]", workflow)
         self.assertIn("needs.browser-build.outputs.manifest", workflow)
         self.assertIn('["smoke","1","2","3","4","5","6"]', workflow)
-        for group in ("ios", "macos", "android", "browser-plan", "browser-${{ matrix.suite }}"):
+        for group in ("ios-${{ matrix.profile }}", "macos", "android", "browser-plan", "browser-${{ matrix.suite }}"):
             self.assertIn("name: receipt-${{ github.run_attempt }}-" + group, workflow)
         for job, area in ci.JOBS.items():
             block = workflow.split(f"\n  {job}:\n")[1]

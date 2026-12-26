@@ -172,7 +172,8 @@ class Strict(unittest.TestCase):
             target = "HomefellowMacTests/" if mac else "HomefellowTests/"
             inventory = [("HomefellowUITests/" if not mac and "UITests/" in name else target) + name
                          for name in sorted(cases)]
-            self.write(f"receipts/receipt-2-{'macos' if mac else 'ios'}/{profile}.json", dict(
+            group = "macos" if mac else f"ios-{profile}"
+            self.write(f"receipts/receipt-2-{group}/{profile}.json", dict(
                 common, profile=profile, builds={"Homefellow": "1" * 64}, focused=False, exit=0,
                 destination="platform=macOS,arch=arm64" if mac else f"platform=iOS Simulator,id={profile}",
                 system="macOS fixture" if mac else "iOS fixture", reduced_motion=False,
@@ -228,6 +229,16 @@ class Strict(unittest.TestCase):
             verify()
         jobs["macos"]["result"] = "success"
         self.write(status, dict(common, jobs=jobs))
-        (self.root / "receipts/receipt-2-ios/tablet.json").unlink()
+        phone = self.root / "receipts/receipt-2-ios-phone/phone.json"
+        tablet = self.root / "receipts/receipt-2-ios-tablet/tablet.json"
+        original = tablet.read_bytes()
+        tablet.write_bytes(phone.read_bytes())
+        with self.assertRaisesRegex(ValueError, "Wrong profile"):
+            verify()
+        tablet.write_bytes(original)
+        tablet.rename(phone.with_name("tablet.json"))
+        with self.assertRaisesRegex(ValueError, "receipt files"):
+            verify()
+        phone.with_name("tablet.json").unlink()
         with self.assertRaisesRegex(ValueError, "receipt files"):
             verify()
