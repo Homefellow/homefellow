@@ -57,6 +57,7 @@ final class PersonalPagesUITests: XCTestCase {
             XCTAssertFalse(app.tabBars.firstMatch.isHittable, "The dock is the only tablet navigation bar")
         }
         try shot("today")
+        forecast.waitForTapTarget(in: app)
         forecast.tap()
         XCTAssertTrue(app.staticTexts["Daily forecast"].firstMatch.waitForExistence(timeout: 5))
         try shot("weather")

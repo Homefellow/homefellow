@@ -120,6 +120,7 @@ final class PhoneInteractionUITests: XCTestCase {
 
     func testSearchInAppsOpensAListAndKeepsTheIndexInBackHistory() throws {
         let app = try groceries()
+        app.tabBars.buttons["Apps"].firstMatch.waitForTapTarget(in: app)
         app.tabBars.buttons["Apps"].firstMatch.tap()
         let search = app.searchFields.firstMatch
         XCTAssertTrue(search.waitForExistence(timeout: 5))
