@@ -13,8 +13,8 @@ final class TodayLayoutUITests: XCTestCase {
     }
 
     private func launch(_ place: String, allApps: Bool = false) -> XCUIApplication {
+        if place == "today" { return XCUIApplication.interactiveToday(allApps: allApps) }
         let app = XCUIApplication()
-        if place == "today" { app.launchEnvironment["HFPreviewAtPlace"] = "1" }
         app.launchArguments = ["-HFPreview", "YES", "-HFPlace", place] + (allApps ? ["-HFPreviewAllApps", "YES"] : [])
         app.launch()
         return app

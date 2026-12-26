@@ -1,5 +1,19 @@
 import XCTest
 
+extension XCUIApplication {
+    /// An interactive Today fixture starts with its route and enabled apps in place.
+    /// Startup appearance tests deliberately exercise an ordinary launch instead.
+    static func interactiveToday(allApps: Bool, weather: String? = nil) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchEnvironment["HFPreviewAtPlace"] = "1"
+        app.launchArguments = ["-HFPreview", "YES", "-HFPlace", "today",
+                               "-HFPreviewAllApps", allApps ? "YES" : "NO"]
+        if let weather { app.launchArguments += ["-HFPreviewWeather", weather] }
+        app.launch()
+        return app
+    }
+}
+
 extension XCUIElement {
     /// On failure record the presentation state without dumping household content.
     func expectSheetContent(in app: XCUIApplication, after sender: XCUIElement,

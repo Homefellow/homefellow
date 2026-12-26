@@ -46,10 +46,7 @@ final class PersonalPagesUITests: XCTestCase {
     }
 
     func testTodayForecast() throws {
-        let app = XCUIApplication()
-        app.launchEnvironment["HFPreviewAtPlace"] = "1"
-        app.launchArguments = ["-HFPreview", "YES", "-HFPlace", "today", "-HFPreviewAllApps", "YES", "-HFPreviewWeather", "day"]
-        app.launch()
+        let app = XCUIApplication.interactiveToday(allApps: true, weather: "day")
         let forecast = app.buttons["today.weather"].firstMatch
         XCTAssertTrue(forecast.waitForExistence(timeout: 15))
         if pad {

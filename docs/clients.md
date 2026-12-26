@@ -1696,7 +1696,9 @@ Each simulator boot reports progress and has a ten-minute limit.
 The household entry, grocery interaction, Today board and forecast UI tests set
 `HFPreviewAtPlace=1` in the launched app's environment. In Debug this
 prepares a named in-memory preview before showing the first tab or page.
-It keeps fixture navigation separate from the launch fade. All subsequent
+The Today layout, app discovery and forecast interactions share the same
+launch helper. The status bar appearance check retains an ordinary launch.
+This separates fixture setup from the first tap. All subsequent
 gestures and animations run normally. Setup, launches with a saved household
 and Release builds use the normal launch path.
 
