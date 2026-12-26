@@ -20,8 +20,17 @@ maintainer explicitly gives it wider scope.
 
 ## Scope of authorization
 
-Local development and offline tests need no release approval. For pushes,
-merges, signing, uploads, deployments, private access and settings changes,
-use the authorization already given for the action, repository and destination.
-Respect narrower task limits. Group any missing permissions in one request.
+Local development and offline tests need no release approval.
+
+For work the owner assigns to a trusted agent in `Homefellow/homefellow`,
+the agent may push task branches, open and update PRs, run CI and Nightly,
+and merge through GitHub without asking again. Verify the destination,
+use the public source history and keep checks on GitHub-hosted runners.
+Merge only the exact up-to-date head after all required checks, including
+CI Status, pass and review holds are resolved. Monitor main after merging
+and report failures. Never push directly to main or bypass protection.
+
+This permission excludes forks and outside submissions. Respect narrower
+instructions. Signing, distribution, deployments, new destinations and
+changes to credentials, access or protections need separate authorization.
 [Release evidence](docs/qualification.md) grants no permission to distribute.

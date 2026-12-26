@@ -74,7 +74,9 @@ def doctor(profile):
             need("wasm-bindgen 0.2.130", probe(os.getenv("WASM_BINDGEN", "wasm-bindgen"),
                                               "--version") == "wasm-bindgen 0.2.130")
             if sdk := os.getenv("WASI_SDK_PATH"):
-                need("WASI SDK", (Path(sdk) / "bin/clang").is_file())
+                for tool in ("bin/clang", "bin/llvm-ar"):
+                    need("WASI SDK: " + tool, shutil.which(str(Path(sdk) / tool)))
+                need("WASI SDK: share/wasi-sysroot", (Path(sdk) / "share/wasi-sysroot").is_dir())
             else:
                 commands(os.getenv("CC_wasm32_wasip1", "clang"), os.getenv("AR_wasm32_wasip1", "llvm-ar-18"))
                 need("WASI_SYSROOT with wasi-libc",
@@ -103,6 +105,11 @@ def doctor(profile):
                 need(str(error), False)
             sdk = Path(os.environ.get("ANDROID_HOME", Path.home() / "Android/Sdk"))
             need("Android SDK Platform 37.2 (ANDROID_HOME)", (sdk / "platforms/android-37.2").is_dir())
+            # verify-apk.sh inspects, checks alignment and verifies the signed Dev package.
+            for tool in ("aapt2", "zipalign", "apksigner"):
+                candidates = (sdk / "build-tools").glob("*/" + tool)
+                need("Android SDK Build-Tools: " + tool,
+                     any(path.is_file() and os.access(path, os.X_OK) for path in candidates))
             need("Android NDK 29.0.14206865", (sdk / "ndk/29.0.14206865").is_dir())
             for arch in ("aarch64-linux-android", "armv7-linux-androideabi", "x86_64-linux-android"):
                 need("rustup target add " + arch, arch in targets)

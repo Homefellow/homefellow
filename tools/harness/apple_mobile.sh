@@ -15,11 +15,17 @@ run_profile() {
 
 # The phone reuses the build just verified by the build step. The tablet
 # gets a separate Xcode database, products and indexes for this invocation.
-run_profile phone &
-phone=$!
-run_profile tablet --isolated-build &
-tablet=$!
 failed=0
-wait "$phone" || failed=1
-wait "$tablet" || failed=1
+if [[ ${RUNNER_ENVIRONMENT:-} == github-hosted ]]; then
+    # Avoid two first boots and two UI suites competing on one hosted Mac.
+    (run_profile phone) || failed=1
+    (run_profile tablet --isolated-build) || failed=1
+else
+    run_profile phone &
+    phone=$!
+    run_profile tablet --isolated-build &
+    tablet=$!
+    wait "$phone" || failed=1
+    wait "$tablet" || failed=1
+fi
 exit "$failed"

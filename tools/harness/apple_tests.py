@@ -71,6 +71,12 @@ def simctl(*args):
     return subprocess.check_output(["xcrun", "simctl", *args], text=True, timeout=180).strip()
 
 
+def boot(device):
+    # A new runtime can spend several minutes migrating data on first boot.
+    # Stream progress so a timeout shows which service was still starting.
+    subprocess.run(["xcrun", "simctl", "bootstatus", device, "-b"], check=True, timeout=600)
+
+
 @contextmanager
 def simulator(profile, reduced=False):
     runtime = max((r for r in json.loads(simctl("list", "runtimes", "-j"))["runtimes"]
@@ -81,12 +87,13 @@ def simulator(profile, reduced=False):
     model = next((d for d in models if d["name"] == "iPhone 17"), models[0])
     device = simctl("create", "HF-Test-" + uuid.uuid4().hex, model["identifier"], runtime["identifier"])
     try:
-        simctl("bootstatus", device, "-b")
+        print("Booting", profile, model["name"], runtime["name"], flush=True)
+        boot(device)
         if reduced:
             # Only the simulator just created above. Verify the value via UIKit in the installed tests.
             simctl("spawn", device, "defaults", "write", "com.apple.Accessibility", "ReduceMotionEnabled", "-bool", "true")
             simctl("shutdown", device)
-            simctl("bootstatus", device, "-b")
+            boot(device)
         print(profile, model["name"], runtime["name"], "reduced motion" if reduced else "default", flush=True)
         yield "platform=iOS Simulator,id=" + device, model["name"], runtime["name"]
     finally:

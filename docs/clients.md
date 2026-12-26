@@ -1682,10 +1682,19 @@ python3 tools/harness/ask_cards.py python3 tools/harness/apple_tests.py phone \
 
 After building iOS, run both suites concurrently with
 `bash tools/harness/apple_mobile.sh "$(git rev-parse HEAD)" "$TMPDIR/mobile-results"`.
-CI uses the same command. The phone reuses the build directory. The tablet
+On a GitHub-hosted Mac the same command runs the phone first, then the
+tablet, so only one fresh simulator boots at a time. Each boot reports
+progress and has a ten-minute limit. The phone reuses the build directory. The tablet
 uses temporary Xcode derived data for its build, inventory and binary hashes.
 Each suite has separate loopback services and results. The job waits for
 both profiles and fails if either fails.
+
+The household entry, grocery interaction and forecast UI tests set
+`HFPreviewAtPlace=1` in the launched app's environment. In Debug this
+prepares a named in-memory preview before showing the first tab or page.
+It keeps fixture navigation separate from the launch fade. All subsequent
+gestures and animations run normally. Setup, launches with a saved household
+and Release builds use the normal launch path.
 
 Each mobile run creates and retires one simulator. Add `--reduced-motion` to
 the phone or tablet command to check setup and board changes with Reduce

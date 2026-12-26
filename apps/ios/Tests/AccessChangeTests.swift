@@ -223,6 +223,28 @@ final class AccessChangeTests: XCTestCase {
     }
 
     #if canImport(UIKit)
+    #if DEBUG
+    func testPreviewPageWaitsForItsIdAndOpensOnlyOnce() async throws {
+        let store = HomeStore(runner: PreviewRunner(), preview: true)
+        let router = Router()
+        let previous = HomeDebug.openName
+        defer { HomeDebug.openName = previous }
+        router.go(to: "page-biscuit")
+        HomeDebug.openRequestedPage(in: store, router: router)
+        XCTAssertTrue(router.homePath.isEmpty)
+        XCTAssertEqual(HomeDebug.openName, "Biscuit")
+
+        await store.refresh()
+        let item = try XCTUnwrap(store.everyone.first { $0.name == "Biscuit" })
+        HomeDebug.openRequestedPage(in: store, router: router)
+        XCTAssertEqual(router.homePath, [.page(item.id)])
+        XCTAssertNil(HomeDebug.openName)
+        router.homePath = []
+        HomeDebug.openRequestedPage(in: store, router: router)
+        XCTAssertTrue(router.homePath.isEmpty)
+    }
+    #endif
+
     func testLaunchWaitsForTodayOnlyWhileItIsTheDestination() {
         let router = Router()
         XCTAssertTrue(LaunchHold.waits(for: router, todayLoaded: false))
