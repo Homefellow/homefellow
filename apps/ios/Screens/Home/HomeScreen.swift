@@ -339,16 +339,11 @@ struct HomeScreen: View {
                 FrameMeter.shared.mark("cycle-done")
             }
         }
-        if let name = HomeDebug.openName {
+        if HomeDebug.openName != nil {
             Task {
-                // The Riveras' ids are made by the core: find the one by name once the lists are read.
                 for _ in 0..<40 where HomeDebug.openName != nil {
-                    if let e = store.everyone.first(where: { $0.name == name }) {
-                        HomeDebug.openName = nil
-                        router.open(e.id)
-                        HomeDebug.afterOpen?(e.id)
-                        return
-                    }
+                    HomeDebug.openRequestedPage(in: store, router: router)
+                    if HomeDebug.openName == nil { return }
                     try? await Task.sleep(for: .milliseconds(250))
                 }
             }
@@ -486,6 +481,16 @@ struct HomeSearchResults: View {
 enum HomeDebug {
     static var search: String?
     static var openName: String?
+
+    /// Resolve the core's generated id once the lists are available. Consume the request
+    /// before navigating so a later view appearance cannot reopen the same page.
+    static func openRequestedPage(in store: HomeStore, router: Router) {
+        guard let name = openName, let item = store.everyone.first(where: { $0.name == name }) else { return }
+        openName = nil
+        router.open(item.id)
+        afterOpen?(item.id)
+    }
+
     /// The page cycle for measuring has run (once a launch).
     static var cycled = false
     static var afterOpen: ((RowID) -> Void)?

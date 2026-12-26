@@ -11,6 +11,7 @@ final class PhoneInteractionUITests: XCTestCase {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "Uses the iPhone tab bar")
         continueAfterFailure = false
         let app = XCUIApplication()
+        app.launchEnvironment["HFPreviewAtPlace"] = "1"
         app.launchArguments = ["-HFPreview", "YES", "-HFPreviewAllApps", "YES", "-HFPlace", "groceries"]
         app.launch()
         XCTAssertTrue(app.buttons["Milk"].firstMatch.waitForExistence(timeout: 15), app.debugDescription)

@@ -87,6 +87,11 @@ final class AppModel {
         }
         if let place = options.place {
             router.go(to: place)
+            // For an installed preview test, start the stack on the requested page.
+            // The normal deferred lookup in HomeScreen still handles an unread list.
+            if options.preparePreview {
+                HomeDebug.openRequestedPage(in: store, router: router)
+            }
             Task { await PlaceMark.markShown(place, store: store, router: router) }
         }
         #endif
@@ -103,8 +108,26 @@ final class AppModel {
 struct AppRoot: View {
     let app: AppModel
 
+    #if DEBUG
+    // Mount the named in-memory fixture only once the store and route agree.
+    // Otherwise the initial tab change, page push and launch fade can overlap.
+    @State private var preparingPreview = LaunchOptions.current.preparePreview
+
+    @ViewBuilder private var content: some View {
+        if LaunchOptions.current.preparePreview {
+            ZStack {
+                if !preparingPreview { RootView() }
+            }
+        } else {
+            RootView()
+        }
+    }
+    #else
+    private var content: some View { RootView() }
+    #endif
+
     var body: some View {
-        RootView()
+        content
             // Frames dropped and main-thread time, over every screen, with `-HFFrameMeter YES`.
             .frameMeter()
             .environment(app.store)
@@ -117,6 +140,9 @@ struct AppRoot: View {
                 WakingDelegate.store = app.store
                 Waking.shared.start()
                 await app.launch()
+                #if DEBUG
+                if preparingPreview { preparingPreview = false }
+                #endif
             }
             // Opened before the first unlock since a restart: try again once the Keychain can be read.
             .onReceive(NotificationCenter.default.publisher(for: UIApplication.protectedDataDidBecomeAvailableNotification)) { _ in
@@ -292,6 +318,10 @@ struct LaunchOptions {
     /// The mailbox households start at: the build setting (Info.plist's HFMailboxAddress).
     var mailbox: String?
 
+    #if DEBUG
+    var preparePreview = false
+    #endif
+
     static let current: LaunchOptions = {
         var o = LaunchOptions()
         let built = Bundle.main.object(forInfoDictionaryKey: "HFMailboxAddress") as? String
@@ -302,6 +332,7 @@ struct LaunchOptions {
         o.previewEmpty = d.bool(forKey: "HFPreviewEmpty")
         o.seedMailbox = d.string(forKey: "HFSeedMailbox")
         o.place = d.string(forKey: "HFPlace")
+        o.preparePreview = o.preview && o.place != nil && ProcessInfo.processInfo.environment["HFPreviewAtPlace"] == "1"
         if AppleChannel.current.independent == nil {
             o.mailbox = d.string(forKey: "HFMailbox") ?? o.mailbox
         }

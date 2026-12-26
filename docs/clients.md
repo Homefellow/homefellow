@@ -1689,6 +1689,13 @@ uses temporary Xcode derived data for its build, inventory and binary hashes.
 Each suite has separate loopback services and results. The job waits for
 both profiles and fails if either fails.
 
+The household entry, grocery interaction and forecast UI tests set
+`HFPreviewAtPlace=1` in the launched app's environment. In Debug this
+prepares a named in-memory preview before showing the first tab or page.
+It keeps fixture navigation separate from the launch fade. All subsequent
+gestures and animations run normally. Setup, launches with a saved household
+and Release builds use the normal launch path.
+
 Each mobile run creates and retires one simulator. Add `--reduced-motion` to
 the phone or tablet command to check setup and board changes with Reduce
 Motion enabled in that simulator. The Mac tests use an isolated

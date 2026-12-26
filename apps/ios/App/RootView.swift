@@ -22,7 +22,11 @@ struct RootView: View {
     /// The launch still stays over the tabs until Today's first read has landed, so Today's first frame already
     /// holds everything it will show (no card popping in a frame late, no "Nothing needs you" flash): only on a
     /// launch, never after setup's own ending.
+    #if DEBUG
+    @State private var launchHeld = !LaunchOptions.current.preparePreview
+    #else
     @State private var launchHeld = true
+    #endif
 
     var body: some View {
         ZStack {
