@@ -1,6 +1,17 @@
 import XCTest
 
 extension XCUIElement {
+    /// On failure record the presentation state without dumping household content.
+    func expectSheetContent(in app: XCUIApplication, after sender: XCUIElement,
+                            file: StaticString = #filePath, line: UInt = #line) {
+        guard !waitForExistence(timeout: 5) else { return }
+        XCTFail("Sheet content missing after tap. Foreground: \(app.state == .runningForeground), "
+            + "sender visible: \(sender.exists && sender.isHittable), sheets: \(app.sheets.count), "
+            + "alerts: \(app.alerts.count), keyboards: \(app.keyboards.count), "
+            + "windows: \(app.windows.count), orientation: \(XCUIDevice.shared.orientation.rawValue)",
+            file: file, line: line)
+    }
+
     /// Preview navigation can publish a destination before the first tap reaches it.
     /// Require two matching, interactive snapshots. Never send the gesture twice.
     func waitForTapTarget(in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {

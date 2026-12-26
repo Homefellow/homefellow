@@ -60,7 +60,7 @@ final class PersonalPagesUITests: XCTestCase {
         try shot("today")
         forecast.waitForTapTarget(in: app)
         forecast.tap()
-        XCTAssertTrue(app.staticTexts["Daily forecast"].firstMatch.waitForExistence(timeout: 5))
+        app.staticTexts["Daily forecast"].firstMatch.expectSheetContent(in: app, after: forecast)
         try shot("weather")
         app.buttons["Done"].firstMatch.tap()
         XCTAssertTrue(forecast.waitForExistence(timeout: 5))

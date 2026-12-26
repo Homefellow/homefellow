@@ -123,9 +123,10 @@ final class HouseholdEntryUITests: XCTestCase {
 
     func testCompanyAloneDoesNotAssumeCoverage() throws {
         let app = try launch("home-insurance", phoneOnly: false)
-        tapInsuranceAction(app.buttons["Add by company name"].firstMatch, in: app)
+        let company = app.buttons["Add by company name"].firstMatch
+        tapInsuranceAction(company, in: app)
         let name = app.textFields["provider.name"].firstMatch
-        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        name.expectSheetContent(in: app, after: company)
         name.tap()
         name.typeText("aet")
         app.buttons["Aetna"].firstMatch.tap()
