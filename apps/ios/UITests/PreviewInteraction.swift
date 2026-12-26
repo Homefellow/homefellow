@@ -6,15 +6,18 @@ extension XCUIElement {
     func waitForTapTarget(in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
         var previous: CGRect?
         let ready = NSPredicate { _, _ in
-            guard app.state == .runningForeground, self.exists, self.isEnabled, self.isHittable else {
+            // Reading each attribute separately can span multiple layouts. On a busy
+            // simulator even one accessibility lookup can take several seconds.
+            guard app.state == .runningForeground, let target = try? self.snapshot(),
+                  target.isEnabled, self.isHittable else {
                 previous = nil
                 return false
             }
-            let current = self.frame
+            let current = target.frame
             defer { previous = current }
             return !current.isEmpty && current == previous
         }
-        let result = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: ready, object: nil)], timeout: 12)
+        let result = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: ready, object: nil)], timeout: 24)
         if result != .completed {
             XCTFail("Tap target did not settle. Foreground: \(app.state == .runningForeground), "
                 + "exists: \(exists), hittable: \(exists && isHittable), sheets: \(app.sheets.count), "

@@ -100,6 +100,8 @@ final class HouseholdEntryUITests: XCTestCase {
         let app = try launch("home-insurance", phoneOnly: false)
         let health = app.buttons["household.add.health_insurance"].firstMatch
         XCTAssertTrue(health.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.navigationBars["Insurance"].firstMatch.waitForExistence(timeout: 6))
+        health.waitForTapTarget(in: app)
         health.tap()
         let company = app.buttons["Aetna"].firstMatch
         XCTAssertTrue(company.waitForExistence(timeout: 6))
@@ -1116,7 +1118,11 @@ final class HouseholdEntryUITests: XCTestCase {
         let app = try launch("home-pets", phoneOnly: false)
         let vet = app.buttons["household.add.vet"].firstMatch
         XCTAssertTrue(vet.waitForExistence(timeout: 12))
+        XCTAssertTrue(app.navigationBars["Pets"].firstMatch.waitForExistence(timeout: 6))
+        vet.waitForTapTarget(in: app)
         vet.tap()
+        // The practice name alone cannot tell us whether the sheet is ready.
+        XCTAssertTrue(app.navigationBars["Vet"].firstMatch.waitForExistence(timeout: 6))
         let clinic = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Paws & Claws'")).firstMatch
         XCTAssertTrue(clinic.waitForExistence(timeout: 5))
         clinic.waitForTapTarget(in: app)
