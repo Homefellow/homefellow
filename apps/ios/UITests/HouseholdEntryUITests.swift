@@ -478,11 +478,17 @@ final class HouseholdEntryUITests: XCTestCase {
         save.tap()
         XCTAssertTrue(app.buttons["service.add"].firstMatch.waitForExistence(timeout: 8))
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Oil change'")).firstMatch.waitForExistence(timeout: 5))
+        // The save confirmation shares the Log again row. Its expiry can move
+        // the menu anchor between the lookup and the tap, especially on iPad.
+        XCTAssertTrue(app.buttons["Undo"].firstMatch.waitForNonExistence(timeout: 15))
         let repeatJob = app.buttons["service.repeat"].firstMatch
         XCTAssertTrue(repeatJob.waitForExistence(timeout: 5))
         repeatJob.waitForTapTarget(in: app)
         repeatJob.tap()
-        app.buttons["Oil change"].firstMatch.tap()
+        let repeatOil = app.buttons["Oil change"].firstMatch
+        XCTAssertTrue(repeatOil.waitForExistence(timeout: 5))
+        repeatOil.waitForTapTarget(in: app)
+        repeatOil.tap()
         XCTAssertTrue(oil.waitForExistence(timeout: 5))
         XCTAssertTrue(oil.isSelected)
         XCTAssertFalse(save.isEnabled)
