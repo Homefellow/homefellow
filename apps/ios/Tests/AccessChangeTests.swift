@@ -229,13 +229,13 @@ final class AccessChangeTests: XCTestCase {
         let router = Router()
         let previous = HomeDebug.openName
         defer { HomeDebug.openName = previous }
-        router.go(to: "page-furnace")
+        router.go(to: "page-biscuit")
         HomeDebug.openRequestedPage(in: store, router: router)
         XCTAssertTrue(router.homePath.isEmpty)
-        XCTAssertEqual(HomeDebug.openName, "The furnace")
+        XCTAssertEqual(HomeDebug.openName, "Biscuit")
 
         await store.refresh()
-        let item = try XCTUnwrap(store.everyone.first { $0.name == "The furnace" })
+        let item = try XCTUnwrap(store.everyone.first { $0.name == "Biscuit" })
         HomeDebug.openRequestedPage(in: store, router: router)
         XCTAssertEqual(router.homePath, [.page(item.id)])
         XCTAssertNil(HomeDebug.openName)
