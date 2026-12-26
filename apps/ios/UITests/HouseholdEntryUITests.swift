@@ -96,6 +96,17 @@ final class HouseholdEntryUITests: XCTestCase {
         XCTAssertTrue(inverter.buttons["Add the inverter"].firstMatch.isEnabled)
     }
 
+    // Enter through the board so the navigation stack is mounted before presenting a sheet.
+    private func openArea(_ id: String, file: StaticString = #filePath, line: UInt = #line) throws -> XCUIApplication {
+        let app = try launch("home", phoneOnly: false)
+        let tile = app.buttons["household.area." + id].firstMatch
+        XCTAssertTrue(tile.waitForExistence(timeout: 12), file: file, line: line)
+        if !tile.isHittable { app.swipeUp() }
+        tile.waitForTapTarget(in: app, file: file, line: line)
+        tile.tap()
+        return app
+    }
+
     // The list can expose both actions before the Insurance screen has finished opening.
     private func tapInsuranceAction(_ button: XCUIElement, in app: XCUIApplication,
                                     file: StaticString = #filePath, line: UInt = #line) {
@@ -106,7 +117,7 @@ final class HouseholdEntryUITests: XCTestCase {
     }
 
     func testHealthInsuranceCanStartWithCompanyAndNoPolicyNumber() throws {
-        let app = try launch("home-insurance", phoneOnly: false)
+        let app = try openArea("insurance")
         let health = app.buttons["household.add.health_insurance"].firstMatch
         tapInsuranceAction(health, in: app)
         let company = app.buttons["Aetna"].firstMatch
@@ -122,7 +133,7 @@ final class HouseholdEntryUITests: XCTestCase {
     }
 
     func testCompanyAloneDoesNotAssumeCoverage() throws {
-        let app = try launch("home-insurance", phoneOnly: false)
+        let app = try openArea("insurance")
         let company = app.buttons["Add by company name"].firstMatch
         tapInsuranceAction(company, in: app)
         let name = app.textFields["provider.name"].firstMatch
@@ -1125,7 +1136,7 @@ final class HouseholdEntryUITests: XCTestCase {
     }
 
     func testPetCareLinksOnlyTheSelectedPet() throws {
-        let app = try launch("home-pets", phoneOnly: false)
+        let app = try openArea("pets")
         let vet = app.buttons["household.add.vet"].firstMatch
         XCTAssertTrue(vet.waitForExistence(timeout: 12))
         XCTAssertTrue(app.navigationBars["Pets"].firstMatch.waitForExistence(timeout: 6))
