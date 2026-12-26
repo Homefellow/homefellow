@@ -1686,8 +1686,8 @@ On a GitHub-hosted Mac the same command runs the phone first, then the
 tablet, so only one fresh simulator boots at a time. Each boot reports
 progress and has a ten-minute limit. The phone reuses the build directory. The tablet
 uses temporary Xcode derived data for its build, inventory and binary hashes.
-Each suite has separate loopback services and results. The job waits for
-both profiles and fails if either fails.
+Each suite starts all its loopback mailboxes before booting its simulator.
+The job keeps separate results, waits for both profiles and fails if either fails.
 
 The household entry, grocery interaction and forecast UI tests set
 `HFPreviewAtPlace=1` in the launched app's environment. In Debug this
