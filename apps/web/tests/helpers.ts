@@ -47,8 +47,14 @@ export function btn(page: Page | Locator, name: string | RegExp) {
 export const listsTab = /^Lists(?: \d+ items? to get)?$/
 export const dialog = (p: Page | Locator) => p.getByRole('dialog')
 export const view = (p: Page) => p.locator('.pane:visible').first()
-export const scene = async (p: Page, name: string) =>
-  p.getByLabel('Screen', { exact: true }).selectOption(name)
+export async function scene(p: Page, name: string) {
+  await p.getByLabel('Screen', { exact: true }).selectOption(name)
+  // Today has the same grocery items and entry field. Wait for the list before editing it.
+  if (name === 'groceries')
+    await expect(
+      view(p).locator('.shopping').getByRole('heading', { name: 'Groceries', exact: true }),
+    ).toBeVisible()
+}
 export const device = async (p: Page, n: number) =>
   p.getByLabel('Device', { exact: true }).selectOption(String(n))
 // A scenario starts a new WASI session, often including four separate
