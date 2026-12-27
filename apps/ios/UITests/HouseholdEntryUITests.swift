@@ -318,12 +318,29 @@ final class HouseholdEntryUITests: XCTestCase {
         XCTAssertTrue(choice.waitForExistence(timeout: 6))
         choice.tap()
         app.buttons["Save"].firstMatch.tap()
-        let undo = app.buttons["Undo"].firstMatch
-        XCTAssertTrue(undo.waitForExistence(timeout: 6))
-        XCTAssertTrue(place.label.contains("Return grille"), place.label)
-        XCTAssertTrue(size.label.contains("16 × 25 × 1"))
-        XCTAssertTrue(app.staticTexts["Carrier, in the basement."].firstMatch.exists)
-        undo.tap()
+        // Read the saved fields from the first snapshot with Undo. Separate
+        // accessibility queries can use up the entire eight-second window.
+        var saved: [XCUIElementSnapshot] = []
+        let ready = NSPredicate { _, _ in
+            guard let root = try? app.snapshot() else { return false }
+            var items: [XCUIElementSnapshot] = []
+            func visit(_ item: XCUIElementSnapshot) {
+                if item.elementType == .button || item.elementType == .staticText { items.append(item) }
+                item.children.forEach(visit)
+            }
+            visit(root)
+            guard items.contains(where: { $0.elementType == .button && $0.label == "Undo" }) else { return false }
+            saved = items
+            return true
+        }
+        let note = XCTNSPredicateExpectation(predicate: ready, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [note], timeout: 6), .completed, "Undo did not appear after saving the filter")
+        let location = try XCTUnwrap(saved.first { $0.elementType == .button && $0.identifier == "household.part.location" })
+        let filterSize = try XCTUnwrap(saved.first { $0.elementType == .button && $0.identifier == "household.part.filter_size" })
+        XCTAssertTrue(location.label.contains("Return grille"))
+        XCTAssertTrue(filterSize.label.contains("16 × 25 × 1"))
+        XCTAssertTrue(saved.contains { $0.elementType == .staticText && $0.label == "Carrier, in the basement." })
+        app.buttons["Undo"].firstMatch.tap()
         let original = app.buttons.matching(NSPredicate(format: "identifier == 'household.part.location' AND label CONTAINS 'Hall closet'")).firstMatch
         XCTAssertTrue(original.waitForExistence(timeout: 6))
         XCTAssertTrue(size.label.contains("16 × 25 × 1"))
