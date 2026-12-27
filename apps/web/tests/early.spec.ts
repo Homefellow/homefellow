@@ -1,4 +1,4 @@
-import { listsTab, openLists, view } from './helpers'
+import { listsTab, openLists, view, demoReady } from './helpers'
 import { test, expect } from '@playwright/test'
 test('Both ways through the mailbox, privacy and reload', async ({ page: p }) => {
   const errors: string[] = []
@@ -8,6 +8,7 @@ test('Both ways through the mailbox, privacy and reload', async ({ page: p }) =>
   await p.getByLabel('Layout', { exact: true }).selectOption({ label: 'iPhone' })
   await p.getByText('Explore the Riveras').click()
   await p.getByRole('button', { name: 'Skip intro' }).click()
+  await demoReady(p)
   await expect(p.getByText('Dentist')).toBeVisible()
   await p.getByLabel('Side by side').click()
   await p.getByLabel('Second device').selectOption({ label: 'Kitchen' })

@@ -153,9 +153,10 @@ same 1280 × 800 dp layout with less software rendering. Local tablet runs
 use 2560 × 1600 at 320 dpi. Both wait for queued installation broadcasts
 on API 36 and check the emulator is offline before the app opens.
 
-GitHub Actions runs the 20 browser smoke journeys serially. During full
-verification each of the six browser groups uses four Playwright workers
-inside its own Linux job. CI skips trace recording.
+GitHub Actions runs the 20 browser smoke journeys serially. Full verification
+also runs six browser groups in separate Linux jobs. Groups that contain only
+WebKit tests use three Playwright workers. The other groups use four.
+CI skips trace recording.
 Local runs use two workers and keep failure traces.
 The case inventory, per-test deadlines, required results and retry checks
 are the same. To reproduce that smoke configuration after building the client,

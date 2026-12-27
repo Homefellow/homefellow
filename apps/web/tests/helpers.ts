@@ -1,22 +1,25 @@
 import { readFile } from 'node:fs/promises'
 import { type Page, type Locator, expect, test as base } from '@playwright/test'
-export const test = base.extend<{ audit: void }>({
+export const test = base.extend<{ audit: (tab: Page) => void }>({
   audit: [
     async ({ page }, use) => {
       const errors: string[] = []
-      page.on('pageerror', (error) => errors.push(error.message))
-      page.on('console', (msg) => {
-        if (msg.type() === 'error') errors.push(msg.text().slice(0, 280))
-      })
-      page.on('request', (req) => {
-        if (
-          /^https?:/.test(req.url()) &&
-          new URL(req.url()).origin !==
-            new URL(page.url() === 'about:blank' ? req.url() : page.url()).origin
-        )
-          errors.push('Unexpected request ' + new URL(req.url()).origin)
-      })
-      await use()
+      const watch = (tab: Page) => {
+        tab.on('pageerror', (error) => errors.push(error.message))
+        tab.on('console', (msg) => {
+          if (msg.type() === 'error') errors.push(msg.text().slice(0, 280))
+        })
+        tab.on('request', (req) => {
+          if (
+            /^https?:/.test(req.url()) &&
+            new URL(req.url()).origin !==
+              new URL(tab.url() === 'about:blank' ? req.url() : tab.url()).origin
+          )
+            errors.push('Unexpected request ' + new URL(req.url()).origin)
+        })
+      }
+      watch(page)
+      await use(watch)
       expect(errors).toEqual([])
     },
     { auto: true },
@@ -48,7 +51,7 @@ export const device = async (p: Page, n: number) =>
 export async function openScenario(p: Page, path: string) {
   await openDemo(p, path.replace('?', '?preview=1&'))
 }
-const demoReady = (p: Page) =>
+export const demoReady = (p: Page) =>
   expect(p.locator('.stage')).toHaveAttribute('aria-busy', 'false', { timeout: 20_000 })
 export async function openDemo(p: Page, path: string) {
   await p.goto(path)
