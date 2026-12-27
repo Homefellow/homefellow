@@ -32,7 +32,7 @@ def main_thread(report):
     main = re.search(r"^ +([0-9]{1,6}) Thread_.*?com\.apple\.main-thread\b.*$", graph, re.M)
     if not main or int(main[1]) < 2:
         return "unknown"
-    tree = re.split(r"^ +\d+ Thread_|\n\n", graph[main.end():], 1, re.M)[0]
+    tree = re.split(r"^ +\d+ Thread_|\n\n", graph[main.end():], maxsplit=1, flags=re.M)[0]
     frames = re.findall(r"^([ +!:|]+)([0-9]{1,6}) (.+)$", tree, re.M)
     if len(frames) < 2:
         return "unknown"
