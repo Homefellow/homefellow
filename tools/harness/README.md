@@ -148,6 +148,13 @@ It compares content and lets changed files acquire a new modification time on th
 Mac so two edits in one second reach the incremental compiler. Private training and benchmark
 directories, local credentials, GGUFs and Android build outputs stay off the build Mac.
 
+### Reading the iOS journey diagnostics
+
+On iPad, a failed calendar selector wait requests one accessibility snapshot
+before rotation. The selected tab describes the navigation controls. The page
+can still be loading. If only `snapshot=requested` appears, the snapshot result
+is unknown. Keep raw traces, screenshots and accessibility trees private.
+
 ## The scripts
 
 | Script | What it does |
