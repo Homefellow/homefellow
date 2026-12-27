@@ -66,7 +66,7 @@ final class PersonalPagesUITests: XCTestCase {
     func testCalendarModesAndRotation() throws {
         let app = launch("calendar-place")
         let modes = app.segmentedControls.firstMatch
-        XCTAssertTrue(modes.waitForExistence(timeout: 25), calendarSelectorDiagnostic(app))
+        XCTAssertTrue(modes.waitForExistence(timeout: 25), pad ? calendarSelectorDiagnostic(app) : "")
         if pad { turn(app, to: .landscapeLeft) }
         for label in ["Week", "Month", "Agenda"] {
             let tab = modes.buttons[label]
@@ -83,6 +83,7 @@ final class PersonalPagesUITests: XCTestCase {
 
     // XCTest evaluates the message only on failure. Read one snapshot and report only fixed tokens.
     private func calendarSelectorDiagnostic(_ app: XCUIApplication) -> String {
+        print("calendar-selector snapshot=requested")
         guard let root = try? app.snapshot() else {
             return "calendar-selector snapshot=unavailable destination=unknown shell=unknown segmented=unknown"
         }
@@ -99,11 +100,11 @@ final class PersonalPagesUITests: XCTestCase {
         }
         visit(root)
 
-        // An isolated button such as Today can also appear in page content.
+        // This fixture enables all tabs. Partial matches can be buttons in the page itself.
         let navigation: String
         if tabs.isEmpty {
             navigation = "destination=none shell=no"
-        } else if tabs.isSuperset(of: ["today", "planner"]) {
+        } else if tabs.count == destinations.count {
             let destination = selected.count == 1 ? selected.first : nil
             navigation = "destination=\(destination ?? "unknown") shell=yes"
         } else {
