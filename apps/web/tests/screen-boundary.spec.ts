@@ -16,6 +16,14 @@ test('A personal tablet recalled to Family Screen loses private content and shor
   await detail.getByLabel('Device name').fill('Travel tablet')
   await btn(detail, 'Join local device').click()
   await btn(detail, 'Open this device').click()
+  const travelTablet = 4
+  const checkTablet = async (layout: 'mac' | 'frame') => {
+    await expect(p.getByLabel('Device', { exact: true })).toHaveValue(String(travelTablet))
+    await expect(p.locator('.pane:visible')).toHaveCount(1)
+    await expect(v).toHaveAttribute('data-device', String(travelTablet))
+    await expect(v.locator('.viewport')).toHaveAttribute('data-layout', layout)
+  }
+  await checkTablet('mac')
   await btn(nav, 'Edit shortcuts').click()
   await btn(m, 'Photos').click()
   await btn(m, 'Lists').click()
@@ -24,47 +32,100 @@ test('A personal tablet recalled to Family Screen loses private content and shor
   const order = v.locator('.appTiles strong')
   await expect(order.first()).toHaveText('Photos')
   await btn(v.locator('.appLinks'), 'Birthday gifts').click()
-  await v.getByLabel('Add to Birthday gifts', { exact: true }).fill('Surprise picnic')
+  const gift = v.getByLabel('Add to Birthday gifts', { exact: true })
+  const question = v.getByLabel('Question', { exact: true })
+  const giftDraft = 'Surprise picnic'
+  const askDraft = 'Which day is the surprise?'
+  await gift.fill(giftDraft)
   await btn(nav, 'Ask').click()
-  await v.getByLabel('Question', { exact: true }).fill('Which day is the surprise?')
+  await question.fill(askDraft)
+  await expect(question).toHaveValue(askDraft)
   await btn(nav, 'Apps').click()
-  await expect(v.getByLabel('Add to Birthday gifts', { exact: true })).toHaveValue('Surprise picnic')
+  await expect(gift).toHaveValue(giftDraft)
   await device(p, 0)
   await btn(v, 'Devices').click()
   await btn(v, /^Travel tablet/).click()
   await m.getByRole('switch', { name: 'Family Screen' }).check()
-  await device(p, 4)
+
+  const checkSharedPane = async () => {
+    await checkTablet('frame')
+    await expect(nav).not.toContainText(/Ask|Household|Photos|Address book|Planner|Settings/)
+    await expect(gift.or(question), 'private editor on Family Screen').toHaveCount(0)
+    // A live edit can differ from the HTML default. Shared events may use the same words.
+    const exposed = await v.evaluate(
+      (pane, drafts) => {
+        const values = [pane.textContent ?? '']
+        const fields = pane.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input, textarea')
+        for (const field of fields) values.push(field.value, field.defaultValue)
+        return drafts.filter((draft) =>
+          values.some((value) => value.toLowerCase().includes(draft.toLowerCase())),
+        )
+      },
+      [giftDraft, askDraft],
+    )
+    expect(exposed, 'personal draft on Family Screen').toEqual([])
+  }
+  await device(p, travelTablet)
   await expect(btn(nav, 'Back to the app')).toBeVisible()
-  await expect(nav).not.toContainText(/Ask|Household|Photos|Address book|Planner|Settings/)
   await expect(v.locator('.appLibrary,.shopping,.ask,.contactList')).toHaveCount(0)
-  await expect(v.locator('input[value*="urprise"],textarea')).toHaveCount(0)
-  for (const key of ['Meta+k', 'Control+,', 'Control+9', 'Meta+4']) await p.keyboard.press(key)
-  await expect(v.locator('.appLibrary,.settingsPage,.home,.collectionList,.thread')).toHaveCount(0)
+  await checkSharedPane()
+  for (const key of ['Meta+k', 'Control+,', 'Control+9', 'Meta+4']) {
+    await p.keyboard.press(key)
+    await expect(v.locator('.appLibrary,.settingsPage,.home,.collectionList,.thread')).toHaveCount(0)
+    await checkSharedPane()
+  }
   await btn(nav, 'Apps').click()
-  await expect(m).not.toContainText(/Photos|Address book|Shortcuts|Ask/)
+  const personalApps = /Photos|Address book|Shortcuts|Ask|Edit shortcuts/
+  await expect(m).not.toContainText(personalApps)
   await expect(btn(m, 'Lists')).toBeVisible()
+  await checkSharedPane()
   await btn(m, 'Close').click()
+  await expect(m).toHaveCount(0)
+  await checkSharedPane()
   await btn(nav, listsTab).click()
   await expect(v.locator('.frameLists')).toContainText('Groceries')
   await expect(v).not.toContainText('Birthday gifts')
+  await checkSharedPane()
   await btn(v, 'Type it').click()
-  await m.getByRole('textbox').fill('Orange juice')
+  const entry = m.getByRole('textbox', { name: 'Add to groceries', exact: true })
+  await expect(entry).toBeVisible()
+  expect(await entry.inputValue(), 'shared list entry opened with a draft').toBe('')
+  await checkSharedPane()
+  await entry.fill('Orange juice')
+  await expect(entry).toHaveValue('Orange juice')
+  await checkSharedPane()
+
   await device(p, 0)
   await m.getByRole('switch', { name: 'Show Lists' }).uncheck()
-  await device(p, 4)
+  const checkWithoutLists = async () => {
+    await expect(v.getByLabel('Add to groceries', { exact: true })).toHaveCount(0)
+    await expect(btn(nav, listsTab)).toHaveCount(0)
+    await expect(v.locator('.widget.groceries')).toHaveCount(0)
+    await checkSharedPane()
+  }
+  await device(p, travelTablet)
   await expect(m).toHaveCount(0)
   await expect(btn(nav, 'Today')).toHaveAttribute('aria-current', 'page')
-  await expect(btn(nav, listsTab)).toHaveCount(0)
-  await expect(v.locator('.widget.groceries')).toHaveCount(0)
+  await checkWithoutLists()
   await btn(nav, 'Apps').click()
+  await expect(m).toBeVisible()
   await expect(btn(m, 'Lists')).toHaveCount(0)
+  await expect(m).not.toContainText(personalApps)
+  await checkWithoutLists()
   await btn(m, 'Close').click()
+  await expect(m).toHaveCount(0)
+  await checkWithoutLists()
+
   await btn(nav, 'Back to the app').click()
+  await checkTablet('mac')
+  await expect(btn(nav, 'Back to the app')).toHaveCount(0)
   await btn(nav, 'Apps').click()
   await expect(order.first()).toHaveText('Photos')
   await expect(btn(v.locator('.appLinks'), 'Birthday gifts')).toBeVisible()
+  await btn(v.locator('.appLinks'), 'Birthday gifts').click()
+  await expect(gift).toHaveValue(giftDraft)
   await btn(nav, 'Ask').click()
-  await expect(v.getByLabel('Question', { exact: true })).toHaveValue('Which day is the surprise?')
+  await expect(question).toHaveValue(askDraft)
   await clean(p)
 })
 
