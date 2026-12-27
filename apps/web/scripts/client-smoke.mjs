@@ -71,11 +71,16 @@ if (suite === 'plan') {
 const expected = part ? list(flags) : named()
 assert(expected.size, 'Empty browser test selection')
 mkdirSync('.build', { recursive: true })
-// The two long smoke journeys contend in WebKit. Full CI assigns the Linux
-// build runner to one shard at a time, with room for four Playwright workers.
+// The two long smoke journeys contend in WebKit.
 const hosted = process.env.GITHUB_ACTIONS === 'true'
 const serial = hosted && suite === 'smoke'
-const workers = serial ? 1 : hosted && part ? 4 : 2
+let workers = serial ? 1 : 2
+if (hosted && part) {
+  // WebKit-only shards hit page load timeouts with four workers. Check
+  // the listed projects because adding tests can move shard boundaries.
+  const webkitOnly = [...expected.values()].every((test) => test.engine === 'webkit')
+  workers = webkitOnly ? 3 : 4
+}
 const dir = mkdtempSync(resolve('.build/smoke-'))
 const report = dir + '/tests.json'
 const server = spawn(process.execPath, ['scripts/serve.mjs'], { env: { ...env, PORT: '0' } })
