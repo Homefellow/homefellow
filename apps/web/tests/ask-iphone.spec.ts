@@ -1,6 +1,6 @@
 import standard from '../ui/ask/release.json' with { type: 'json' }
 import compact from '../ui/ask/compact.json' with { type: 'json' }
-import { test, expect, btn, view, dialog, clean, openScenario, openDemo } from './helpers'
+import { test, expect, btn, view, dialog, clean, openScenario, openDemo, reloadDemo } from './helpers'
 
 test.use({ viewport: { width: 393, height: 852 }, hasTouch: true, isMobile: true })
 
@@ -34,20 +34,20 @@ test('An old Standard download remains selectable on iPhone, while Compact is th
   await btn(dialog(v), /Standard · 2B/).click()
   await expect(dialog(v)).toContainText('Standard needs more memory')
   await expect(btn(dialog(v), 'Open Ask')).toBeVisible()
-  await p.reload()
+  await reloadDemo(p)
   await expect(btn(v, 'Ask is saved on this device')).toBeVisible()
   await p.evaluate((hash) => {
     sessionStorage.setItem('hf:ask:in-flight', 'standard')
     localStorage.setItem('hf:ask:wifi:' + hash, 'true')
   }, compact.sha256)
-  await p.reload()
+  await reloadDemo(p)
   await expect(v).toContainText('Compact is selected to use less memory.')
   await expect(btn(v, /Get Ask for this browser · 535 MB/)).toBeVisible()
   await expect(v.locator('.questionBubble')).toHaveCount(0)
   expect(await p.evaluate(() => sessionStorage.getItem('hf:ask:in-flight'))).toBeNull()
   expect(await p.evaluate(() => localStorage.getItem('hf:ask:preferred'))).toBe(compact.sha256)
   await clean(p)
-  await p.reload()
+  await reloadDemo(p)
   await expect(btn(v, /Get Ask for this browser · 535 MB/)).toBeVisible()
   await expect(v).not.toContainText('This tab closed')
   expect(transfers).toEqual([])

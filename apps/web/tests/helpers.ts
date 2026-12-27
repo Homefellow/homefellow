@@ -48,9 +48,16 @@ export const device = async (p: Page, n: number) =>
 export async function openScenario(p: Page, path: string) {
   await openDemo(p, path.replace('?', '?preview=1&'))
 }
+const demoReady = (p: Page) =>
+  expect(p.locator('.stage')).toHaveAttribute('aria-busy', 'false', { timeout: 20_000 })
 export async function openDemo(p: Page, path: string) {
   await p.goto(path)
-  await expect(p.locator('.stage')).toHaveAttribute('aria-busy', 'false', { timeout: 20_000 })
+  await demoReady(p)
+}
+// A scenario household is never saved, so a reload repeats its whole start.
+export async function reloadDemo(p: Page) {
+  await p.reload()
+  await demoReady(p)
 }
 export async function start(p: Page, layout = 'mac', width = 1440, height = 960, empty = false) {
   await p.setViewportSize({ width, height })
