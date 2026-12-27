@@ -1,8 +1,11 @@
 """Offline XCTest streams and synthetic macOS probes. No Apple tools required."""
 import io
+from itertools import product
 import json
+import os
 from pathlib import Path
 import select
+import signal
 import subprocess
 import sys
 import threading
@@ -183,8 +186,144 @@ class Capture(unittest.TestCase):
             self.assertEqual((event["app"], event["driver"], event["simulator"]), ("unknown", result, result))
         self.assertNotIn("Private", self.log.getvalue())
 
+    def test_discovery_without_a_unique_match_differs_from_an_unclassified_stack(self):
+        def fake(*args):
+            if args[0] == "ps":
+                return "ok", rows
+            return "ok", GRAPH + "    +   12 sleep (in Private)"
+
+        for rows in (row(111, APP), row(111, APP) + "\n" + row(222, RUNNER) + "\n" + row(333, RUNNER)):
+            with patch.object(stall, "probe", fake):
+                stall.snapshot(DEVICE, 444, lambda: True)
+            event = self.events("sample")[-1]
+            self.assertEqual((event["discovery"], event["app"], event["runner"]), ("ok", "unknown", "no_unique_match"))
+        self.assertNotIn("Private", self.log.getvalue())
+
 
 class Streaming(unittest.TestCase):
+    def relay(self, program, device=None):
+        with (io.TextIOWrapper(io.BytesIO()) as out, io.TextIOWrapper(io.BytesIO()) as err,
+              patch.object(sys, "stdout", out), patch.object(sys, "stderr", err)):
+            result = stall.run([sys.executable, "-IB", "-c", program], cwd=".", env={}, device=device)
+            return result.returncode, out.buffer.getvalue(), err.buffer.getvalue()
+
+    def test_retained_writer_neither_holds_the_result_nor_loses_the_tail(self):
+        # Own the extra writer here so the test never needs to orphan a grandchild.
+        launch = subprocess.Popen
+        for stream, status in product(("stdout", "stderr"), (0, 65)):
+            read, write = os.pipe()
+            with (self.subTest(stream=stream, status=status), os.fdopen(read, "rb") as reader,
+                  os.fdopen(write, "wb") as writer):
+                def start(*args, **kwargs):
+                    kwargs[stream] = writer
+                    driver = launch(*args, **kwargs)
+                    setattr(driver, stream, reader)
+                    if status:
+                        driver.wait(timeout=5)  # Both tails are already queued at the first poll.
+                    return driver
+
+                out = ((START + "\n").encode() if status else b"") + b"final\xff"
+                program = f"import os; os.write(1, {out!r}); os.write(2, b'warning'); os._exit({status})"
+                limit = threading.Timer(3, writer.close)
+                limit.start()
+                try:
+                    with patch.object(subprocess, "Popen", start), patch.object(stall, "QUIET", (.01,)):
+                        self.assertEqual(self.relay(program), (status, out, b"warning"))
+                    self.assertFalse(writer.closed)
+                finally:
+                    limit.cancel()
+                    limit.join()
+
+    def test_interrupt_and_broken_output_stop_and_reap_the_driver(self):
+        class Disconnected(io.BytesIO):
+            def write(self, data):
+                raise BrokenPipeError
+
+        command = [sys.executable, "-IB", "-c", "import os, time; os.write(1, b'output'); time.sleep(1)"]
+        selector = stall.selectors.DefaultSelector
+        for error, failure in (
+            (KeyboardInterrupt, patch.object(selector, "select", side_effect=KeyboardInterrupt)),
+            (BrokenPipeError, patch.object(sys, "stdout", io.TextIOWrapper(Disconnected()))),
+        ):
+            with (self.subTest(error=error),
+                  subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE) as driver,
+                  patch.object(subprocess, "Popen", return_value=driver), failure):
+                try:
+                    with self.assertRaises(error):
+                        stall.run(command, cwd=".", env={}, device=None)
+                    self.assertEqual(driver.returncode, -signal.SIGKILL)
+                finally:
+                    driver.kill()
+                    driver.wait()
+
+    def paused(self, prefix, suffix, status, observe, device=None):
+        # The driver waits for the observer while stderr may be mid-line.
+        program = f"""
+import os, select
+os.write(2, {prefix!r})
+assert select.select([0], [], [], 5)[0] and os.read(0, 1) == b'x'
+os.write(2, {suffix!r})
+os._exit({status})
+"""
+        launch = subprocess.Popen
+        read, write = os.pipe()
+        with (os.fdopen(read, "rb") as control, os.fdopen(write, "wb", buffering=0) as resume,
+              patch.object(subprocess, "Popen", lambda *a, **kw: launch(*a, stdin=control, **kw)),
+              patch.object(stall, "QUIET", (.01,)), observe(resume)):
+            return self.relay(program, device)
+
+    def test_stderr_fragments_survive_taps_and_asynchronous_samples(self):
+        prefix = (START + "\nt = 1.00s " + LATER + "\n").encode() + b"warning\xff"
+        snapshot = stall.snapshot
+        seen = []
+
+        def observe(resume):
+            def capture(*args, **kwargs):
+                snapshot(*args, **kwargs)
+                seen.append(sys.stderr.buffer.getvalue())
+                resume.write(b"x")
+            return patch.object(stall, "snapshot", capture)
+
+        for suffix in (b" continued\n", b" continued\nnext", b""):
+            with self.subTest(suffix=suffix):
+                status, out, err = self.paused(prefix, suffix, 65, observe)
+                self.assertEqual((status, out), (65, b""))
+                self.assertEqual(seen.pop(), prefix)  # Already relayed before the driver resumed.
+                raw = b"".join(line for line in err.splitlines(keepends=True) if not line.startswith(b"{"))
+                self.assertEqual(raw, prefix + (suffix or b"\n"))
+                events = [json.loads(line)["bookmark"] for line in err.splitlines() if line.startswith(b"{")]
+                self.assertEqual(events, ["tap", "silence", "sample"])
+
+    def test_worker_start_and_observer_errors_are_private_and_preserve_the_result(self):
+        suffix = (END + "\n" + START + "\nt = 2.00s " + LATER + "\n" + END + "\n").encode()
+        emit = stall.emit
+
+        def observe(resume):
+            def release(event, **fields):
+                emit(event, **fields)
+                if event == "sample":
+                    resume.write(b"x")
+            return patch.object(stall, "emit", release)
+
+        for target, name, status in ((threading.Thread, "start", 0), (stall, "ThreadPoolExecutor", 65),
+                                      (stall, "snapshot", 65), (stall, "probe", 0)):
+            with self.subTest(name=name), patch.object(target, name, side_effect=RuntimeError("Private")):
+                result, out, err = self.paused((START + "\n").encode(), suffix, status, observe,
+                                               DEVICE if name == "probe" else None)
+                self.assertEqual((result, out), (status, b""))
+                self.assertNotIn(b"Private", err)
+                self.assertIn(suffix, err)
+                events = [json.loads(line) for line in err.splitlines() if line.startswith(b"{")]
+                self.assertEqual([e["bookmark"] for e in events], ["silence", "sample", "tap"])
+                self.assertEqual(events[1]["discovery"], "unavailable")
+
+    def test_watch_failure_does_not_stop_the_raw_relay(self):
+        out = (START + "\n").encode() + b"final"
+        program = f"import os; os.write(1, {out!r}); os.write(2, b'warning'); os._exit(65)"
+        for target, name in ((stall, "Watch"), (stall.Watch, "line"), (stall.Watch, "tick")):
+            with self.subTest(name=name), patch.object(target, name, side_effect=RuntimeError("Private")):
+                self.assertEqual(self.relay(program), (65, out, b"warning"))
+
     def test_unrelated_output_is_byte_exact_on_both_streams(self):
         command = [sys.executable, "-IB", "-c",
                    r"import os; os.write(1, b'x' * 100000 + b'\xff'); os.write(2, b'\r\nerror\x80')"]
