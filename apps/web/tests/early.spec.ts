@@ -1,5 +1,4 @@
-import { listsTab, openLists, view, demoReady } from './helpers'
-import { test, expect } from '@playwright/test'
+import { test, expect, listsTab, openLists, view, demoReady } from './helpers'
 test('Both ways through the mailbox, privacy and reload', async ({ page: p }) => {
   const errors: string[] = []
   p.on('pageerror', (e) => errors.push(e.message))

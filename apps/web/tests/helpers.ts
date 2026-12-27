@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises'
 import { type Page, type Locator, expect, test as base } from '@playwright/test'
 export const test = base.extend<{ audit: (tab: Page) => void }>({
   audit: [
-    async ({ page }, use) => {
+    async ({ page, browserName }, use) => {
       const errors: string[] = []
       const watch = (tab: Page) => {
         tab.on('pageerror', (error) => errors.push(error.message))
@@ -19,6 +19,11 @@ export const test = base.extend<{ audit: (tab: Page) => void }>({
         })
       }
       watch(page)
+      // On Linux, WebKit can swap processes before Playwright sees the first
+      // request (microsoft/playwright#42957). Pass it through once so Playwright
+      // sees it before the response. Keep real headers and subsequent requests.
+      if (process.platform === 'linux' && browserName === 'webkit')
+        await page.route('**/*', (route) => route.fallback(), { times: 1 })
       await use(watch)
       expect(errors).toEqual([])
     },
