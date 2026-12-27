@@ -64,6 +64,7 @@ struct HouseholdCatalogGrid: View {
                 .accessibilityIdentifier("household.area." + content.id.rawValue)
             }
         }
+        .accessibilityElement(children: .contain)
     }
 }
 
