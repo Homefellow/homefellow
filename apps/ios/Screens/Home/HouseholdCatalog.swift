@@ -19,7 +19,6 @@ struct HouseholdCatalogGrid: View {
         let groups = HouseholdLater.groups(areas)
         let minimum: CGFloat = size >= .xxLarge ? 270 : (width >= 560 ? 180 : 150)
         let count = size.isAccessibilitySize ? 1 : max(1, min(4, Int((width + Space.s) / (minimum + Space.s))))
-        let columns = Array(repeating: GridItem(.flexible(), spacing: Space.s), count: count)
         if !areas.isEmpty && areas.allSatisfy({ $0.saved.isEmpty }) {
             Text(HouseholdArea.firstUse).hfText(.body).foregroundStyle(Palette.ink2)
         }
@@ -56,7 +55,7 @@ struct HouseholdCatalogGrid: View {
                 }
             }
         }
-        LazyVGrid(columns: columns, spacing: Space.s) {
+        HouseholdAreaLayout(columns: count, minimum: minimum, spacing: Space.s) {
             ForEach(areas) { content in
                 NavigationLink(value: Pushed.householdArea(content.id)) {
                     HouseholdAreaTile(content: content)
@@ -65,6 +64,45 @@ struct HouseholdCatalogGrid: View {
                 .accessibilityIdentifier("household.area." + content.id.rawValue)
             }
         }
+    }
+}
+
+/// The catalog has at most eight areas. Keep one flat set of links as the number of columns changes.
+private struct HouseholdAreaLayout: Layout {
+    let columns: Int
+    let minimum: CGFloat
+    let spacing: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let ideal = CGFloat(columns) * minimum + CGFloat(columns - 1) * spacing
+        let offered = proposal.width ?? ideal
+        let width = offered.isFinite ? max(0, offered) : ideal
+        return CGSize(width: width, height: arrange(subviews, width: width))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        _ = arrange(subviews, width: bounds.width, origin: bounds.origin)
+    }
+
+    /// Measure each row at its final column width, including a short last row. Only place when given an origin.
+    private func arrange(_ subviews: Subviews, width: CGFloat, origin: CGPoint? = nil) -> CGFloat {
+        let tile = max(0, (width - CGFloat(columns - 1) * spacing) / CGFloat(columns))
+        let measure = ProposedViewSize(width: tile, height: nil)
+        var height: CGFloat = 0
+        for start in stride(from: 0, to: subviews.count, by: columns) {
+            let row = subviews[start..<min(start + columns, subviews.count)]
+            let tallest = row.map { $0.sizeThatFits(measure).height }.max() ?? 0
+            if start > 0 { height += spacing }
+            if let origin {
+                let size = ProposedViewSize(width: tile, height: tallest)
+                for (column, link) in row.enumerated() {
+                    let x = origin.x + CGFloat(column) * (tile + spacing)
+                    link.place(at: CGPoint(x: x, y: origin.y + height), proposal: size)
+                }
+            }
+            height += tallest
+        }
+        return height
     }
 }
 
