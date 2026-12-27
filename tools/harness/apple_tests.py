@@ -245,14 +245,9 @@ def main():
             "-destination", destination, "-derivedDataPath", str(derived), "-parallel-testing-enabled", "NO",
             *flags,
         ]
-        command = ["xcodebuild", "test", *options, "-resultBundlePath", str(bundle)]
-        if profile == "phone" and not args.pairs:
-            # Only the full phone suite runs the bookmark journey on this destination.
-            import apple_stall
-
-            result = apple_stall.run(command, cwd=app, env=env, device=destination.split("id=")[1])
-        else:
-            result = subprocess.run(command, cwd=app, env=env)
+        result = subprocess.run([
+            "xcodebuild", "test", *options, "-resultBundlePath", str(bundle),
+        ], cwd=app, env=env)
         tree = json.loads(subprocess.check_output([
             "xcrun", "xcresulttool", "get", "test-results", "tests", "--path", str(bundle)
         ]))

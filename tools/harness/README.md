@@ -150,15 +150,6 @@ directories, local credentials, GGUFs and Android build outputs stay off the bui
 
 ### Reading the iOS journey diagnostics
 
-In a full iPhone run, look for `bookmark` records during
-`testSavedVehicleReturnsToItsAreaAndKeepsBookmark`. A tap marks a request.
-Compare the last XCTest activity with elapsed time since the case began. After
-8 and 28 seconds without new activity the harness tries to sample the app,
-test runner, Xcode driver and SpringBoard. A simulator reply only confirms that
-the service answered. Check `still_quiet` before attributing a sample to the
-pause. A run-loop wait can look idle, and buffered output can hide a pause.
-The XCTest result and the installed test receipts remain authoritative.
-
 On iPad, a failed calendar selector wait requests one accessibility snapshot
 before rotation. The selected tab describes the navigation controls. The page
 can still be loading. If only `snapshot=requested` appears, the snapshot result
