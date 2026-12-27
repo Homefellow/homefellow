@@ -66,7 +66,7 @@ final class PersonalPagesUITests: XCTestCase {
     func testCalendarModesAndRotation() throws {
         let app = launch("calendar-place")
         let modes = app.segmentedControls.firstMatch
-        XCTAssertTrue(modes.waitForExistence(timeout: 25))
+        XCTAssertTrue(modes.waitForExistence(timeout: 25), calendarSelectorDiagnostic(app))
         if pad { turn(app, to: .landscapeLeft) }
         for label in ["Week", "Month", "Agenda"] {
             let tab = modes.buttons[label]
@@ -79,6 +79,37 @@ final class PersonalPagesUITests: XCTestCase {
                 try shot("month-upright")
             }
         }
+    }
+
+    // XCTest evaluates the message only on failure. Read one snapshot and report only fixed tokens.
+    private func calendarSelectorDiagnostic(_ app: XCUIApplication) -> String {
+        guard let root = try? app.snapshot() else {
+            return "calendar-selector snapshot=unavailable destination=unknown shell=unknown segmented=unknown"
+        }
+        let destinations = ["Today": "today", "Planner": "planner", "Ask": "ask", "Household": "household", "Apps": "apps"]
+        var tabs = Set<String>(), selected = Set<String>()
+        var segmented = false
+        func visit(_ element: XCUIElementSnapshot) {
+            if element.elementType == .segmentedControl { segmented = true }
+            if element.elementType == .button, let tab = destinations[element.label] {
+                tabs.insert(tab)
+                if element.isSelected { selected.insert(tab) }
+            }
+            element.children.forEach(visit)
+        }
+        visit(root)
+
+        // An isolated button such as Today can also appear in page content.
+        let navigation: String
+        if tabs.isEmpty {
+            navigation = "destination=none shell=no"
+        } else if tabs.isSuperset(of: ["today", "planner"]) {
+            let destination = selected.count == 1 ? selected.first : nil
+            navigation = "destination=\(destination ?? "unknown") shell=yes"
+        } else {
+            navigation = "destination=unknown shell=unknown"
+        }
+        return "calendar-selector snapshot=answered \(navigation) segmented=\(segmented ? "yes" : "no")"
     }
 
     func testTheTabletRailStaysAvailableAcrossApps() throws {
