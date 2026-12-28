@@ -266,6 +266,38 @@ final class HouseholdEntryUITests: XCTestCase {
         XCTAssertTrue(patient.waitForNonExistence(timeout: 6))
     }
 
+    // Separate accessibility queries can use up the eight seconds available
+    // to tap Undo. Read the page once when the expected button appears.
+    // Undo can appear just before the page reloads, so callers can wait for the new value.
+    private func savedPage(in app: XCUIApplication, showing button: String,
+                           file: StaticString = #filePath, line: UInt = #line,
+                           until reloaded: @escaping ([XCUIElementSnapshot]) -> Bool = { _ in true }) -> [XCUIElementSnapshot] {
+        var saved: [XCUIElementSnapshot] = []
+        var snapshotAvailable = false
+        let ready = NSPredicate { _, _ in
+            guard let root = try? app.snapshot() else { return false }
+            snapshotAvailable = true
+            var items: [XCUIElementSnapshot] = []
+            func visit(_ item: XCUIElementSnapshot) {
+                if item.elementType == .button || item.elementType == .staticText { items.append(item) }
+                item.children.forEach(visit)
+            }
+            visit(root)
+            guard items.contains(where: { $0.elementType == .button && $0.label == button }), reloaded(items) else { return false }
+            saved = items
+            return true
+        }
+        // Check immediately. The first scheduled poll can cost a second.
+        let deadline = ProcessInfo.processInfo.systemUptime + 6
+        if ready.evaluate(with: nil) { return saved }
+        let page = XCTNSPredicateExpectation(predicate: ready, object: nil)
+        let remaining = max(0, deadline - ProcessInfo.processInfo.systemUptime)
+        let result = XCTWaiter.wait(for: [page], timeout: remaining)
+        XCTAssertEqual(result, .completed, snapshotAvailable ? "The saved page with \(button) did not appear" : "Could not read the saved page",
+                       file: file, line: line)
+        return saved
+    }
+
     func testUnknownFilterSizeStillOffersTheLocation() throws {
         continueAfterFailure = false
         let app = XCUIApplication()
@@ -290,14 +322,19 @@ final class HouseholdEntryUITests: XCTestCase {
         XCTAssertTrue(choice.waitForExistence(timeout: 6))
         choice.tap()
         app.buttons["Save"].firstMatch.tap()
-        let undo = app.buttons["Undo"].firstMatch
-        XCTAssertTrue(undo.waitForExistence(timeout: 6))
-        XCTAssertTrue(place.label.contains("Return grille"), place.label)
-        XCTAssertTrue(part.label.contains("Add filter size"))
-        XCTAssertFalse(order.exists)
-        undo.tap()
+        let saved = savedPage(in: app, showing: "Undo") { items in
+            items.contains { $0.elementType == .button && $0.identifier == "household.part.location" && $0.label.contains("Return grille") }
+        }
+        let location = try XCTUnwrap(saved.first { $0.elementType == .button && $0.identifier == "household.part.location" })
+        let size = try XCTUnwrap(saved.first { $0.elementType == .button && $0.identifier == "household.part.filter_size" })
+        XCTAssertTrue(location.label.contains("Return grille"), location.label)
+        XCTAssertTrue(size.label.contains("Add filter size"))
+        XCTAssertFalse(saved.contains { $0.elementType == .button && $0.identifier == "household.restock.filter_size" })
+        app.buttons["Undo"].firstMatch.tap()
         let reset = app.buttons.matching(NSPredicate(format: "identifier == 'household.part.location' AND label == 'Add filter location'")).firstMatch
         XCTAssertTrue(reset.waitForExistence(timeout: 6))
+        XCTAssertTrue(part.label.contains("Add filter size"))
+        XCTAssertFalse(order.exists)
     }
 
     func testChangingOnlyTheFiltersLocationCanBeCancelledAndUndone() throws {
@@ -318,23 +355,9 @@ final class HouseholdEntryUITests: XCTestCase {
         XCTAssertTrue(choice.waitForExistence(timeout: 6))
         choice.tap()
         app.buttons["Save"].firstMatch.tap()
-        // Read the saved fields from the first snapshot with Undo. Separate
-        // accessibility queries can use up the entire eight-second window.
-        var saved: [XCUIElementSnapshot] = []
-        let ready = NSPredicate { _, _ in
-            guard let root = try? app.snapshot() else { return false }
-            var items: [XCUIElementSnapshot] = []
-            func visit(_ item: XCUIElementSnapshot) {
-                if item.elementType == .button || item.elementType == .staticText { items.append(item) }
-                item.children.forEach(visit)
-            }
-            visit(root)
-            guard items.contains(where: { $0.elementType == .button && $0.label == "Undo" }) else { return false }
-            saved = items
-            return true
+        let saved = savedPage(in: app, showing: "Undo") { items in
+            items.contains { $0.elementType == .button && $0.identifier == "household.part.location" && $0.label.contains("Return grille") }
         }
-        let note = XCTNSPredicateExpectation(predicate: ready, object: nil)
-        XCTAssertEqual(XCTWaiter.wait(for: [note], timeout: 6), .completed, "Undo did not appear after saving the filter")
         let location = try XCTUnwrap(saved.first { $0.elementType == .button && $0.identifier == "household.part.location" })
         let filterSize = try XCTUnwrap(saved.first { $0.elementType == .button && $0.identifier == "household.part.filter_size" })
         XCTAssertTrue(location.label.contains("Return grille"))
@@ -724,14 +747,15 @@ final class HouseholdEntryUITests: XCTestCase {
         let save = app.buttons["Save now"].firstMatch
         XCTAssertTrue(save.waitForExistence(timeout: 6))
         save.tap()
-        XCTAssertTrue(app.buttons["Edit"].firstMatch.waitForExistence(timeout: 6))
         return app
     }
 
     func testUndoFromNewPageReturnsToHouseholdWithoutTheRecord() throws {
         let app = try saveFridgeFromGeneralAdd()
+        let saved = savedPage(in: app, showing: "Edit")
         let undo = app.buttons["Undo"].firstMatch
-        XCTAssertTrue(undo.waitForExistence(timeout: 4))
+        let hasUndo = saved.contains { $0.elementType == .button && $0.label == "Undo" }
+        XCTAssertTrue(hasUndo || undo.waitForExistence(timeout: 4))
         undo.tap()
         let kitchen = app.buttons["household.area.kitchen"].firstMatch
         XCTAssertTrue(kitchen.waitForExistence(timeout: 6))
@@ -741,6 +765,7 @@ final class HouseholdEntryUITests: XCTestCase {
 
     func testGeneralAddOpensTheSavedPageAndBackReturnsToHousehold() throws {
         let app = try saveFridgeFromGeneralAdd()
+        XCTAssertTrue(app.buttons["Edit"].firstMatch.waitForExistence(timeout: 6))
         app.navigationBars.buttons.firstMatch.tap()
         let kitchen = app.buttons["household.area.kitchen"].firstMatch
         XCTAssertTrue(kitchen.waitForExistence(timeout: 6))
