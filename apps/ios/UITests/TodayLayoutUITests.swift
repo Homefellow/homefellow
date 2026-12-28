@@ -290,8 +290,18 @@ final class TodayLayoutUITests: XCTestCase {
             let hide = app.scrollViews.buttons["Hide keyboard"].firstMatch
             XCTAssertTrue(hide.isHittable)
             hide.tap()
-            XCTAssertTrue(hide.waitForNonExistence(timeout: 5))
+            let deadline = ProcessInfo.processInfo.systemUptime + 5
+            XCTAssertTrue(hide.waitForNonExistence(timeout: 5), groceryKeyboard(in: app, expecting: item).detail)
             XCTAssertEqual(field.value as? String, item)
+            // The button can disappear without dismissing the keyboard. Share the same five seconds.
+            var state = groceryKeyboard(in: app, expecting: item)
+            while state.kept && !state.hidden {
+                let remaining = deadline - ProcessInfo.processInfo.systemUptime
+                guard remaining > 0 else { break }
+                RunLoop.current.run(until: Date(timeIntervalSinceNow: min(remaining, 0.1)))
+                state = groceryKeyboard(in: app, expecting: item)
+            }
+            XCTAssertTrue(state.hidden && state.kept, state.detail)
         } else {
             app.buttons["Hide keyboard"].firstMatch.tap()
             XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
@@ -305,6 +315,31 @@ final class TodayLayoutUITests: XCTestCase {
             XCTAssertTrue(shared.waitForExistence(timeout: 5))
             XCTAssertEqual(shared.value as? String, item)
         }
+    }
+
+    // The docked keyboard may still be in the tree below the window after it slides out.
+    // Inspect one screen at a time and keep the actual text out of the failure report.
+    private func groceryKeyboard(in app: XCUIApplication, expecting item: String) -> (hidden: Bool, kept: Bool, detail: String) {
+        guard let screen = try? app.snapshot() else { return (false, false, "Screen unavailable.") }
+        var draft = "unavailable"
+        var buttons = 0
+        var keyboardInView = false
+        func visit(_ element: XCUIElementSnapshot, inScrollView: Bool) {
+            if element.elementType == .textField, element.identifier == "today.groceries.add",
+               let value = element.value as? String {
+                draft = value == item ? "matched" : "different"
+            }
+            if inScrollView, element.elementType == .button, element.label == "Hide keyboard" { buttons += 1 }
+            if element.elementType == .keyboard, !element.frame.intersection(screen.frame).isEmpty {
+                keyboardInView = true
+            }
+            for child in element.children {
+                visit(child, inScrollView: inScrollView || element.elementType == .scrollView)
+            }
+        }
+        visit(screen, inScrollView: false)
+        let detail = "Snapshot found \(buttons) matching buttons, keyboard in view \(keyboardInView), draft \(draft)."
+        return (!keyboardInView && buttons == 0, draft == "matched", detail)
     }
 
     func testReturningToListsKeepsGroceries() throws {
