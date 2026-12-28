@@ -15,6 +15,8 @@ struct MacChoresView: View {
     @Bindable var router: MacRouter
 
     @State private var chart: ChoresDay = .empty
+    /// Whether the chart has been read: until then an empty one says nothing about the children.
+    @State private var loaded = false
     /// The reward row the pointer is over: its Edit shows there.
     @State private var hoveredGoal: RowID?
     /// The tick a grown-up is asked about before its star is taken back.
@@ -49,7 +51,9 @@ struct MacChoresView: View {
                         if let failure {
                             Text(failure).macText(.body).foregroundStyle(MacPalette.error)
                         }
-                        if chart.children.isEmpty {
+                        if !loaded {
+                            EmptyView()
+                        } else if chart.children.isEmpty {
                             // No children yet: what Chores is for, and the way to where children are added.
                             MacEmptyState(symbol: "star", title: "Chores are for the children in your home.",
                                           line: "Add children on Home first, then build their daily chart here.", sunny: true) {
@@ -378,7 +382,10 @@ struct MacChoresView: View {
 
     private func load() async {
         // A failed read keeps the chart last shown.
-        if let c = await MacChoresActions.chart(store) { chart = c }
+        if let c = await MacChoresActions.chart(store) {
+            chart = c
+            loaded = true
+        }
     }
 
     private func tick(_ c: ChoreToday, for child: ChildChores) async {
