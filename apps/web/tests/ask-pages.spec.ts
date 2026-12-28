@@ -53,7 +53,11 @@ for (const [layout, width, height] of [
       ]) {
         await btn(m, label).click()
         await expect(question).toHaveValue(label)
+        const ready = m.getByRole('button', { name: /^(Set up Ask|Send question)$/, disabled: false })
+        await expect(ready).toHaveCount(1)
         await question.clear()
+        await expect(question).toHaveValue('')
+        await expect(ready).toHaveCount(0)
       }
       await question.fill('Which filter goes here?')
       await btn(m, 'Close').click()

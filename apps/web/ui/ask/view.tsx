@@ -875,6 +875,13 @@ function Chat({ openInAsk, voiceBar }: { openInAsk?: (chat: string) => void; voi
   const closed = !hub && lines.at(-1)?.speaker === 'person' && !asking
   const listing = useRef<HTMLDivElement>(null)
   const field = useRef<HTMLTextAreaElement>(null)
+  // A network refresh can redraw Ask between the browser editing the field and
+  // onInput. Only replace its text when the saved draft or its owner changes.
+  const draft = input.draft
+  useLayoutEffect(() => {
+    const el = field.current
+    if (el && el.value !== draft) el.value = draft
+  }, [draft, input, talk.draftKey])
   const nearEnd = useRef(true)
   const about = talk.about === householdTopic ? undefined : d.entity(talk.about || '')
   const subject = topicName(d, talk.about)
@@ -1084,11 +1091,11 @@ function Chat({ openInAsk, voiceBar }: { openInAsk?: (chat: string) => void; voi
           aria-label="Question"
           ref={field}
           rows={1}
-          value={input.draft}
+          defaultValue={draft}
           readOnly={talk.queued}
           aria-invalid={tooLong}
-          onChange={(e) => {
-            input.draft = e.target.value
+          onInput={(e) => {
+            input.draft = e.currentTarget.value
             if (demo && setup) talk.openSetup(true)
           }}
           onKeyDown={(e) => {
