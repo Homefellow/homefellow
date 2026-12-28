@@ -267,7 +267,8 @@ a matching device and household receipt from `-HFSeedMailbox`. The receipt
 lives inside the local household folder. Older or joined homes, unfinished
 setup and failed opens require manual review. The Debug event stream
 reports `reset_refused` in those cases. On success, wait for `seeded_ready`
-after `reset_ready` before using the new Riveras home.
+after `reset_ready` before using the new Riveras home. If the seed reports
+`seed_failed`, the household is incomplete.
 
 The chosen person, saved row and updated device must agree. See
 `PersonChoice` on Apple, Android’s `SetupRequests.setPerson` and the browser’s
