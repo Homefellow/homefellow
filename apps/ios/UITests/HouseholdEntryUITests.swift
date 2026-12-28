@@ -171,8 +171,11 @@ final class HouseholdEntryUITests: XCTestCase {
         field.typeText("RIV-9971")
         app.buttons["Save"].firstMatch.tap()
         let masked = app.buttons.matching(NSPredicate(format: "label CONTAINS '••••9971'")).firstMatch
-        XCTAssertTrue(masked.waitForExistence(timeout: 6))
-        XCTAssertFalse(masked.label.contains("RIV"))
+        let saved = savedPage(in: app, showing: "Undo") { items in
+            items.contains { $0.elementType == .button && $0.label.contains("••••9971") }
+        }
+        let policy = try XCTUnwrap(saved.first { $0.elementType == .button && $0.label.contains("••••9971") })
+        XCTAssertFalse(policy.label.contains("RIV"))
         app.buttons["Undo"].firstMatch.tap()
         XCTAssertTrue(number.waitForExistence(timeout: 5))
         XCTAssertFalse(choose.exists)
