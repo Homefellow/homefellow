@@ -6,8 +6,9 @@ final class PersonalPagesUITests: XCTestCase {
 
     private var pad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
 
-    private func launch(_ place: String, voice: Bool = false) -> XCUIApplication {
+    private func launch(_ place: String, voice: Bool = false, prepared: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
+        if prepared { app.launchEnvironment["HFPreviewAtPlace"] = "1" }
         app.launchArguments = ["-HFPreview", "YES", "-HFPreviewAllApps", "YES", "-HFPlace", place]
         if voice { app.launchArguments += ["-HFVoiceStage", "YES"] }
         app.launch()
@@ -64,9 +65,11 @@ final class PersonalPagesUITests: XCTestCase {
     }
 
     func testCalendarModesAndRotation() throws {
-        let app = launch("calendar-place")
+        // Mount Planner before testing its controls. TodayLayoutUITests covers
+        // reaching it from Today on both the phone and the tablet.
+        let app = launch("calendar-place", prepared: true)
         let modes = app.segmentedControls.firstMatch
-        XCTAssertTrue(modes.waitForExistence(timeout: 25), pad ? calendarSelectorDiagnostic(app) : "")
+        XCTAssertTrue(modes.waitForExistence(timeout: 25), calendarSelectorDiagnostic(app))
         if pad { turn(app, to: .landscapeLeft) }
         for label in ["Week", "Month", "Agenda"] {
             let tab = modes.buttons[label]
