@@ -1138,12 +1138,26 @@ final class HouseholdEntryUITests: XCTestCase {
         repeatMenu.tap()
         let four = app.buttons["Every 4 months"].firstMatch
         XCTAssertTrue(four.waitForExistence(timeout: 4))
+        // The interval row also exists behind the open menu.
+        let other = app.buttons["Every 5 months"].firstMatch
+        XCTAssertTrue(other.exists)
         four.tap()
+        XCTAssertTrue(other.waitForNonExistence(timeout: 4))
         XCTAssertTrue(repeatMenu.waitForExistence(timeout: 4))
+        let selected = NSPredicate(format: "label CONTAINS %@", "Every 4 months")
+        let interval = XCTNSPredicateExpectation(predicate: selected, object: repeatMenu)
+        XCTAssertEqual(XCTWaiter.wait(for: [interval], timeout: 4), .completed, "Four months was not selected")
         let toggle = app.switches["filter.remind"].firstMatch
         XCTAssertTrue(toggle.waitForExistence(timeout: 4))
-        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
-        XCTAssertTrue(repeatMenu.waitForNonExistence(timeout: 4))
+        XCTAssertEqual(toggle.value as? String, "1")
+        // SwiftUI exposes the whole row as a switch. Tap the control inside it.
+        let control = toggle.descendants(matching: .switch).firstMatch
+        XCTAssertTrue(control.wait(for: \.isHittable, toEqual: true, timeout: 4))
+        control.tap()
+        XCTAssertTrue(repeatMenu.waitForNonExistence(timeout: 4),
+                      "Interval still visible. Switch on \(toggle.exists && toggle.value as? String == "1"), "
+                          + "menu open \(other.exists), control hittable \(control.exists && control.isHittable)")
+        XCTAssertEqual(toggle.value as? String, "0")
         XCTAssertTrue(app.textFields["Filter code (optional)"].firstMatch.exists)
         app.buttons["No"].firstMatch.tap()
         XCTAssertFalse(app.textFields["Filter code (optional)"].firstMatch.exists)
