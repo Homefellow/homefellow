@@ -98,27 +98,28 @@ enum DemoEvents {
                 try fixture.record(in: folder)
                 #endif
                 if d.bool(forKey: "HFSeedAllApps") {
-                    _ = try? await store.core.setHouseholdApp(.lists, enabled: true)
-                    _ = try? await store.core.setHouseholdApp(.chores, enabled: true)
-                    _ = try? await store.core.addListItems(["Milk", "Sourdough bread", "Biscuit treats"], to: nil)
-                    if let lists = try? await store.core.homeLists() {
-                        let eli = lists.people.first(where: { $0.name == "Eli" })?.id
-                        let nora = lists.people.first(where: { $0.name == "Nora" })?.id
-                        let kids = [eli, nora].compactMap { $0 }
-                        if !kids.isEmpty {
-                            _ = try? await store.core.addChore(NewChore(title: "Make your bed", icon: "bed", days: 127, stars: 1, forWhom: kids))
-                            if let eli {
-                                _ = try? await store.core.addChore(NewChore(title: "Feed Biscuit", icon: "paw", days: 127, stars: 1, forWhom: [eli]))
-                                _ = try? await store.core.addReward(NewReward(title: "Movie night", icon: "film", stars: 15, child: eli))
-                            }
-                            if let nora {
-                                _ = try? await store.core.addReward(NewReward(title: "Ice cream", icon: "icecream", stars: 10, child: nora))
-                            }
-                            _ = try? await store.core.addReward(NewReward(title: "Zoo trip", icon: "zoo", stars: 40, child: nil))
+                    // Every write must succeed. A refused one ends the seed, so a demo never starts with items missing.
+                    _ = try await store.core.setHouseholdApp(.lists, enabled: true)
+                    _ = try await store.core.setHouseholdApp(.chores, enabled: true)
+                    _ = try await store.core.addListItems(["Milk", "Sourdough bread", "Biscuit treats"], to: nil)
+                    let people = try await store.core.homeLists().people
+                    let eli = people.first(where: { $0.name == "Eli" })?.id
+                    let nora = people.first(where: { $0.name == "Nora" })?.id
+                    let kids = [eli, nora].compactMap { $0 }
+                    if !kids.isEmpty {
+                        _ = try await store.core.addChore(NewChore(title: "Make your bed", icon: "bed", days: 127, stars: 1, forWhom: kids))
+                        if let eli {
+                            _ = try await store.core.addChore(NewChore(title: "Feed Biscuit", icon: "bowl", days: 127, stars: 1, forWhom: [eli]))
+                            _ = try await store.core.addReward(NewReward(title: "Movie night", icon: "film", stars: 15, child: eli))
                         }
+                        if let nora {
+                            _ = try await store.core.addReward(NewReward(title: "Ice cream", icon: "treat", stars: 10, child: nora))
+                        }
+                        _ = try await store.core.addReward(NewReward(title: "Zoo trip", icon: "park", stars: 40, child: nil))
                     }
-                    _ = try? await store.core.sync()
+                    _ = try await store.core.sync()
                     await store.refresh()
+                    await store.noteChanged()
                 }
                 if let inviteOut = d.string(forKey: "HFWriteInvite"), !inviteOut.isEmpty {
                     let (invite, _) = try await store.core.invite(adult: true, copy: true)
@@ -130,6 +131,7 @@ enum DemoEvents {
                 emit("seeded_ready", detail: ["mailbox": mailbox])
             } catch {
                 NSLog("Homefellow DemoEvents seed failed: %@", String(describing: error))
+                emit("seed_failed", detail: ["error": String(describing: error)])
             }
         }
 
