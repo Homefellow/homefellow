@@ -69,7 +69,7 @@ final class PersonalPagesUITests: XCTestCase {
         let app = XCUIApplication.interactiveToday(allApps: true)
         let deadline = ProcessInfo.processInfo.systemUptime + 25
         let planner = (pad ? app.buttons["Planner"] : app.tabBars.buttons["Planner"]).firstMatch
-        planner.waitForTapTarget(in: app)
+        XCTAssertTrue(planner.wait(for: \.isHittable, toEqual: true, timeout: 24), calendarSelectorDiagnostic(app))
         planner.tap()
         let modes = app.segmentedControls.firstMatch
         let remaining = max(0, deadline - ProcessInfo.processInfo.systemUptime)
