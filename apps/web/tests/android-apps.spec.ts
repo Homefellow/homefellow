@@ -143,7 +143,7 @@ test('Android tablet search, Photos and Address book preserve change of selectio
   await expect(v.locator('.contactList')).toContainText('7 households')
   await expect(v.locator('.libraryDetail')).toHaveCount(0)
   await p.setViewportSize(landscape)
-  await v.getByRole('searchbox').fill('Coach')
+  await v.locator('.addressLibrary').getByRole('searchbox').fill('Coach')
   await expect(v.locator('.libraryDetail h1')).toHaveText('Coach Dana')
   await fits(v.locator('.contactList'))
   await btn(v, 'Address book options').tap()

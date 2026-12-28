@@ -269,14 +269,33 @@ final class TodayLayoutUITests: XCTestCase {
         }
         XCTAssertTrue(field.isHittable, app.debugDescription)
         field.tap()
-        field.typeText("Apricots")
+        let item = "Apricots"
+        field.typeText(item)
         shot("grocery-typing")
-        XCTAssertEqual(field.value as? String, "Apricots")
+        var typed = field.value as? String
+        // On iPad, typeText can return while UIKit is still delivering the last keys.
+        // Wait only for a nonempty prefix. Fail on any other mismatch as observed.
+        if isPad, let first = typed, !first.isEmpty, first != item, item.hasPrefix(first) {
+            print("Grocery field received \(first.count) of \(item.count) letters before the first read")
+            let entered = NSPredicate(format: "value == %@", item)
+            let typing = XCTNSPredicateExpectation(predicate: entered, object: field)
+            let result = XCTWaiter.wait(for: [typing], timeout: 2)
+            typed = field.value as? String
+            XCTAssertEqual(result, .completed, "Grocery field started at \(first) and now reads \(typed ?? "nothing")")
+        }
+        XCTAssertEqual(typed, item)
         XCTAssertTrue(field.isHittable)
-        if !isPad {
+        if isPad {
+            // Today shows this button while the field has focus. The keyboard has its own dismiss key.
+            let hide = app.scrollViews.buttons["Hide keyboard"].firstMatch
+            XCTAssertTrue(hide.isHittable)
+            hide.tap()
+            XCTAssertTrue(hide.waitForNonExistence(timeout: 5))
+            XCTAssertEqual(field.value as? String, item)
+        } else {
             app.buttons["Hide keyboard"].firstMatch.tap()
             XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5))
-            XCTAssertEqual(field.value as? String, "Apricots")
+            XCTAssertEqual(field.value as? String, item)
             app.tabBars.buttons["Apps"].firstMatch.tap()
             app.buttons["appLibrary.lists"].firstMatch.tap()
             let row = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Groceries'")).firstMatch
@@ -284,7 +303,7 @@ final class TodayLayoutUITests: XCTestCase {
             row.tap()
             let shared = app.textFields.firstMatch
             XCTAssertTrue(shared.waitForExistence(timeout: 5))
-            XCTAssertEqual(shared.value as? String, "Apricots")
+            XCTAssertEqual(shared.value as? String, item)
         }
     }
 

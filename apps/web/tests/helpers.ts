@@ -1,22 +1,30 @@
 import { readFile } from 'node:fs/promises'
 import { type Page, type Locator, expect, test as base } from '@playwright/test'
-export const test = base.extend<{ audit: void }>({
+export const test = base.extend<{ audit: (tab: Page) => void }>({
   audit: [
-    async ({ page }, use) => {
+    async ({ page, browserName }, use) => {
       const errors: string[] = []
-      page.on('pageerror', (error) => errors.push(error.message))
-      page.on('console', (msg) => {
-        if (msg.type() === 'error') errors.push(msg.text().slice(0, 280))
-      })
-      page.on('request', (req) => {
-        if (
-          /^https?:/.test(req.url()) &&
-          new URL(req.url()).origin !==
-            new URL(page.url() === 'about:blank' ? req.url() : page.url()).origin
-        )
-          errors.push('Unexpected request ' + new URL(req.url()).origin)
-      })
-      await use()
+      const watch = (tab: Page) => {
+        tab.on('pageerror', (error) => errors.push(error.message))
+        tab.on('console', (msg) => {
+          if (msg.type() === 'error') errors.push(msg.text().slice(0, 280))
+        })
+        tab.on('request', (req) => {
+          if (
+            /^https?:/.test(req.url()) &&
+            new URL(req.url()).origin !==
+              new URL(tab.url() === 'about:blank' ? req.url() : tab.url()).origin
+          )
+            errors.push('Unexpected request ' + new URL(req.url()).origin)
+        })
+      }
+      watch(page)
+      // On Linux, WebKit can swap processes before Playwright sees the first
+      // request (microsoft/playwright#42957). Pass it through once so Playwright
+      // sees it before the response. Keep real headers and subsequent requests.
+      if (process.platform === 'linux' && browserName === 'webkit')
+        await page.route('**/*', (route) => route.fallback(), { times: 1 })
+      await use(watch)
       expect(errors).toEqual([])
     },
     { auto: true },
@@ -39,8 +47,14 @@ export function btn(page: Page | Locator, name: string | RegExp) {
 export const listsTab = /^Lists(?: \d+ items? to get)?$/
 export const dialog = (p: Page | Locator) => p.getByRole('dialog')
 export const view = (p: Page) => p.locator('.pane:visible').first()
-export const scene = async (p: Page, name: string) =>
-  p.getByLabel('Screen', { exact: true }).selectOption(name)
+export async function scene(p: Page, name: string) {
+  await p.getByLabel('Screen', { exact: true }).selectOption(name)
+  // Today has the same grocery items and entry field. Wait for the list before editing it.
+  if (name === 'groceries')
+    await expect(
+      view(p).locator('.shopping').getByRole('heading', { name: 'Groceries', exact: true }),
+    ).toBeVisible()
+}
 export const device = async (p: Page, n: number) =>
   p.getByLabel('Device', { exact: true }).selectOption(String(n))
 // A scenario starts a new WASI session, often including four separate
@@ -48,9 +62,16 @@ export const device = async (p: Page, n: number) =>
 export async function openScenario(p: Page, path: string) {
   await openDemo(p, path.replace('?', '?preview=1&'))
 }
+export const demoReady = (p: Page) =>
+  expect(p.locator('.stage')).toHaveAttribute('aria-busy', 'false', { timeout: 20_000 })
 export async function openDemo(p: Page, path: string) {
   await p.goto(path)
-  await expect(p.locator('.stage')).toHaveAttribute('aria-busy', 'false', { timeout: 20_000 })
+  await demoReady(p)
+}
+// A scenario household is never saved, so a reload repeats its whole start.
+export async function reloadDemo(p: Page) {
+  await p.reload()
+  await demoReady(p)
 }
 export async function start(p: Page, layout = 'mac', width = 1440, height = 960, empty = false) {
   await p.setViewportSize({ width, height })

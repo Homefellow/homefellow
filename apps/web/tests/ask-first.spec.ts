@@ -61,6 +61,23 @@ test('Inline consent leaves drafts editable and respects per-device access, mobi
   await btn(nav, 'Ask').click()
   await expect(v.getByLabel('Question', { exact: true })).toHaveValue('')
   await expect(v.locator('.askSetup')).toHaveCount(0)
+  // A connection change can redraw Ask before it receives the edited question.
+  await p.evaluate(() => {
+    const connection = (navigator as Navigator & { connection: EventTarget }).connection
+    window.addEventListener(
+      'input',
+      () => {
+        Object.assign(connection, { type: 'wifi' })
+        connection.dispatchEvent(new Event('change'))
+      },
+      { capture: true, once: true },
+    )
+  })
+  const question = v.getByLabel('Question', { exact: true })
+  await question.fill('When is the dentist?')
+  await expect(question).toHaveValue('When is the dentist?')
+  await btn(v, 'Set up Ask').click()
+  await expect(btn(v, /Download & ask/)).toBeEnabled()
   await device(p, 2)
   await expect(btn(nav, 'Ask')).toHaveCount(0)
   expect(requests).toEqual([])

@@ -1,5 +1,5 @@
 import { type Page, type Locator } from '@playwright/test'
-import { explore, test, expect, start, btn, view, dialog, device, clean } from './helpers'
+import { explore, test, expect, start, btn, view, dialog, device, clean, demoReady } from './helpers'
 async function empty(p: Page, layout: string, width: number, height: number) {
   await start(p, layout, width, height, true)
   await p.getByLabel('Household name').fill('Rivera Studio')
@@ -173,6 +173,7 @@ for (const [layout, width, height] of [
         await expect(page).toContainText(expected)
       await clean(p)
       await p.getByLabel('Household', { exact: true }).selectOption('riveras')
+      await demoReady(p)
       await expect(v.getByText('Dentist').first()).toBeVisible()
       await btn(v.locator('nav'), 'Household').click()
       await expect(v).not.toContainText('The Pilot')
