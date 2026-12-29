@@ -72,8 +72,8 @@ They run the same clients as the apps, without device keys or a mailbox.
 The iOS and macOS projects both include [the shared Apple sources](../apps/apple/Sources/).
 The Foundation-only `Values` directory holds the date types, reviewed
 visit and draft, and the registration choices supplied by `plan_registration`.
-`swift test --package-path apps/apple` exercises those
-exact files on a Mac without creating an app or opening a household.
+`swift test --package-path apps/apple` exercises those exact files with
+Swift 6 on Linux or macOS without creating an app or opening a household.
 `Maintenance` uses the app’s existing `HomeStore` and typed commands.
 Each presented editor owns its form, reminder choices, access generation
 and journal result. Reappearing preserves the draft. Retiring the editor
