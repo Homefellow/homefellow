@@ -152,9 +152,20 @@ services. CI Status requires both jobs when Rust is selected. Same-repository
 PRs can reuse Cargo dependencies and the UniFFI generator. Keys distinguish
 jobs, runner images, toolchains, native build inputs and locked dependencies.
 On a miss, the job cleans workspace outputs from each profile and target
-before saving. Each build generates bindings from its own library. A PR can
-populate its own merge ref. Only a push to main seeds the shared cache.
-Forks, merge groups, pushes and release rehearsals never restore it.
+before saving. A PR can populate its own merge ref. Only a push to main
+seeds the shared dependency cache. Forks, merge groups, pushes and release
+rehearsals never restore it.
+
+Within a same-repository PR, the iOS simulator, Android ARM and Android
+emulator jobs can each reuse their own native libraries and matching
+UniFFI bindings. The simulator entry also holds its test mailbox executable.
+The keys include the tracked tree except for Swift, Kotlin and selected
+display resources, plus build settings, tools and runner image. Before
+saving, CI checks Cargo's dependency files for references to excluded
+paths. On an exact hit, CI verifies the expected file list and digests
+before installing anything. Missing or damaged entries trigger a build.
+App assets, app packages, test bundles and results are built or collected
+again on every run.
 
 Android emulator builds and installed tests use separate disposable Linux runners. The install
 job checks both APKs against the build job’s manifest for that attempt.
