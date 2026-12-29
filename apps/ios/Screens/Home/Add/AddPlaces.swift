@@ -1,3 +1,4 @@
+import CoreFoundation
 import SwiftUI
 
 // The adding sheet's places to look at (App/Places.swift, through HomePlaces): each step of the helper's flow with
@@ -131,6 +132,20 @@ enum AddPlaces {
 enum AddDebug {
     static var setup: ((AddModel, HomeStore) -> Void)?
     static var query: String?
+
+    // Give the preview's UI test a single wake-up after the first result appears.
+    // The notification carries only the launch token, never household content.
+    private static var notified = false
+    static func searchResultAppeared() {
+        guard !notified, LaunchOptions.current.preparePreview,
+              let raw = ProcessInfo.processInfo.environment["HFPreviewSearchToken"],
+              let token = UUID(uuidString: raw) else { return }
+        notified = true
+        DispatchQueue.main.async {
+            let name = CFNotificationName(rawValue: "org.homefellow.preview.search.\(token.uuidString)" as CFString)
+            CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(), name, nil, nil, true)
+        }
+    }
 
     /// A label drawn for the place that shows picking from one: cream, with black lines, as a label looks.
     static func label() -> UIImage {
