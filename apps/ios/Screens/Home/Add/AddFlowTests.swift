@@ -561,6 +561,32 @@ final class AddApplianceTests: XCTestCase {
         XCTAssertEqual(BrandLists.bundled.brands("other"), [])
     }
 
+    func testChoosingAFilterDoesNotOptIntoAReminder() throws {
+        for (kind, brand) in [("furnace", "Carrier"), ("fridge", "LG")] {
+            var draft = AddDraft(root: .search)
+            draft.start(.appliance(kind: kind, brand: nil), direct: true)
+            draft.chooseBrand(brand)
+            draft.chooseAge(.underFive)
+            XCTAssertEqual(draft.current, .applianceRemind)
+            if kind == "furnace" {
+                XCTAssertTrue(ApplianceKinds.filterSizes.contains("16 × 25 × 1"))
+                draft.appliance.filterSize = "16 × 25 × 1"
+            } else {
+                draft.appliance.waterFilter = true
+            }
+            XCTAssertFalse(draft.appliance.remindAboutFilter)
+            XCTAssertEqual(ApplianceSaving.choices(draft.appliance, today: today), ApplianceChoices(today: today))
+            let (_, extra) = try XCTUnwrap(ApplianceSaving.fields(draft.appliance, today: today))
+            if kind == "furnace" {
+                XCTAssertEqual(extra.details["filter_size"], .text("16 × 25 × 1"))
+            } else {
+                XCTAssertEqual(extra.details["has_water_filter"], .bool(true))
+                XCTAssertNil(extra.details["water_filter_model"])
+            }
+            XCTAssertTrue(extra.todos.isEmpty)
+        }
+    }
+
     func testFilterChoicesKeepEveryIntervalAndDoNotCalculateTheDate() throws {
         let day = try XCTUnwrap(Day("2028-01-31"))
         var draft = ApplianceDraft(kind: "furnace")
@@ -622,6 +648,39 @@ final class AddApplianceTests: XCTestCase {
         XCTAssertEqual(sw.details["alarm_count"], .number(6))
         XCTAssertNil(ApplianceSaving.choices(ApplianceDraft(kind: "oven"), today: today).last)
         XCTAssertNil(ApplianceSaving.choices(ApplianceDraft(kind: "furnace"), today: today).last)
+    }
+
+    func testSealedAlarmsNeverSelectATestReminderOrKeepTheBatteryReminder() throws {
+        var alarms = ApplianceDraft(kind: "smoke_alarm", count: 6, batteriesLast: .lastYear, batteryType: "9-volt")
+        XCTAssertTrue(alarms.remindAboutBatteries)
+        XCTAssertFalse(alarms.remindAboutTests)
+        alarms.batteryType = "sealed"
+        XCTAssertFalse(alarms.remindAboutBatteries)
+        XCTAssertEqual(ApplianceSaving.choices(alarms, today: today), ApplianceChoices(today: today))
+        alarms.remindAboutTests = true
+        alarms.batteryType = "AA"
+        XCTAssertFalse(alarms.remindAboutBatteries)
+        XCTAssertTrue(alarms.remindAboutTests)
+        XCTAssertEqual(ApplianceSaving.choices(alarms, today: today), ApplianceChoices(today: today, monthlyTests: true))
+        let (_, saved) = try XCTUnwrap(ApplianceSaving.fields(alarms, today: today))
+        XCTAssertEqual(saved.details, ["alarm_count": .number(6), "battery_type": .text("AA")])
+    }
+
+    func testTanklessHeaterDropsTheTankFlushAnswer() throws {
+        var heater = ApplianceDraft(kind: "water_heater", fuel: "gas", flushedLast: .never, waterHeaterType: "tank")
+        XCTAssertTrue(heater.remindAboutFlush)
+        XCTAssertEqual(ApplianceSaving.choices(heater, today: today).last, .never)
+        heater.waterHeaterType = "tankless"
+        XCTAssertNil(ApplianceSaving.choices(heater, today: today).last)
+        heater.waterHeaterType = "tank"
+        XCTAssertFalse(heater.remindAboutFlush)
+        heater.remindAboutFlush = true
+        XCTAssertEqual(ApplianceSaving.choices(heater, today: today).last, .dontKnow)
+        heater.waterHeaterType = nil
+        XCTAssertFalse(heater.remindAboutFlush)
+        XCTAssertNil(ApplianceSaving.choices(heater, today: today).last)
+        let (_, saved) = try XCTUnwrap(ApplianceSaving.fields(heater, today: today))
+        XCTAssertEqual(saved.details, ["fuel": .text("gas")])
     }
 
     func testChangingEquipmentTypeDropsOnlyInapplicableReminders() throws {

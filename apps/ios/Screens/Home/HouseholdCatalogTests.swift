@@ -19,6 +19,22 @@ final class HouseholdCatalogTests: XCTestCase {
         }
     }
 
+    @MainActor
+    func testSearchFindsSavedPracticeInHousehold() async throws {
+        let store = HomeStore(runner: PreviewRunner(), preview: true)
+        await store.refresh()
+        let key = HouseholdLookup.Request(query: "the vet", revision: store.revision, retry: 0)
+        var result: HouseholdLookup?
+        await HouseholdLookup.load(key, store: store, includeAgenda: true) { result = $0 }
+        let match = try XCTUnwrap(result?.current(key)?.found.first)
+        XCTAssertEqual(match.name, "Paws & Claws")
+        XCTAssertEqual(match.id, store.lists.providers.first { $0.kind == "vet" }?.id)
+        let today = store.today
+        let page = try await store.read { try await $0.entityPage(match.id, today: today) }
+        XCTAssertEqual(page.entityType, .provider)
+        XCTAssertEqual(page.name, match.name)
+    }
+
     func testShortcutsStartWhereTheUserLanded() {
         var draft = AddDraft(root: .search)
         draft.start(.appliance(kind: "fridge", brand: nil), direct: true)
@@ -241,6 +257,34 @@ final class HouseholdCatalogTests: XCTestCase {
         }
     }
 
+    @MainActor
+    func testKitchenAndHomeSystemsShareOneCustomApplianceBookmark() async throws {
+        let store = HomeStore(runner: PreviewRunner(), preview: true)
+        await store.refresh()
+        let router = Router()
+        router.place = .home
+        router.homePath = [.householdArea(.kitchen)]
+        let model = AddModel(start: .search)
+        model.draft.start(HouseholdSuggestion.appliance(ApplianceKinds.other).action, direct: true)
+        model.draft.appliance.location = "Kitchen"
+        model.draft.appliance.name = "Coffee maker"
+        XCTAssertEqual(HouseholdArea.customDestination(model.draft.appliance.location), "Find it in Kitchen and Home systems.")
+        await model.planner.load(ApplianceInput.current(model.draft, in: store), in: store)
+        await model.save(store: store, router: router)
+        XCTAssertTrue(model.finished)
+        XCTAssertEqual(router.homePath, [.householdArea(.kitchen)])
+        let maker = try XCTUnwrap(store.householdContent(.kitchen).saved.first { $0.name == "Coffee maker" })
+        let other = try XCTUnwrap(store.householdContent(.systems).saved.first { $0.id == maker.id })
+        let original = HouseholdLater.groups(store.householdAreas).flatMap(\.saved)
+        store.toggleBookmark(maker, in: .kitchen)
+        XCTAssertTrue(store.householdContent(.systems).later.saved.contains(other))
+        let marked = HouseholdLater.groups(store.householdAreas).flatMap(\.saved)
+        XCTAssertEqual(marked.filter { $0.id == maker.id }, [maker])
+        store.toggleBookmark(other, in: .systems)
+        XCTAssertFalse(store.householdContent(.kitchen).later.saved.contains(maker))
+        XCTAssertEqual(HouseholdLater.groups(store.householdAreas).flatMap(\.saved), original)
+    }
+
     func testUnknownAndUnresolvedCandidatesCannotOpenAnEditor() throws {
         var lists = HomeLists.empty
         lists.people = [record("Jo", "adult")]
@@ -298,6 +342,24 @@ final class HouseholdCatalogTests: XCTestCase {
         XCTAssertEqual(job, "vet")
     }
 
+    func testChoosingASavedPracticeFromGeneralAddLinksNobodyByDefault() throws {
+        var lists = HomeLists.empty
+        lists.animals = [record("Biscuit", "dog"), record("Pepper", "cat")]
+        lists.providers = [record("Paws & Claws", "vet")]
+        var draft = AddDraft(root: .search)
+        draft.start(.helper("vet"), direct: true)
+        let clinic = try XCTUnwrap(ProviderCatalog.saved("vet", focus: nil, query: "", lists: lists).first)
+        draft.chooseExisting(clinic.id, name: clinic.name)
+        let initial = ProviderLinks(draft.helper, lists: lists)
+        XCTAssertEqual(initial.faces, lists.animals)
+        XCTAssertTrue(initial.pending.isEmpty)
+        XCTAssertNil(HelperSaving.call(draft.helper, lists: lists))
+        draft.toggle(.entity("Biscuit"))
+        XCTAssertEqual(ProviderLinks(draft.helper, lists: lists).summary, "Vet for Biscuit")
+        XCTAssertEqual(HelperSaving.call(draft.helper, lists: lists),
+                       .uses(provider: clinic.id, entities: ["Biscuit"], job: "vet"))
+    }
+
     func testPracticeLinksShowOnlyTheSelectedRoleAndNewSubjects() throws {
         var lists = HomeLists.empty
         lists.animals = [record("Biscuit", "dog"), record("Pepper", "cat")]
@@ -327,6 +389,33 @@ final class HouseholdCatalogTests: XCTestCase {
         d.toggle(.entity("Biscuit"))
         XCTAssertNil(HelperSaving.call(d.helper, lists: lists))
         XCTAssertNil(HelperSaving.call(d.helper, lists: .empty))
+    }
+
+    @MainActor
+    func testHealthInsuranceCanStartWithCompanyAndNoPolicyNumber() async throws {
+        let store = HomeStore(runner: PreviewRunner(), preview: true)
+        await store.refresh()
+        let health = HouseholdSuggestion.coverage("health_insurance")
+        XCTAssertTrue(store.householdContent(.insurance).suggestions.contains(health))
+        let router = Router()
+        router.place = .home
+        router.homePath = [.householdArea(.insurance)]
+        let model = AddModel(start: .search)
+        model.draft.start(health.action, direct: true)
+        let companies = ProviderCatalog.bundled.suggestions(focus: model.draft.helper.focus, query: "")
+        model.draft.typed(try XCTUnwrap(companies.first { $0 == "Aetna" }))
+        XCTAssertTrue(model.draft.canSave)
+        await model.save(store: store, router: router)
+        XCTAssertTrue(model.finished)
+        XCTAssertEqual(router.homePath, [.householdArea(.insurance)])
+        let area = store.householdContent(.insurance)
+        XCTAssertFalse(area.suggestions.contains(health))
+        let company = try XCTUnwrap(area.saved.first { $0.name == "Aetna" })
+        XCTAssertEqual(company.providerFocus?.id, "health_insurance")
+        let today = store.today
+        let page = try await store.read { try await $0.entityPage(company.id, today: today) }
+        XCTAssertEqual(page.columns.first { $0.id == "account" }?.value, .null)
+        XCTAssertTrue(page.looksAfter.isEmpty)
     }
 
     func testCompanyCanBeOpenedWithoutInferringAPolicy() {
@@ -474,6 +563,22 @@ final class HouseholdCatalogTests: XCTestCase {
         XCTAssertEqual(HomeDetails.save(type: .appliance, id: "panel_count", value: count),
                        .typed(key: "panel_count", value: .number(24)))
         XCTAssertEqual(control.enteredText(""), .clear)
+    }
+
+    func testBatteryCanBeSavedAfterClearingItsCapacity() throws {
+        let day = try XCTUnwrap(Day("2026-12-16"))
+        var draft = AddDraft(root: .search)
+        draft.start(.appliance(kind: "home_battery", brand: "Tesla"))
+        XCTAssertEqual(draft.current, .applianceReview)
+        let capacity = try XCTUnwrap(EnergyField.storage.choices.first { $0.label == "13.5 kWh" })
+        draft.appliance.energy[.storage] = capacity.id
+        let (_, chosen) = try XCTUnwrap(ApplianceSaving.fields(draft.appliance, today: day))
+        XCTAssertEqual(chosen.details, ["storage_capacity": .text("13.5")])
+        draft.appliance.energy[.storage] = ""
+        XCTAssertTrue(draft.canSave)
+        let (battery, cleared) = try XCTUnwrap(ApplianceSaving.fields(draft.appliance, today: day))
+        XCTAssertEqual(battery.name, "The home battery")
+        XCTAssertTrue(cleared.details.isEmpty)
     }
 
     func testEnergyChoicesSurviveBackAndStayWithTheirKind() throws {

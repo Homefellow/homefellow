@@ -26,6 +26,74 @@ final class MaintenanceTests: XCTestCase {
         XCTAssertNil(form.draft(correcting: false, today: today)?.complete)
     }
 
+    func testGroomingReminderStaysClearedWhenTheExactDateReturns() throws {
+        let today = try XCTUnwrap(Day("2026-11-30"))
+        let grooming = ServiceReminder(id: "grooming", title: "Take Biscuit to the groomer",
+                                       every: try XCTUnwrap(Length("P8W")), due: today, earliest: nil)
+        var form = ServiceForm()
+        form.work = ["grooming"]
+        let exact = DateDraft(month: 11, day: 30, year: 2026)
+        form.date = exact
+        form.selected.insert(grooming)
+        XCTAssertEqual(form.draft(correcting: false, today: today)?.complete, [grooming])
+        form.date = ServiceForm.previousMonth(today)
+        XCTAssertTrue(form.available([grooming], today: today).isEmpty)
+        let month = try XCTUnwrap(form.draft(correcting: false, today: today))
+        XCTAssertEqual(month.on, PartialDate("2026-10"))
+        XCTAssertNil(month.complete)
+        form.date = exact
+        XCTAssertEqual(form.available([grooming], today: today), [grooming])
+        XCTAssertTrue(form.selected.isEmpty)
+        XCTAssertNil(form.draft(correcting: false, today: today)?.complete)
+    }
+
+    @MainActor
+    func testCareCanBeLoggedWithoutEquipmentFields() async throws {
+        let store = HomeStore(runner: PreviewRunner(), preview: true)
+        await store.refresh()
+        let pet = try XCTUnwrap(store.lists.animals.first { $0.name == "Biscuit" })
+        let today = store.today
+        let editor = VisitEditor()
+        await editor.open(pet.id, store: store)
+        editor.form.work = ["vet_visit"]
+        editor.form.date = DateDraft(month: today.month, day: today.day, year: today.year)
+        let receipt = await editor.save(removing: false, pet: true, store: store, describe: { _ in nil })
+        XCTAssertEqual(receipt?.message, "Care saved")
+        let page = try await store.read { try await $0.entityPage(pet.id, today: today) }
+        let history = try XCTUnwrap(page.service)
+        let visit = try XCTUnwrap(history.records.first)
+        XCTAssertEqual(history.label(visit.work), "Vet visit")
+        XCTAssertEqual(visit.on?.description, today.description)
+        XCTAssertNil(visit.odometer)
+        XCTAssertNil(visit.unit)
+    }
+
+    @MainActor
+    func testOneVisitCanRecordTwoJobsWithOnlyAMonth() async throws {
+        let store = HomeStore(runner: PreviewRunner(), preview: true)
+        await store.refresh()
+        let car = try XCTUnwrap(store.lists.vehicles.first { $0.kind == "car" })
+        let today = store.today
+        let editor = VisitEditor()
+        await editor.open(car.id, store: store)
+        XCTAssertFalse(editor.canSave(today: today))
+        editor.form.work = ["oil_change", "tire_rotation"]
+        XCTAssertFalse(editor.canSave(today: today))
+        editor.form.date = ServiceForm.previousMonth(today)
+        XCTAssertTrue(editor.canSave(today: today))
+        let month = try XCTUnwrap(editor.form.date.date(.partial))
+        let receipt = await editor.save(removing: false, pet: false, store: store, describe: { _ in nil })
+        XCTAssertNotNil(receipt?.entry)
+        let page = try await store.read { try await $0.entityPage(car.id, today: today) }
+        let history = try XCTUnwrap(page.service)
+        XCTAssertEqual(history.records.map(\.work).sorted(), ["oil_change", "tire_rotation"])
+        for record in history.records {
+            XCTAssertEqual(record.on, month)
+            XCTAssertNil(record.on?.day)
+        }
+        XCTAssertEqual(history.repeatable().map(\.work).sorted(), ["oil_change", "tire_rotation"])
+    }
+
     func testRepeatOnlyCarriesAvailableWork() {
         let retired = ServiceRecord(id: "old", work: "water_filter", on: nil, odometer: nil, unit: nil, note: nil)
         let prior = ServiceRecord(id: "prior", work: "service", on: nil, odometer: 5000, unit: "km", note: "Old visit")
