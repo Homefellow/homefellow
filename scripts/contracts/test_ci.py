@@ -1,5 +1,6 @@
 """Offline CI rehearsal. No credentials, API calls or branch settings."""
 import json
+import os
 import re
 import subprocess
 import tempfile
@@ -369,8 +370,31 @@ class RequiredResults(unittest.TestCase):
 
 
 class LocalRunners(unittest.TestCase):
+    def test_compiled_cache_keeps_dependencies_but_no_debug_or_release_app(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            target = root / "target"
+            env = dict(os.environ, HF_RUNNER_ENVIRONMENT="github-hosted", RUNNER_TEMP=temp,
+                       CARGO_TARGET_DIR=str(target), GITHUB_JOB="ios-build")
+            (root / "rust-toolchain.toml").write_bytes(Path("rust-toolchain.toml").read_bytes())
+            for name in ("app", "dep"):
+                folder = root / name
+                folder.mkdir()
+                (folder / "lib.rs").write_text("pub fn value() -> u8 { 1 }")
+                manifest = f'[package]\nname = "{name}"\nversion = "1.0.0"\nedition = "2021"\n[lib]\npath = "lib.rs"\n'
+                if name == "app":
+                    manifest += '[dependencies]\ndep = { path = "../dep" }\n'
+                (folder / "Cargo.toml").write_text(manifest)
+            for flags in ([], ["--release"]):
+                subprocess.run(["cargo", "build", "--offline", "--quiet", *flags],
+                               cwd=root / "app", env=env, check=True)
+            script = Path("scripts/ci-cargo-cache.sh").resolve()
+            subprocess.run(["bash", script, "prune"], cwd=root / "app", env=env, check=True)
+            for profile in ("debug", "release"):
+                libs = {p.name.split("-")[0] for p in (target / profile / "deps").glob("*.rlib")}
+                self.assertEqual(libs, {"libdep"})
+
     def test_mobile_checks_wait_for_both_profiles_and_propagate_either_failure(self):
-        import os
         with tempfile.TemporaryDirectory() as tmp:
             base = Path(tmp)
             fake = base / "python3"
@@ -410,7 +434,6 @@ exit 2
                     self.assertEqual("--isolated-build" in line, name == "tablet")
 
     def test_hosted_mobile_profiles_run_in_order_and_preserve_both_results(self):
-        import os
         script = Path("tools/harness/apple_mobile.sh").resolve()
         with tempfile.TemporaryDirectory() as tmp:
             base = Path(tmp)
@@ -468,6 +491,9 @@ test "$4" != "$FAIL"
             for action in re.findall(r"uses: (\S+)", workflow):
                 if action.startswith("./"):
                     self.assertTrue(Path(action).is_file())
+                elif action.startswith("actions/cache/"):
+                    self.assertEqual(path.name, "ci.yml")
+                    self.assertRegex(action, r"^actions/cache/(restore|save)@[0-9a-f]{40}$")
                 else:
                     self.assertRegex(action, r"^actions/[\w-]+@[0-9a-f]{40}$")
             self.assertEqual(workflow.count("actions/checkout@"), workflow.count("persist-credentials: false"))

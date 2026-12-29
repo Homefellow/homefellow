@@ -1,6 +1,7 @@
 """Exercise missing or skipped required results without installing any app."""
 from contextlib import contextmanager, nullcontext
 from pathlib import Path
+import plistlib
 import re
 import json
 import tempfile
@@ -16,6 +17,25 @@ from fixtures import ci_run
 
 
 class Installed(unittest.TestCase):
+    def test_prebuilt_simulator_gets_only_the_workers_fixture_settings(self):
+        with tempfile.TemporaryDirectory() as temp:
+            products = Path(temp)
+            path = products / "Homefellow.xctestrun"
+            targets = [{"TestBundlePath": "__TESTROOT__/" + name, "EnvironmentVariables": {"OTHER": "1"}}
+                       for name in ("Unit.xctest", "UI.xctest")]
+            plan = {"TestConfigurations": [{"TestTargets": targets}]}
+            path.write_bytes(plistlib.dumps(plan))
+            env = {"TEST_RUNNER_HF_TEST_ASK_PORT": "12345", "HOME": "/unused"}
+            result = apple_tests.simulator_plan(products, env)
+            actual = plistlib.loads(result.read_bytes())["TestConfigurations"][0]["TestTargets"]
+            for target, original in zip(actual, targets, strict=True):
+                self.assertEqual(target["TestBundlePath"], original["TestBundlePath"])
+                self.assertEqual(target["EnvironmentVariables"], {"OTHER": "1", "HF_TEST_ASK_PORT": "12345"})
+            targets.pop()
+            path.write_bytes(plistlib.dumps(plan))
+            with self.assertRaises(ValueError):
+                apple_tests.simulator_plan(products, env)
+
     def test_mobile_mailboxes_must_be_ready_before_boot(self):
         @contextmanager
         def fixture(binary, directory):
@@ -258,6 +278,7 @@ class Evidence(unittest.TestCase):
             for change in [
                 dict(tests=[]), dict(tests=tests[:-1]), dict(tests=tests + tests[:1]),
                 dict(tests=tests + rest["tests"][:1]), dict(shard="rest"), dict(exit=1),
+                dict(builds={"Homefellow": "2" * 64}),
                 dict(destination=rest["destination"]), dict(tests=[[tests[0][0], "Failed"], *tests[1:]]),
             ]:
                 with self.subTest(fields=list(change)), self.assertRaises(ValueError):

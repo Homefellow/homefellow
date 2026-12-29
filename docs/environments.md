@@ -141,9 +141,18 @@ and run identity before using the record. Full qualification uses separate
 `verified-jobs-<attempt>` records and the candidate artifacts.
 
 The [iPhone and iPad suites](clients.md#installed-checks) run on separate
-hosted Macs. Both build the Debug app and must pass. The phone job also
-checks the Release build outside PRs and verifies staging on scheduled and
-manual runs. Up to three browser groups can run concurrently.
+hosted Macs. PR workers share one Debug build and must pass on both sizes.
+The simulator build job checks Release outside PRs and verifies staging on
+scheduled and manual runs. Up to three browser groups can run concurrently.
+
+Rust workspace tests run alongside Clippy, feature checks and standalone
+services. CI Status requires both jobs when Rust is selected. Same-repository
+PRs can reuse Cargo dependencies and the UniFFI generator. Keys distinguish
+jobs, runner images, toolchains, native build inputs and locked dependencies.
+On a miss, the job cleans workspace outputs from each profile and target
+before saving. Each build generates bindings from its own library. A PR can
+populate its own merge ref. Only a push to main seeds the shared cache.
+Forks, merge groups, pushes and release rehearsals never restore it.
 
 Android emulator builds and installed tests use separate disposable Linux runners. The install
 job checks both APKs against the build job’s manifest for that attempt.

@@ -38,9 +38,8 @@ step "rust for $target, without the file key store ($features)"
 built_lib="$CARGO_TARGET_DIR/$target/release/$lib"
 
 step "swift bindings"
-(cd "$root" && cargo build --locked --release -p homefellow-ffi --features bindgen --bin uniffi-bindgen)
 rm -rf "$gen/bindings"
-(cd "$root" && "$CARGO_TARGET_DIR/release/uniffi-bindgen" generate \
+(cd "$root" && sh crates/ffi/generate-bindings.sh \
     --library "$built_lib" --language swift --out-dir "$gen/bindings")
 if grep -q "func open(folder" "$gen/bindings/homefellow_ffi.swift"; then
     echo "the bindings hold open(folder:), the file key store's way in: built with the wrong features" >&2

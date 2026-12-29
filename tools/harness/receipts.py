@@ -57,6 +57,8 @@ def installed(profile, record, shard=None):
 
 def ios_profiles(records):
     """Check each job's provenance before auditing the union against Xcode."""
+    if any(record["builds"] != records["phone-rest"]["builds"] for record in records.values()):
+        raise ValueError("The iOS jobs tested different app binaries")
     profiles = {}
     for profile in NATIVE["ios"]:
         shards = {key: records[f"{profile}-{key}"] for key in apple_tests.SHARDS}

@@ -98,6 +98,9 @@ partitions or four on hosts with at least 16 logical CPUs. The full local run
 and CI run the workspace once with the rustls Ask agent. They also exercise
 the Ask FFI in a build without the agent, where the expected refusals differ.
 The dev tier still runs the standalone agent tests without a TLS backend.
+With an existing debug build and at least 16 logical CPUs, the full tier runs
+the workspace alongside the other checks. It waits for both and reruns the
+Android JVM tests even if the compiled classes are current.
 Unset simulation filters first. Set `HF_HISTORY_RECEIPTS`
 to a new directory path to retain the four results. Installed apps, the browser
 suite, worker integration and live models require separate runs. The CI workflow covers
@@ -353,7 +356,7 @@ on supported hardware before distribution.
 
 | Workflow | Trigger | Jobs & Coverage |
 |---|---|---|
-| [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) | Every PR, merge group and push to `main` or `release/1.0` (full matrix except [guide-only main merges](environments.md)) | `fast-gate` (contracts, Swift screen inventory, `rustfmt`, `shellcheck`, `actionlint`, `cargo-deny` across all 5 workspaces, relay systemd/budget); `rust-core-and-matrix` (`clippy -D warnings` + full workspace, Ask agent, `--no-default-features`, `ask-local`, `wasm32`, standalone service clippy & tests); `android` (2-ABI `build-core.sh`, JVM unit tests, lint, R8 Release APK + `verify-apk.sh`), `android-test-apks` (x86_64 app and instrumentation packages), `android-installed` (the Linux runner verifies both packages and runs phone and tablet tests with JNI); `ios-build` (simulator build and Release leak check outside PRs), `ios` (phone and tablet tests, split on PRs); `macos` (native build and tests), `browser-build` (WASI, bundle and Playwright test list), `browser` (both engines), `ci-status` (required aggregator). |
+| [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) | Every PR, merge group and push to `main` or `release/1.0` (full matrix except [guide-only main merges](environments.md)) | `fast-gate` (contracts, Swift screen inventory, `rustfmt`, `shellcheck`, `actionlint`, `cargo-deny` across all 5 workspaces, relay systemd/budget); `rust-core-and-matrix` (full workspace, Ask agent and household checks), `rust-checks` (Clippy, `--no-default-features`, `ask-local`, `wasm32`, standalone services); `android` (2-ABI `build-core.sh`, JVM unit tests, lint, R8 Release APK + `verify-apk.sh`), `android-test-apks` (x86_64 app and instrumentation packages), `android-installed` (the Linux runner verifies both packages and runs phone and tablet tests with JNI); `ios-build` (simulator build and Release leak check outside PRs), `ios` (phone and tablet tests, split on PRs); `macos` (native build and tests), `browser-build` (WASI, bundle and Playwright test list), `browser` (both engines), `ci-status` (required aggregator). |
 | [`.github/workflows/nightly.yml`](../.github/workflows/nightly.yml) | Manual dispatch or [opt-in schedule](environments.md) | Full CI, `sim-fuzz-and-scale` (`HOMEFELLOW_SYNC_RANDOM_RUNS=50` + calendar, foreground sync and recovery growth); `cloudflare-workers` (`services/mailbox/check.sh` & `services/wake/check.sh` under `wrangler dev`). Verify live model hosting separately before release. |
 
 

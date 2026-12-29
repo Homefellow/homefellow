@@ -290,6 +290,7 @@ val coreLibs = tasks.register<Exec>("coreLibs") {
     }
     inputs.file(root.resolve("scripts/build-core.sh"))
     inputs.file(root.resolve("../../scripts/build_paths.py"))
+    inputs.file(root.resolve("../../crates/ffi/generate-bindings.sh"))
     inputs.files(fileTree(root.resolve("../../assets/lists")) { include("*.json") })
     inputs.property("localVoice", providers.environmentVariable("HOMEFELLOW_VOICE_LOCAL").orElse("0"))
     inputs.file(root.resolve("../../Cargo.toml"))

@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import plistlib
 import re
 import subprocess
 import tempfile
@@ -183,6 +184,24 @@ def validate_shard(shard, results):
             raise ValueError(f"Unexpected test in {shard}: {name}")
 
 
+def simulator_plan(products, env):
+    """Keep Xcode's relative bundle paths, but use this worker's fixture ports."""
+    plan, = products.glob("*.xctestrun")
+    config = plistlib.loads(plan.read_bytes())
+    if "TestConfigurations" in config:
+        targets = [target for group in config["TestConfigurations"] for target in group["TestTargets"]]
+    else:
+        targets = [value for value in config.values() if isinstance(value, dict) and "TestBundlePath" in value]
+    if len(targets) != 2:
+        raise ValueError("Expected the simulator unit and UI targets")
+    fixtures = {key.removeprefix("TEST_RUNNER_"): value for key, value in env.items()
+                if key.startswith("TEST_RUNNER_HF_")}
+    for target in targets:
+        target.setdefault("EnvironmentVariables", {}).update(fixtures)
+    plan.write_bytes(plistlib.dumps(config))
+    return plan
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("profile", choices=["phone", "tablet", "mac"])
@@ -197,19 +216,23 @@ def main():
     context = ci_run(args.revision)
     profile = args.profile
     mac = profile == "mac"
-    if args.shard != "all" and (mac or args.pairs or args.reduced_motion):
+    if args.shard != "all" and (mac or args.pairs or args.reduced_motion or args.isolated_build):
         parser.error("Shards require ordinary phone or tablet tests")
     if mac and args.reduced_motion:
         parser.error("--reduced-motion requires phone or tablet")
     target = "HomefellowMacTests" if mac else "HomefellowTests"
     app = ROOT / "apps" / ("macos" if mac else "ios")
-    binary = Path(os.environ.get("CARGO_TARGET_DIR", ROOT / "target")).resolve() / "debug/homefellow-mailbox"
+    prebuilt = args.shard != "all"
+    derived = app / "build"
+    binary = (derived / "homefellow-mailbox" if prebuilt else
+              Path(os.environ.get("CARGO_TARGET_DIR", ROOT / "target")).resolve() / "debug/homefellow-mailbox")
     with ExitStack() as stack:
         tmp = Path(stack.enter_context(tempfile.TemporaryDirectory()))
         env = dict(os.environ)
         # HouseholdEntryUITests launch local preview data and never pair devices.
         if args.shard != "household":
-            subprocess.run(["cargo", "build", "--locked", "-p", "homefellow-mailbox"], cwd=ROOT, check=True)
+            if not prebuilt:
+                subprocess.run(["cargo", "build", "--locked", "-p", "homefellow-mailbox"], cwd=ROOT, check=True)
             for key in ("HF_TEST_MAILBOX", "HF_TEST_SETUP_MAILBOX"):
                 env["TEST_RUNNER_" + key] = stack.enter_context(mailbox(binary, tmp / key))
             env["TEST_RUNNER_HF_HELD_MAILBOX"] = stack.enter_context(held_mailbox(binary, tmp / "held"))
@@ -255,20 +278,22 @@ def main():
                 flags.append("-only-testing:HomefellowUITests/" + TABLET[:-2])
                 flags.append("-only-testing:HomefellowUITests/" + WALL_APPS[:-2])
         bundle = tmp / "Tests.xcresult"
-        derived = tmp / "DerivedData" if args.isolated_build else app / "build"
-        options = [
-            "-project", "Homefellow.xcodeproj", "-scheme", "Homefellow",
-            "-destination", destination, "-derivedDataPath", str(derived), "-parallel-testing-enabled", "NO",
-            *flags,
-        ]
-        # Filter execution only. The rest shard builds both test targets and
-        # enumerates the whole plan for CI Status to audit across the two Macs.
+        if args.isolated_build:
+            derived = tmp / "DerivedData"
+        options = ["-destination", destination, "-parallel-testing-enabled", "NO", *flags]
+        # Filter execution only. Enumerate the entire unfiltered plan on the rest worker.
         selection = []
-        if args.shard != "all":
+        if prebuilt:
+            plan = simulator_plan(derived / "Build/Products", env)
+            options.extend(["-xctestrun", str(plan)])
             action = "only" if args.shard == "household" else "skip"
             selection.append(f"-{action}-testing:HomefellowUITests/{HOUSEHOLD}")
+        else:
+            options.extend(["-project", "Homefellow.xcodeproj", "-scheme", "Homefellow",
+                            "-derivedDataPath", str(derived)])
         result = subprocess.run([
-            "xcodebuild", "test", *options, *selection, "-resultBundlePath", str(bundle),
+            "xcodebuild", "test-without-building" if prebuilt else "test", *options, *selection,
+            "-resultBundlePath", str(bundle),
         ], cwd=app, env=env)
         tree = json.loads(subprocess.check_output([
             "xcrun", "xcresulttool", "get", "test-results", "tests", "--path", str(bundle)
@@ -285,8 +310,7 @@ def main():
             ], cwd=app, env=env, check=True)
             inventory = planned_tests(json.loads(plan.read_text()))
         app_dir = derived / "Build/Products" / ("Debug" if mac else "Debug-iphonesimulator") / "Homefellow.app"
-        if args.shard != "all":
-            # PRs share only the generated inputs, so check the app Xcode actually tested.
+        if prebuilt:
             subprocess.run(["sh", str(app / "scripts/check-key-store.sh"), str(app_dir)], check=True)
         binary_dir = app_dir / "Contents/MacOS" if mac else app_dir
         builds = {f.name: hashlib.sha256(f.read_bytes()).hexdigest()

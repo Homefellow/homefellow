@@ -113,7 +113,6 @@ jobs:
     needs: changes
     if: needs.changes.outputs.rust == 'true'
     runs-on: ubuntu-24.04
-    # A cold cache compiles both Rust feature sets and the standalone services.
     timeout-minutes: 180
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -125,15 +124,26 @@ jobs:
           HF_RUNNER_ENVIRONMENT: ${{ runner.environment }}
         run: bash scripts/ci-host.sh
 
-      - name: Verify the Rust toolchain pinned by the repository
-        run: |
-          rustup show active-toolchain
-          rustup target add wasm32-unknown-unknown
-
-      - name: Clippy (workspace default + ask-agent, warnings denied)
-        run: |
-          cargo clippy --locked --workspace --all-targets -- -D warnings
-          cargo clippy --locked -p homefellow-core -p homefellow-ffi --features homefellow-ffi/ask-agent --all-targets -- -D warnings
+      # A PR may read its own or the base branch's compiled dependencies.
+      # Protected builds start clean. Only a main push can seed other PRs.
+      - &cargo-key
+        name: Identify compatible Rust dependencies
+        id: cargo-key
+        if: >-
+          github.repository == 'Homefellow/homefellow' &&
+          ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) ||
+           (github.event_name == 'push' && github.ref == 'refs/heads/main'))
+        env:
+          HF_RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: bash scripts/ci-cargo-cache.sh key
+      - &cargo-restore
+        name: Restore Rust dependencies for this PR
+        if: github.event_name == 'pull_request' && steps.cargo-key.outputs.key != ''
+        id: compiled
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          key: ${{ steps.cargo-key.outputs.key }}
+          path: ${{ runner.temp }}/target
 
       - name: Full workspace tests with the Ask agent (rustls)
         env:
@@ -185,6 +195,48 @@ jobs:
           python3 tools/bench.py validate
           python3 tools/bench.py validate-submission bench/submissions/example.json
 
+      - &cargo-prune
+        name: Remove workspace builds before saving dependencies
+        if: steps.cargo-key.outputs.key != '' && steps.compiled.outputs.cache-hit != 'true'
+        env:
+          HF_RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: bash scripts/ci-cargo-cache.sh prune
+      - &cargo-save
+        name: Save compiled Rust dependencies
+        if: steps.cargo-key.outputs.key != '' && steps.compiled.outputs.cache-hit != 'true'
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          key: ${{ steps.cargo-key.outputs.key }}
+          path: ${{ runner.temp }}/target
+
+  rust-checks:
+    name: Rust Clippy, feature checks and services
+    needs: changes
+    if: needs.changes.outputs.rust == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Prepare disposable build tools
+        env:
+          HF_RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: bash scripts/ci-host.sh
+
+      - *cargo-key
+      - *cargo-restore
+
+      - name: Verify the Rust toolchain pinned by the repository
+        run: |
+          rustup show active-toolchain
+          rustup target add wasm32-unknown-unknown
+
+      - name: Clippy (workspace default + ask-agent, warnings denied)
+        run: |
+          cargo clippy --locked --workspace --all-targets -- -D warnings
+          cargo clippy --locked -p homefellow-core -p homefellow-ffi --features homefellow-ffi/ask-agent --all-targets -- -D warnings
+
       - name: Check homefellow-ffi without file-keys
         run: |
           cargo check --locked -p homefellow-ffi --no-default-features
@@ -204,6 +256,9 @@ jobs:
           cargo clippy --locked --manifest-path services/wake/Cargo.toml --all-targets --features test-hooks -- -D warnings
           cargo test --locked --manifest-path services/wake/Cargo.toml --lib
           cargo clippy --locked --manifest-path services/relay/check/Cargo.toml --all-targets -- -D warnings
+
+      - *cargo-prune
+      - *cargo-save
 
   browser-build:
     name: Browser build, WASI tests and case inventory
@@ -342,6 +397,9 @@ jobs:
           HF_RUNNER_ENVIRONMENT: ${{ runner.environment }}
         run: bash scripts/ci-host.sh
 
+      - *cargo-key
+      - *cargo-restore
+
       - name: Verify the Rust toolchain pinned by the repository
         run: |
           rustup show active-toolchain
@@ -377,6 +435,9 @@ jobs:
           retention-days: ${{ github.event_name == 'pull_request' && 3 || 14 }}
           if-no-files-found: error
 
+      - *cargo-prune
+      - *cargo-save
+
   android-test-apks:
     name: Android emulator APKs
     needs: changes
@@ -395,6 +456,9 @@ jobs:
         env:
           HF_RUNNER_ENVIRONMENT: ${{ runner.environment }}
         run: bash scripts/ci-host.sh
+
+      - *cargo-key
+      - *cargo-restore
 
       - name: Verify the Rust toolchain pinned by the repository
         run: |
@@ -421,6 +485,9 @@ jobs:
           path: ${{ runner.temp }}/apks
           retention-days: 1
           if-no-files-found: error
+
+      - *cargo-prune
+      - *cargo-save
 
   android-installed:
     name: Android installed phone and tablet
@@ -488,6 +555,9 @@ jobs:
           HF_RUNNER_ENVIRONMENT: ${{ runner.environment }}
         run: bash scripts/ci-host.sh
 
+      - *cargo-key
+      - *cargo-restore
+
       - name: Verify the Rust toolchain pinned by the repository
         run: |
           rustup show active-toolchain
@@ -504,20 +574,30 @@ jobs:
           retention-days: ${{ github.event_name == 'pull_request' && 3 || 14 }}
           if-no-files-found: error
 
-      - name: Prepare simulator inputs and check Release outside PRs
+      - name: Build the simulator tests once on PRs and check Release on other runs
         working-directory: apps/ios
         run: |
           if [ "${{ github.event_name }}" = "pull_request" ]; then
-            # Each test job builds and checks its own app from these inputs.
             sh scripts/build-ffi.sh aarch64-apple-ios-sim
+            xcodegen generate --quiet
+            cargo build --locked -p homefellow-mailbox &
+            mailbox=$!
+            xcodebuild -quiet build-for-testing -project Homefellow.xcodeproj -scheme Homefellow \
+              -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build
+            wait "$mailbox"
+            cp "$CARGO_TARGET_DIR/debug/homefellow-mailbox" build/
           else
             sh build.sh
           fi
 
-      - name: Share the simulator bindings and assets from this build
+      - name: Share simulator products from this attempt
         id: inputs
         run: |
-          tar -C apps/ios -czf "$RUNNER_TEMP/ios.tgz" Generated
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            tar -C apps/ios -czf "$RUNNER_TEMP/ios.tgz" build/Build/Products build/homefellow-mailbox
+          else
+            tar -C apps/ios -czf "$RUNNER_TEMP/ios.tgz" Generated
+          fi
           echo "digest=$(shasum -a 256 "$RUNNER_TEMP/ios.tgz" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -526,6 +606,9 @@ jobs:
           path: ${{ runner.temp }}/ios.tgz
           retention-days: 1
           if-no-files-found: error
+
+      - *cargo-prune
+      - *cargo-save
 
   ios:
     name: iOS (${{ matrix.profile }}, ${{ matrix.shard }})
@@ -553,7 +636,7 @@ jobs:
           name: ios-inputs-${{ github.run_attempt }}
           path: ${{ runner.temp }}/ios-inputs
 
-      - name: Verify inputs and generate the project for this Mac
+      - name: Verify and unpack the simulator products
         working-directory: apps/ios
         env:
           EXPECTED: ${{ needs.ios-build.outputs.digest }}
@@ -561,7 +644,7 @@ jobs:
           archive="$RUNNER_TEMP/ios-inputs/ios.tgz"
           test "$(shasum -a 256 "$archive" | cut -d' ' -f1)" = "$EXPECTED"
           tar -xzf "$archive"
-          xcodegen generate --quiet
+          if [ "${{ github.event_name }}" != "pull_request" ]; then xcodegen generate --quiet; fi
 
       - name: Installed ${{ matrix.profile }} tests (${{ matrix.shard }})
         id: tests
@@ -597,6 +680,9 @@ jobs:
         env:
           HF_RUNNER_ENVIRONMENT: ${{ runner.environment }}
         run: bash scripts/ci-host.sh
+
+      - *cargo-key
+      - *cargo-restore
 
       - name: Verify the Rust toolchain pinned by the repository
         run: |
@@ -653,9 +739,12 @@ jobs:
           retention-days: ${{ github.event_name == 'pull_request' && 3 || 14 }}
           if-no-files-found: error
 
+      - *cargo-prune
+      - *cargo-save
+
   ci-status:
     name: CI Status
-    needs: [changes, submissions, fast-gate, rust-core-and-matrix, browser-build, browser, android, android-test-apks, android-installed, ios-build, ios, macos]
+    needs: [changes, submissions, fast-gate, rust-core-and-matrix, rust-checks, browser-build, browser, android, android-test-apks, android-installed, ios-build, ios, macos]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 15

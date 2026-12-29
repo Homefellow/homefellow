@@ -9,6 +9,7 @@ import sys
 
 JOBS = {
     "rust-core-and-matrix": "rust",
+    "rust-checks": "rust",
     "browser-build": "browser",
     "browser": "browser",
     "android": "android",

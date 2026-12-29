@@ -127,10 +127,8 @@ run_growth() {
     growth_case tests::handle::growth::reader_replacement_and_recovery_over_time -p homefellow-ffi --lib
 }
 
-run_dev() {
+run_dev_checks() {
     if [ "$tier" = full ]; then
-        step "cargo test (full workspace with Ask agent)"
-        run_workspace
         step "cargo test (Ask FFI without the agent)"
         cargo test --locked -p homefellow-ffi --lib --quiet ask::
     else
@@ -190,11 +188,15 @@ require_inputs() {
     [ -d "${ANDROID_HOME:-$HOME/Android/Sdk}" ] || unavailable "Android SDK"
 }
 
+large_host() {
+    [ "$(nproc 2>/dev/null || getconf _NPROCESSORS_ONLN || echo 1)" -ge 16 ]
+}
+
 run_workspace() (
     # All four history cases run concurrently. Give each four workers on
     # larger hosts without changing the default for single-seed replays.
     local parts=2
-    if [ "$(nproc 2>/dev/null || getconf _NPROCESSORS_ONLN || echo 1)" -ge 16 ]; then
+    if large_host; then
         parts=4
     fi
     if [ "$require_all" -eq 1 ]; then
@@ -217,9 +219,33 @@ run_workspace() (
     fi
 )
 
-run_full() {
+run_full() (
     if [ "$require_all" -eq 1 ]; then require_inputs; fi
-    run_dev
+    # Reuse compilation, but require fresh JVM outcomes even without source edits.
+    android_options+=(--rerun)
+    step "cargo test (full workspace with Ask agent)"
+    if large_host && [ -d "${CARGO_TARGET_DIR:-$root/target}/debug/deps" ]; then
+        # Cargo serializes builds in the same target. Once built, the simulation
+        # can run alongside the other checks. Keep the two transcripts separate.
+        local log workspace checks status=0
+        log="$(mktemp)"
+        trap 'rm -f -- "$log"' EXIT
+        step "running feature, contract and client checks in parallel"
+        run_workspace &
+        workspace=$!
+        run_full_checks >"$log" 2>&1 &
+        checks=$!
+        wait "$workspace" || status=$?
+        wait "$checks" || status=$?
+        cat "$log"
+        return "$status"
+    fi
+    run_workspace
+    run_full_checks
+)
+
+run_full_checks() {
+    run_dev_checks
 
     step "cargo check (standalone mailbox for WebAssembly)"
     cargo check --locked -p homefellow-mailbox --no-default-features --target wasm32-unknown-unknown
@@ -291,7 +317,7 @@ run_full() {
 }
 
 case "$tier" in
-    dev) run_dev ;;
+    dev) run_dev_checks ;;
     full) run_full ;;
     growth) run_growth ;;
     android) run_android ;;

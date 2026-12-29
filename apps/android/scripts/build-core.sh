@@ -124,9 +124,8 @@ for abi in $abis; do
 done
 
 step "kotlin bindings"
-cargo build --locked --release -p homefellow-ffi --features bindgen --bin uniffi-bindgen
 rm -rf "$gen"
-"$CARGO_TARGET_DIR/release/uniffi-bindgen" generate --library "$first" --language kotlin --out-dir "$gen" \
+sh "$root/crates/ffi/generate-bindings.sh" --library "$first" --language kotlin --out-dir "$gen" \
     --no-format
 if grep -rq "fun \`open\`(\`folder\`" "$gen"; then
     echo "the bindings hold open(folder), the file key store's way in: built with the wrong features" >&2
