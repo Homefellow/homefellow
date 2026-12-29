@@ -4,6 +4,7 @@ import os
 import re
 import subprocess
 import tempfile
+import textwrap
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -327,13 +328,32 @@ class RequiredResults(unittest.TestCase):
         ios = workflow.split("\n  ios:\n")[1].split("\n  macos:\n")[0]
         self.assertIn("fail-fast: false", ios)
         self.assertIn("profile: [phone, tablet]", ios)
-        self.assertIn("""github.event_name == 'pull_request' && '["household","rest"]' || '["all"]'""", ios)
         self.assertIn("needs: [changes, ios-build]", ios)
         self.assertIn("needs.ios-build.outputs.digest", ios)
-        self.assertIn('SHARD: ${{ matrix.shard }}', ios)
         self.assertIn('PROFILE: ${{ matrix.profile }}', ios)
-        self.assertIn('"$PROFILE" --shard "$SHARD" --revision "$GITHUB_SHA" --output "receipts/$key.json"', ios)
-        self.assertIn("path: receipts/${{ steps.tests.outputs.key }}.json", ios)
+        self.assertIn("path: receipts/*.json", ios)
+        step = ios.split("- name: Installed ", 1)[1].split("run: |\n", 1)[1].split("\n      - uses:", 1)[0]
+        # Exercise the actual shell step, including failures from either simulator.
+        with tempfile.TemporaryDirectory() as tmp:
+            python = Path(tmp, "python3")
+            python.write_text('''#!/bin/bash
+set -eu
+test "$4" = phone
+test "$5" = --shard
+test "$8" = tested-sha
+echo "$6" > "${!#}"
+test "$6" != "$FAIL"
+''')
+            python.chmod(0o700)
+            for event, cases in (("pull_request", ("household", "rest")), ("push", ("all",))):
+                for fail in ("", *cases):
+                    with self.subTest(event=event, fail=fail), tempfile.TemporaryDirectory() as root:
+                        env = dict(os.environ, GITHUB_EVENT_NAME=event, GITHUB_SHA="tested-sha", PROFILE="phone",
+                                   PATH=tmp + ":" + os.environ["PATH"], FAIL=fail)
+                        run = subprocess.run(["bash", "-ec", textwrap.dedent(step)], env=env, cwd=root, timeout=10)
+                        self.assertEqual(run.returncode == 0, not fail)
+                        got = {p.name: p.read_text().strip() for p in Path(root, "receipts").iterdir()}
+                        self.assertEqual(got, {("phone.json" if k == "all" else f"phone-{k}.json"): k for k in cases})
         build = workflow.split("\n  ios-build:\n")[1].split("\n  ios:\n")[0]
         self.assertIn("sh scripts/build-ffi.sh aarch64-apple-ios-sim", build)
         self.assertIn("sh build.sh\n", build)
@@ -362,7 +382,7 @@ class RequiredResults(unittest.TestCase):
         self.assertIn("needs: [changes, browser-build]", workflow)
         self.assertIn("needs.browser-build.outputs.manifest", workflow)
         self.assertIn('["smoke","1","2","3","4","5","6"]', workflow)
-        for group in ("ios-${{ steps.tests.outputs.key }}", "macos", "android", "browser-plan", "browser-${{ matrix.suite }}"):
+        for group in ("ios-${{ matrix.profile }}", "macos", "android", "browser-plan", "browser-${{ matrix.suite }}"):
             self.assertIn("name: receipt-${{ github.run_attempt }}-" + group, workflow)
         for job, area in ci.JOBS.items():
             block = workflow.split(f"\n  {job}:\n")[1]

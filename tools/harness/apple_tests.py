@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import plistlib
 import re
+import shutil
 import subprocess
 import tempfile
 import uuid
@@ -76,8 +77,13 @@ def simctl(*args):
 
 def boot(device):
     # A new runtime can spend several minutes migrating data on first boot.
-    # Stream progress so a timeout shows which service was still starting.
-    subprocess.run(["xcrun", "simctl", "bootstatus", device, "-b"], check=True, timeout=600)
+    # Serialize only that work. Once ready, each simulator can test independently.
+    with ExitStack() as stack:
+        if os.environ.get("GITHUB_EVENT_NAME") == "pull_request":
+            import fcntl
+            lock = stack.enter_context((Path(os.environ["RUNNER_TEMP"]) / "ios-boot.lock").open("a"))
+            fcntl.flock(lock, fcntl.LOCK_EX)
+        subprocess.run(["xcrun", "simctl", "bootstatus", device, "-b"], check=True, timeout=600)
 
 
 @contextmanager
@@ -184,8 +190,9 @@ def validate_shard(shard, results):
             raise ValueError(f"Unexpected test in {shard}: {name}")
 
 
-def simulator_plan(products, env):
-    """Keep Xcode's relative bundle paths, but use this worker's fixture ports."""
+def simulator_plan(source, products, env):
+    """Give each simulator its own writable test plan and relative bundle paths."""
+    shutil.copytree(source, products, symlinks=True)
     plan, = products.glob("*.xctestrun")
     config = plistlib.loads(plan.read_bytes())
     if "TestConfigurations" in config:
@@ -284,7 +291,8 @@ def main():
         # Filter execution only. Enumerate the entire unfiltered plan on the rest worker.
         selection = []
         if prebuilt:
-            plan = simulator_plan(derived / "Build/Products", env)
+            derived = tmp / "DerivedData"
+            plan = simulator_plan(app / "build/Build/Products", derived / "Build/Products", env)
             options.extend(["-xctestrun", str(plan)])
             action = "only" if args.shard == "household" else "skip"
             selection.append(f"-{action}-testing:HomefellowUITests/{HOUSEHOLD}")

@@ -615,7 +615,7 @@ jobs:
       - *cargo-save
 
   ios:
-    name: iOS (${{ matrix.profile }}, ${{ matrix.shard }})
+    name: iOS (${{ matrix.profile }})
     needs: [changes, ios-build]
     if: needs.changes.outputs.ios == 'true'
     runs-on: macos-26
@@ -624,8 +624,6 @@ jobs:
       fail-fast: false
       matrix:
         profile: [phone, tablet]
-        # Household entry takes roughly half of each profile's installed test time.
-        shard: ${{ fromJSON(github.event_name == 'pull_request' && '["household","rest"]' || '["all"]') }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -650,23 +648,32 @@ jobs:
           tar -xzf "$archive"
           if [ "${{ github.event_name }}" != "pull_request" ]; then xcodegen generate --quiet; fi
 
-      - name: Installed ${{ matrix.profile }} tests (${{ matrix.shard }})
-        id: tests
+      - name: Installed ${{ matrix.profile }} tests
         env:
           PROFILE: ${{ matrix.profile }}
-          SHARD: ${{ matrix.shard }}
         run: |
           mkdir -p receipts
-          key="$PROFILE"
-          if [ "$SHARD" != all ]; then key="$PROFILE-$SHARD"; fi
-          python3 tools/harness/ask_cards.py python3 tools/harness/apple_tests.py \
-            "$PROFILE" --shard "$SHARD" --revision "$GITHUB_SHA" --output "receipts/$key.json"
-          echo "key=$key" >> "$GITHUB_OUTPUT"
+          run_tests() {
+            local key="$PROFILE"
+            if [ "$1" != all ]; then key="$PROFILE-$1"; fi
+            python3 tools/harness/ask_cards.py python3 tools/harness/apple_tests.py \
+              "$PROFILE" --shard "$1" --revision "$GITHUB_SHA" --output "receipts/$key.json"
+          }
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            # Keep one hosted Mac per size. Each half owns its simulator and fixtures.
+            run_tests household &
+            household=$!
+            status=0
+            run_tests rest || status=$?
+            wait "$household" || status=$?
+            exit "$status"
+          fi
+          run_tests all
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: receipt-${{ github.run_attempt }}-ios-${{ steps.tests.outputs.key }}
-          path: receipts/${{ steps.tests.outputs.key }}.json
+          name: receipt-${{ github.run_attempt }}-ios-${{ matrix.profile }}
+          path: receipts/*.json
           retention-days: ${{ github.event_name == 'pull_request' && 3 || 14 }}
           if-no-files-found: error
 

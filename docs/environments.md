@@ -142,6 +142,8 @@ and run identity before using the record. Full qualification uses separate
 
 The [iPhone and iPad suites](clients.md#installed-checks) run on separate
 hosted Macs. PR workers share one Debug build and must pass on both sizes.
+Each Mac boots two simulators in sequence, then runs the two groups of
+tests in parallel, with independent fixtures and test plans.
 The simulator build job checks Release outside PRs and verifies staging on
 scheduled and manual runs. Up to three browser groups can run concurrently.
 

@@ -19,14 +19,20 @@ from fixtures import ci_run
 class Installed(unittest.TestCase):
     def test_prebuilt_simulator_gets_only_the_workers_fixture_settings(self):
         with tempfile.TemporaryDirectory() as temp:
-            products = Path(temp)
+            products = Path(temp) / "shared"
+            products.mkdir()
             path = products / "Homefellow.xctestrun"
             targets = [{"TestBundlePath": "__TESTROOT__/" + name, "EnvironmentVariables": {"OTHER": "1"}}
                        for name in ("Unit.xctest", "UI.xctest")]
             plan = {"TestConfigurations": [{"TestTargets": targets}]}
             path.write_bytes(plistlib.dumps(plan))
             env = {"TEST_RUNNER_HF_TEST_ASK_PORT": "12345", "HOME": "/unused"}
-            result = apple_tests.simulator_plan(products, env)
+            result = apple_tests.simulator_plan(products, Path(temp) / "rest", env)
+            other = apple_tests.simulator_plan(products, Path(temp) / "household",
+                                               {"TEST_RUNNER_HF_TEST_ASK_PORT": "54321"})
+            self.assertEqual(plistlib.loads(path.read_bytes()), plan)
+            second = plistlib.loads(other.read_bytes())["TestConfigurations"][0]["TestTargets"]
+            self.assertEqual(second[0]["EnvironmentVariables"]["HF_TEST_ASK_PORT"], "54321")
             actual = plistlib.loads(result.read_bytes())["TestConfigurations"][0]["TestTargets"]
             for target, original in zip(actual, targets, strict=True):
                 self.assertEqual(target["TestBundlePath"], original["TestBundlePath"])
@@ -34,7 +40,7 @@ class Installed(unittest.TestCase):
             targets.pop()
             path.write_bytes(plistlib.dumps(plan))
             with self.assertRaises(ValueError):
-                apple_tests.simulator_plan(products, env)
+                apple_tests.simulator_plan(products, Path(temp) / "invalid", env)
 
     def test_mobile_mailboxes_must_be_ready_before_boot(self):
         @contextmanager
@@ -258,8 +264,8 @@ class Evidence(unittest.TestCase):
             for profile, record in self.ios_records().items():
                 for shard in ("household", "rest"):
                     key = f"{profile}-{shard}"
-                    path = folder / f"receipt-2-ios-{key}" / f"{key}.json"
-                    path.parent.mkdir()
+                    path = folder / f"receipt-2-ios-{profile}" / f"{key}.json"
+                    path.parent.mkdir(exist_ok=True)
                     tests = [row for row in record["tests"]
                              if row[0].startswith("HouseholdEntryUITests/") == (shard == "household")]
                     data = dict(record, run=self.attempt, revision=self.revision, shard=shard, tests=tests,
@@ -283,7 +289,7 @@ class Evidence(unittest.TestCase):
             ]:
                 with self.subTest(fields=list(change)), self.assertRaises(ValueError):
                     receipts.native("ios", {**records, "phone-household": household | change}, split_ios=True)
-            path = folder / "receipt-2-ios-phone-rest" / "phone-rest.json"
+            path = folder / "receipt-2-ios-phone" / "phone-rest.json"
             path.write_text(json.dumps(dict(rest, inventory=rest["inventory"][:-1])))
             with self.assertRaisesRegex(ValueError, "Missing or unexpected Apple results"):
                 receipts.verify(folder, {"ios"}, self.revision, self.attempt, split_ios=True)
