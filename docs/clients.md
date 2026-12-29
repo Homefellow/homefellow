@@ -1713,6 +1713,13 @@ in each orientation and require the software keyboard to appear. Gestures
 and animations run normally. Setup, launches with a saved household and
 Release builds use the normal launch path.
 
+Use `existsOrWait` for persistent content such as a second field on a
+visible page. It checks once immediately and keeps the XCTest timeout if
+the element is absent. When the previous screen can still match, wait for
+the transition first. Check keyboard visibility, control state and tap
+readiness separately. The iPad inspector tests check both orientations,
+then reuse the open landscape inspector to check the board after closing it.
+
 Each mobile run creates and retires one simulator. Add `--reduced-motion` to
 the phone or tablet command to check setup and board changes with Reduce
 Motion enabled in that simulator. The Mac tests use an isolated
