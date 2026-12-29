@@ -138,7 +138,7 @@ jobs:
         run: bash scripts/ci-cargo-cache.sh key
       - &cargo-restore
         name: Restore Rust dependencies for this PR
-        if: github.event_name == 'pull_request' && steps.cargo-key.outputs.key != ''
+        if: github.event_name == 'pull_request' && steps.cargo-key.outputs.key != '' && env.HF_NATIVE_HIT != 'true'
         id: compiled
         uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
         with:
@@ -197,13 +197,13 @@ jobs:
 
       - &cargo-prune
         name: Remove workspace builds before saving dependencies
-        if: steps.cargo-key.outputs.key != '' && steps.compiled.outputs.cache-hit != 'true'
+        if: steps.cargo-key.outputs.key != '' && env.HF_NATIVE_HIT != 'true' && steps.compiled.outputs.cache-hit != 'true'
         env:
           HF_RUNNER_ENVIRONMENT: ${{ runner.environment }}
         run: bash scripts/ci-cargo-cache.sh prune
       - &cargo-save
         name: Save compiled Rust dependencies
-        if: steps.cargo-key.outputs.key != '' && steps.compiled.outputs.cache-hit != 'true'
+        if: steps.cargo-key.outputs.key != '' && env.HF_NATIVE_HIT != 'true' && steps.compiled.outputs.cache-hit != 'true'
         uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
         with:
           key: ${{ steps.cargo-key.outputs.key }}
@@ -392,6 +392,7 @@ jobs:
     timeout-minutes: 150
     env:
       ANDROID_NDK_VERSION: "29.0.14206865"
+      HOMEFELLOW_ANDROID_ABIS: "arm64-v8a armeabi-v7a"
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -400,9 +401,6 @@ jobs:
         env:
           HF_RUNNER_ENVIRONMENT: ${{ runner.environment }}
         run: bash scripts/ci-host.sh
-
-      - *cargo-key
-      - *cargo-restore
 
       - name: Verify the Rust toolchain pinned by the repository
         run: |
@@ -414,10 +412,29 @@ jobs:
           test -d "$ANDROID_HOME/ndk/$ANDROID_NDK_VERSION"
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$ANDROID_NDK_VERSION" >> "$GITHUB_ENV"
 
-      - name: Build Android native libraries (arm64-v8a ask-local & armeabi-v7a ask-agent) and UniFFI bindings
-        env:
-          HOMEFELLOW_ANDROID_ABIS: "arm64-v8a armeabi-v7a"
-        run: apps/android/scripts/build-core.sh
+      # Only same-repository PRs get a native key. Never unpack a cache
+      # over the checkout or skip compilation based on the action alone.
+      - *cargo-key
+      - &native-restore
+        name: Restore native outputs for these exact inputs
+        id: native-cache
+        if: github.event_name == 'pull_request' && steps.cargo-key.outputs.native != ''
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          key: ${{ steps.cargo-key.outputs.native }}
+          path: ${{ runner.temp }}/native
+      - &native-verify
+        name: Verify native libraries, bindings and helpers before reuse
+        if: steps.native-cache.outputs.cache-hit == 'true'
+        run: python3 -IB scripts/contracts/native_cache.py restore "${{ steps.cargo-key.outputs.native }}"
+      - *cargo-restore
+
+      - &android-core
+        name: Build Android native libraries and UniFFI bindings
+        if: env.HF_NATIVE_HIT != 'true'
+        run: |
+          env -u CARGO_TARGET_DIR cargo install cargo-ndk --version '=4.1.2' --locked
+          apps/android/scripts/build-core.sh
 
       - name: Run JVM unit tests, lint, and unsigned Release APK (R8/ProGuard)
         working-directory: apps/android
@@ -439,6 +456,18 @@ jobs:
           retention-days: ${{ github.event_name == 'pull_request' && 3 || 14 }}
           if-no-files-found: error
 
+      - &native-stage
+        name: Check and stage only the native outputs
+        id: native-stage
+        if: steps.cargo-key.outputs.native != '' && steps.native-cache.outputs.cache-hit != 'true'
+        run: python3 -IB scripts/contracts/native_cache.py stage "${{ steps.cargo-key.outputs.native }}"
+      - &native-save
+        name: Save verified native outputs for this PR
+        if: steps.native-stage.outputs.ready == 'true'
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          key: ${{ steps.cargo-key.outputs.native }}
+          path: ${{ runner.temp }}/native
       - *cargo-prune
       - *cargo-save
 
@@ -452,6 +481,7 @@ jobs:
     timeout-minutes: 120
     env:
       ANDROID_NDK_VERSION: "29.0.14206865"
+      HOMEFELLOW_ANDROID_ABIS: x86_64
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -460,9 +490,6 @@ jobs:
         env:
           HF_RUNNER_ENVIRONMENT: ${{ runner.environment }}
         run: bash scripts/ci-host.sh
-
-      - *cargo-key
-      - *cargo-restore
 
       - name: Verify the Rust toolchain pinned by the repository
         run: |
@@ -474,12 +501,15 @@ jobs:
           test -d "$ANDROID_HOME/ndk/$ANDROID_NDK_VERSION"
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$ANDROID_NDK_VERSION" >> "$GITHUB_ENV"
 
+      - *cargo-key
+      - *native-restore
+      - *native-verify
+      - *cargo-restore
+
+      - *android-core
       - name: Build the app and test APKs together
         id: apks
-        env:
-          HOMEFELLOW_ANDROID_ABIS: x86_64
         run: |
-          apps/android/scripts/build-core.sh
           (cd apps/android && ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest -PskipCore)
           python3 -IB scripts/contracts/android_artifact.py collect
 
@@ -490,6 +520,8 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
+      - *native-stage
+      - *native-save
       - *cargo-prune
       - *cargo-save
 
@@ -560,6 +592,8 @@ jobs:
         run: bash scripts/ci-host.sh
 
       - *cargo-key
+      - *native-restore
+      - *native-verify
       - *cargo-restore
 
       - name: Verify the Rust toolchain pinned by the repository
@@ -582,15 +616,21 @@ jobs:
         working-directory: apps/ios
         run: |
           if [ "${{ github.event_name }}" = "pull_request" ]; then
-            # Keep the simulator library optimized, with less compile work for PR Debug tests.
-            CARGO_PROFILE_RELEASE_OPT_LEVEL=1 sh scripts/build-ffi.sh aarch64-apple-ios-sim
+            if [ "${HF_NATIVE_HIT:-}" = true ]; then
+              sh scripts/assets.sh
+            else
+              # Keep the simulator library optimized, with less compile work for PR Debug tests.
+              CARGO_PROFILE_RELEASE_OPT_LEVEL=1 sh scripts/build-ffi.sh aarch64-apple-ios-sim
+              cargo build --locked -p homefellow-mailbox &
+              mailbox=$!
+            fi
             xcodegen generate --quiet
-            cargo build --locked -p homefellow-mailbox &
-            mailbox=$!
             xcodebuild -quiet build-for-testing -project Homefellow.xcodeproj -scheme Homefellow \
               -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build
-            wait "$mailbox"
-            cp "$CARGO_TARGET_DIR/debug/homefellow-mailbox" build/
+            if [ -n "${mailbox:-}" ]; then
+              wait "$mailbox"
+              cp "$CARGO_TARGET_DIR/debug/homefellow-mailbox" build/
+            fi
           else
             sh build.sh
           fi
@@ -612,6 +652,8 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
+      - *native-stage
+      - *native-save
       - *cargo-prune
       - *cargo-save
 

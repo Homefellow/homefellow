@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Only the disposable job's Cargo target is cached. Never include Cargo home,
-# checked-out sources, installed apps, receipts, signing inputs or test data.
+# Key the disposable job's Cargo dependencies and, for eligible PRs, native
+# outputs. Never cache Cargo home, apps, receipts, signing inputs or test data.
 set -euo pipefail
 [[ "$HF_RUNNER_ENVIRONMENT" == github-hosted && "$CARGO_TARGET_DIR" == "$RUNNER_TEMP/target" ]]
 case "$1" in
@@ -16,10 +16,15 @@ case "$1" in
             } | shasum -a 256 | cut -d' ' -f1
         )
         echo "key=cargo-$GITHUB_JOB-$digest" >> "$GITHUB_OUTPUT"
+        case "${GITHUB_EVENT_NAME:-}/$GITHUB_JOB" in
+            pull_request/android|pull_request/android-test-apks|pull_request/ios-build)
+                python3 -IB scripts/contracts/native_cache.py key "$digest" >> "$GITHUB_OUTPUT"
+                ;;
+        esac
         ;;
     prune)
-        # Keep the pinned host generator, never its generated API. Each native
-        # job extracts the bindings from the library built for this revision.
+        # The dependency cache keeps only the pinned host generator. Native
+        # outputs and their matching API have a separate, source-specific key.
         if [[ -x "$CARGO_TARGET_DIR/release/uniffi-bindgen" ]]; then
             mv "$CARGO_TARGET_DIR/release/uniffi-bindgen" "$CARGO_TARGET_DIR/ci-bindgen"
         fi

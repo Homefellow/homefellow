@@ -1,4 +1,5 @@
 """Offline CI rehearsal. No credentials, API calls or branch settings."""
+from contextlib import chdir
 import json
 import os
 import re
@@ -10,6 +11,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import ci
+import native_cache
 
 
 class Selection(unittest.TestCase):
@@ -382,6 +384,153 @@ echo "$@" >> commands
         for job, area in ci.JOBS.items():
             block = workflow.split(f"\n  {job}:\n")[1]
             self.assertIn(f"if: needs.changes.outputs.{area} == 'true'", block.split("    runs-on:")[0])
+
+
+class NativeCache(unittest.TestCase):
+    def test_exact_keys_follow_the_build_and_embedded_inputs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp, "repo")
+            root.mkdir()
+            tools = Path(tmp, "bin")
+            tools.mkdir()
+            ndk = Path(tmp, "ndk")
+            clang = ndk / "toolchains/llvm/prebuilt/linux-x86_64/bin/clang"
+            clang.parent.mkdir(parents=True)
+            (ndk / "source.properties").write_text("Pkg.Revision = 29\n")
+            for tool in [clang, *(tools / name for name in ("cargo", "rustc", "xcodebuild", "xcrun"))]:
+                tool.write_text('#!/bin/sh\necho "$0 $* ${VERSION:-1}"\n')
+                tool.chmod(0o700)
+            output = Path(tmp, "output")
+            env = dict(os.environ, GITHUB_JOB="android", GITHUB_EVENT_NAME="pull_request",
+                       RUNNER_OS="Linux", RUNNER_ARCH="X64", ImageVersion="image-1",
+                       HF_RUNNER_ENVIRONMENT="github-hosted", RUNNER_TEMP=tmp,
+                       GITHUB_OUTPUT=str(output), CARGO_TARGET_DIR=str(Path(tmp, "target")),
+                       ANDROID_NDK_HOME=str(ndk), ANDROID_NDK_VERSION="29",
+                       HOMEFELLOW_ANDROID_ABIS="arm64-v8a armeabi-v7a", HOMEFELLOW_VOICE_LOCAL="0",
+                       PATH=str(tools) + ":" + os.environ["PATH"])
+
+            def key(**changes):
+                output.write_text("")
+                subprocess.run(["bash", "scripts/ci-cargo-cache.sh", "key"],
+                               cwd=root, env={**env, **changes}, check=True)
+                return dict(line.split("=", 1) for line in output.read_text().splitlines()).get("native")
+
+            def git(*args):
+                subprocess.run(["git", "-c", "user.name=Test", "-c", "user.email=test@example.org", *args],
+                               cwd=root, check=True)
+
+            def change(*paths):
+                for name in paths:
+                    path = root / name
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    path.write_text("changed" if path.exists() else "new")
+                git("add", ".")
+                git("commit", "-qm", "test")
+
+            git("init", "-q")
+            for script in ("scripts/ci-cargo-cache.sh", "scripts/contracts/native_cache.py"):
+                (root / script).parent.mkdir(parents=True, exist_ok=True)
+                (root / script).write_bytes(Path(script).read_bytes())
+            change("Cargo.toml")
+            before = key()
+            self.assertTrue(before.startswith("native-android-"))
+            change("apps/apple/Sources/Shared.swift", "apps/ios/Screens/A.swift",
+                   "apps/android/app/src/main/java/Screen.kt", "assets/brand/rendered/icon.png")
+            self.assertEqual(key(), before)
+            for name in ("crates/core/src/lib.rs", "crates/core/src/ask/guidance.txt",
+                         "assets/lists/vehicles.json", "crates/protocol/README.md", "vendor/new", "Cargo.toml",
+                         ".cargo/config.toml", "Cargo.lock", "apps/android/scripts/build-core.sh",
+                         ".github/workflows/ci.yml", "unexpected/input"):
+                change(name)
+                current = key()
+                self.assertTrue(current)
+                self.assertNotEqual(current, before, name)
+                before = current
+            self.assertNotEqual(key(RUSTFLAGS="-Copt-level=2"), before)
+            self.assertNotEqual(key(VERSION="2"), before)
+            self.assertNotEqual(key(ImageVersion="image-2"), before)
+            self.assertTrue(key(GITHUB_JOB="android-test-apks", HOMEFELLOW_ANDROID_ABIS="x86_64")
+                            .startswith("native-android-test-apks-"))
+            self.assertTrue(key(GITHUB_JOB="ios-build", RUNNER_OS="macOS", RUNNER_ARCH="ARM64")
+                            .startswith("native-ios-build-"))
+            for changes in (dict(HOMEFELLOW_ANDROID_ABIS="x86"), dict(ANDROID_NDK_VERSION="30"),
+                            dict(HOMEFELLOW_VOICE_LOCAL="1"), dict(ImageVersion=""),
+                            dict(GITHUB_EVENT_NAME="push"), dict(GITHUB_JOB="macos")):
+                self.assertIsNone(key(**changes))
+            (root / "Cargo.toml").write_text("dirty")
+            self.assertIsNone(key())
+            (root / "apps/android/app/src/main/jniLibs/other").mkdir(parents=True)
+            with self.assertRaises(subprocess.CalledProcessError):
+                key()
+
+    def test_only_complete_native_outputs_can_skip_a_build(self):
+        for job, triples in (("ios-build", ["aarch64-apple-ios-sim"]),
+                             ("android", ["aarch64-linux-android", "armv7-linux-androideabi"]),
+                             ("android-test-apks", ["x86_64-linux-android"])):
+            with self.subTest(job=job), tempfile.TemporaryDirectory() as tmp, chdir(tmp):
+                cache = Path.cwd() / "native"
+                target = Path("target")
+                paths = [target / triple / "release/libhomefellow_ffi.d" for triple in triples]
+                if job == "ios-build":
+                    paths.append(target / "debug/homefellow-mailbox.d")
+                for path in paths:
+                    self.assertFalse(native_cache.independent_of_ui(job, target))
+                    path.parent.mkdir(parents=True)
+                    path.write_text("lib: /repo/crates/ffi/src/lib.rs /repo/assets/lists/models.json")
+                self.assertTrue(native_cache.independent_of_ui(job, target))
+                paths[-1].write_text("unrecognized dep-info")
+                self.assertFalse(native_cache.independent_of_ui(job, target))
+                paths[-1].write_text("lib: /repo/crates/ffi/src/../../../apps/ios/App.swift")
+                self.assertFalse(native_cache.independent_of_ui(job, target))
+                files = native_cache.outputs(job)
+                for name in files:
+                    name.parent.mkdir(parents=True, exist_ok=True)
+                    name.write_text(str(name))
+                    if name.name == "homefellow-mailbox":
+                        name.chmod(0o700)
+                (files[0].parent / "unrelated").touch()
+                native_cache.stage(cache, "expected", files)
+                self.assertEqual({p.relative_to(cache) for p in cache.rglob("*") if p.is_file()},
+                                 {*files, Path("manifest.json")})
+                for name in files:
+                    name.unlink()
+                self.assertFalse(native_cache.restore(cache, "other", files))
+                for name in files:
+                    cached = cache / name
+                    mode = cached.stat().st_mode
+                    cached.unlink()
+                    self.assertFalse(native_cache.restore(cache, "expected", files))
+                    cached.write_text("wrong")
+                    cached.chmod(mode)
+                    self.assertFalse(native_cache.restore(cache, "expected", files))
+                    cached.write_text(str(name))
+                self.assertFalse(any(name.exists() for name in files))
+                self.assertTrue(native_cache.restore(cache, "expected", files))
+                for name in files:
+                    self.assertEqual(name.read_text(), str(name))
+                files[-1].unlink()
+                with self.assertRaises(ValueError):
+                    native_cache.stage(cache, "expected", files)
+
+    def test_only_same_repository_prs_can_reuse_verified_native_builds(self):
+        workflow = Path(".github/workflows/ci.yml").read_text()
+        gate = workflow.split("- &cargo-key", 1)[1].split("- &cargo-restore", 1)[0]
+        self.assertIn("github.repository == 'Homefellow/homefellow'", gate)
+        self.assertIn("github.event.pull_request.head.repo.full_name == github.repository", gate)
+        self.assertIn("if: github.event_name == 'pull_request' && steps.cargo-key.outputs.native != ''", workflow)
+        self.assertNotIn("restore-keys:", workflow)
+        self.assertIn("if: steps.native-cache.outputs.cache-hit == 'true'", workflow)
+        self.assertIn("if: steps.native-stage.outputs.ready == 'true'", workflow)
+        self.assertEqual(workflow.count("path: ${{ runner.temp }}/native\n"), 2)
+        for job in ("android", "android-test-apks", "ios-build"):
+            block = re.split(r"^  \S", workflow.split(f"\n  {job}:\n", 1)[1], maxsplit=1, flags=re.M)[0]
+            order = ["*cargo-key", "native-restore", "native-verify", "*cargo-restore",
+                     "build-for-testing" if job == "ios-build" else "android-core",
+                     "native-stage", "native-save", "*cargo-prune"]
+            positions = [block.index(step) for step in order]
+            self.assertEqual(positions, sorted(positions))
+        self.assertIn('if [ "${HF_NATIVE_HIT:-}" = true ]; then\n              sh scripts/assets.sh', workflow)
+        self.assertIn("if: env.HF_NATIVE_HIT != 'true'", workflow)
 
 
 class LocalRunners(unittest.TestCase):

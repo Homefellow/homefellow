@@ -54,7 +54,6 @@ case "$GITHUB_JOB" in
         ;;
     android|android-test-apks)
         sdkmanager "platforms;android-37.2" "build-tools;36.0.0" "build-tools;36.1.0" "ndk;$ANDROID_NDK_VERSION"
-        cargo install cargo-ndk --version '=4.1.2' --locked
         ;;
     android-installed)
         sdkmanager "platform-tools" "emulator" "system-images;android-36;google_apis;x86_64"
