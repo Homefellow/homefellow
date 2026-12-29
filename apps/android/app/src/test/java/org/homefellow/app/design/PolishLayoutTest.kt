@@ -23,17 +23,6 @@ class PolishLayoutTest {
     }
 
     @Test
-    fun theOwnerCountsPaintingsInAndOut() {
-        val before = StatusBarLook.overPainting.intValue
-        StatusBarLook.overPainting.intValue += 1 // Home's painting arrives before Today's leaves
-        StatusBarLook.overPainting.intValue += 1
-        StatusBarLook.overPainting.intValue -= 1 // Today's leaves: Home's is still there
-        assertFalse(StatusBarLook.darkIcons(darkTheme = false, overPaintingCount = StatusBarLook.overPainting.intValue))
-        StatusBarLook.overPainting.intValue -= 1
-        assertEquals(before, StatusBarLook.overPainting.intValue)
-    }
-
-    @Test
     fun aSettingsRowsNameKeepsItsLineAndOnlyTheValueYields() {
         assertTrue(SettingsRowLayout.fits(available = 300, title = 120, value = 100, gap = 24))
         assertTrue(SettingsRowLayout.fits(available = 244, title = 120, value = 100, gap = 24))

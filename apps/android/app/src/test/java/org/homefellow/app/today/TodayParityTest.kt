@@ -349,8 +349,6 @@ class TodayParityTest {
         assertTrue(ra.exactGranted(36))
         assertEquals(0, ra.maxLateMinutes(36))
         assertEquals(60, ra.maxLateMinutes(32))
-        val id = "plan-1"
-        assertEquals(org.homefellow.app.notify.ReminderAlarms.requestCode(id), org.homefellow.app.notify.ReminderAlarms.requestCode(id))
     }
 
     // ---- Third pass (rechecks) ----

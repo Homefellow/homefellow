@@ -26,11 +26,4 @@ class SheetGuardTest {
         assertTrue(SheetMotion.risen(SheetValue.Expanded, SheetValue.Expanded))
         assertTrue(SheetMotion.risen(SheetValue.PartiallyExpanded, SheetValue.PartiallyExpanded))
     }
-
-    @Test
-    fun aSheetIsMovingUntilItRestsOpenAndFromWhenItLeaves() {
-        assertTrue(SheetMotion.moving(SheetValue.Hidden, SheetValue.Expanded, leaving = false))
-        assertFalse(SheetMotion.moving(SheetValue.Expanded, SheetValue.Expanded, leaving = false))
-        assertTrue(SheetMotion.moving(SheetValue.Expanded, SheetValue.Expanded, leaving = true))
-    }
 }

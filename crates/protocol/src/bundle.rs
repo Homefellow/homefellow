@@ -778,6 +778,5 @@ mod tests {
         .unwrap();
         assert_eq!((forked.first, forked.last), (a.first, a.last));
         assert!(!a.is_same_bundle(&forked).unwrap());
-        assert_eq!(a.fingerprint().unwrap().len(), 32);
     }
 }

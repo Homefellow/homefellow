@@ -108,21 +108,3 @@ fn an_older_build_takes_shared_devices_and_their_settings_and_agrees() {
     let rebuilt = a.rebuild(dir.path().join("r.sqlite")).unwrap();
     assert!(diff(&a, &rebuilt).is_empty(), "{:?}", diff(&a, &rebuilt));
 }
-
-/// Writes `tests/fixtures/before-devices.sqlite`: run once, on the build before shared devices, with
-/// `cargo test -p homefellow-core write_before_devices_fixture -- --ignored`.
-#[test]
-#[ignore]
-fn write_before_devices_fixture() {
-    let path = concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/tests/fixtures/before-devices.sqlite"
-    );
-    let _ = std::fs::remove_file(path);
-    let time = clock_at_start();
-    let mut a = Store::open(path, opts(&time, 1)).unwrap();
-    take(&mut a, &(0..entries().len()).collect::<Vec<_>>());
-    a.conn
-        .execute_batch("PRAGMA wal_checkpoint(TRUNCATE);")
-        .unwrap();
-}

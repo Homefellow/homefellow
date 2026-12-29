@@ -152,44 +152,9 @@ class HomeModelAndNearJoinTest {
         val offline = CoreRefusal("offline", "raw", null)
         assertTrue(offline.friendlyMessage().contains("Not connected"))
 
-        assertEquals(Palette.fillFor("p-sam"), Palette.fillFor("p-sam"))
+        assertEquals(Color(0xFFEBDDC4), Palette.fillFor("p-sam"))
         assertEquals(Palette.Ink2, Palette.calendarColor("not-hex"))
-        assertEquals(0xFF3A7BD5.toInt(), Palette.calendarColor("#3A7BD5").hashCode().let { Palette.calendarColor("#3A7BD5").value.shr(32).toInt() })
-    }
-
-    @Test
-    fun paletteSwitchesBetweenLightAndDarkSchemesReactively() {
-        try {
-            Palette.isDark = false
-            assertEquals(Color(0xFFF5F0E4), Palette.Cream)
-            assertEquals(Color(0xFFFFFDF7), Palette.Sheet)
-            assertEquals(Color(0xFFFFFFFF), Palette.White)
-            assertEquals(Color(0xFF14203A), Palette.Ink)
-            assertEquals(Color(0xFF5A6275), Palette.Ink2)
-            assertEquals(Color(0xFF8C92A1), Palette.Ink3)
-            assertEquals(Color(0x2114203A), Palette.Line)
-            assertEquals(Color(0xFFFFF1C2), Palette.SunPale)
-            assertEquals(Color(0xFFC99700), Palette.Gold)
-            assertEquals(Color(0xFFA8322A), Palette.Error)
-            val lightTeal = Palette.personColor("teal")
-
-            Palette.isDark = true
-            assertEquals(Color(0xFF10173A), Palette.Cream)
-            assertEquals(Color(0xFF14203A), Palette.Sheet)
-            assertEquals(Color(0xFF1C2A4A), Palette.White)
-            assertEquals(Color(0xFFFFF6E5), Palette.Ink)
-            assertEquals(Color(0xADFFF6E5), Palette.Ink2)
-            assertEquals(Color(0x73FFF6E5), Palette.Ink3)
-            assertEquals(Color(0x24FFF6E5), Palette.Line)
-            assertEquals(Color(0xFF3D3620), Palette.SunPale)
-            assertEquals(Color(0xFFE0B42A), Palette.Gold)
-            assertEquals(Color(0xFFF08A80), Palette.Error)
-            assertEquals(Palette.SkyCream, Palette.Accent)
-            val darkTeal = Palette.personColor("teal")
-            assertFalse(lightTeal == darkTeal)
-        } finally {
-            Palette.isDark = false
-        }
+        assertEquals(Color(0xFF3A7BD5), Palette.calendarColor("#3A7BD5"))
     }
 
     @Test

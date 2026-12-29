@@ -1681,11 +1681,15 @@ python3 tools/harness/ask_cards.py python3 tools/harness/apple_tests.py phone \
   --pairs --revision "$(git rev-parse HEAD)" --output "$TMPDIR/phone.json"
 ```
 
-Hosted CI gives each profile a separate Mac, app build and simulator.
-Both profiles start their loopback mailboxes before booting. Each uploads
-its own result under `receipt-<attempt>-ios-phone` or `receipt-<attempt>-ios-tablet`.
-CI Status checks the revision, attempt, full inventories and complementary
-phone and tablet coverage together. A failure leaves the other job running.
+Hosted CI builds the iOS simulator bindings, framework and assets once.
+Each test job verifies the archive digest and builds the app on its own Mac.
+On pull requests, each screen size runs `HouseholdEntryUITests` on one simulator
+and the rest on another. The latter starts its loopback mailboxes before boot
+and enumerates the whole Xcode plan without filters. CI Status checks the
+revision and attempt of every receipt, then matches the combined results
+against each full plan. Any skipped test must pass on the other screen size.
+Other events run the whole plan on one simulator per size. A failed job
+leaves the other jobs running.
 
 For a local run after building iOS, use
 `bash tools/harness/apple_mobile.sh "$(git rev-parse HEAD)" "$TMPDIR/mobile-results"`.

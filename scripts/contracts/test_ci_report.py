@@ -64,15 +64,19 @@ class Report(unittest.TestCase):
                            started_at=stamp(42), completed_at=stamp(53),
                            steps=[dict(self.failure["steps"][0], started_at=stamp(43), completed_at=stamp(51))])])
         for number in (1, 2):
-            self.write(f"receipts/12-{number}/phone.json", {
-                "run": {"id": "12", "attempt": str(number)}, "profile": "phone",
-                "tests": [["A", "Failed"], ["B", "Skipped"], ["C", "Passed"]],
-            })
+            data = {"run": {"id": "12", "attempt": str(number)}, "profile": "phone"}
+            tests = [["A", "Failed"], ["B", "Skipped"], ["C", "Passed"]]
+            if number == 1:
+                self.write("receipts/12-1/phone.json", dict(data, tests=tests))
+            else:
+                for shard, cases in (("household", tests[:1]), ("rest", tests[1:])):
+                    self.write(f"receipts/12-2/phone-{shard}.json", dict(data, shard=shard, tests=cases))
         result = ci_report.report(self.path)
         self.assertEqual(result["repeated_failures"]["steps"], {"iOS / Install": ["12-1", "12-2"]})
         self.assertEqual(result["repeated_failures"]["cases"], {"phone / A": ["12-1", "12-2"]})
         self.assertEqual(result["attempts"][0]["receipts"]["phone"]["skipped"], ["B"])
         self.assertIsNone(result["attempts"][1]["status"])
+        self.assertEqual(result["attempts"][1]["receipts"]["phone"]["skipped"], ["B"])
 
     def test_empty_and_nightly_with_unrelated_jobs(self):
         self.jobs(1, [])

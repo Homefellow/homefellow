@@ -47,8 +47,10 @@ FROM=5073 RUNS=1 STEPS=150 DEVICES=3 HF_HISTORY_PARTS=1 \
 `FROM` is inclusive and `RUNS` is a positive count. `STEPS` must be positive.
 `HF_HISTORY_PARTS` splits each selected case into contiguous ranges, one
 thread per range, at most 16 and never more than the number of seeds.
-Local runs default to one. CI splits each case in two and checks all 620
-seeds. To verify the same receipts locally, use a fresh empty directory.
+Direct Cargo runs default to one. CI splits each case in two and checks all
+620 seeds. `scripts/test.sh full --require-all` does the same with four ranges
+per case on hosts with at least 16 logical CPUs and two on smaller hosts.
+To verify the same receipts locally, use a fresh empty directory.
 
 ```sh
 export HF_HISTORY_RECEIPTS="$(mktemp -d)"

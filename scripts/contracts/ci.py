@@ -14,6 +14,7 @@ JOBS = {
     "android": "android",
     "android-test-apks": "android",
     "android-installed": "android",
+    "ios-build": "ios",
     "ios": "ios",
     "macos": "macos",
 }
@@ -222,8 +223,9 @@ def main():
         from receipts import verify as verify_receipts
         revision = os.environ["GITHUB_SHA"]
         run = ci_run(revision)
-        full = os.environ["GITHUB_EVENT_NAME"] in ("workflow_dispatch", "schedule")
-        verify_receipts(Path("receipts"), selected, revision, run, full=full)
+        event = os.environ["GITHUB_EVENT_NAME"]
+        full = event in ("workflow_dispatch", "schedule")
+        verify_receipts(Path("receipts"), selected, revision, run, full=full, split_ios=event == "pull_request")
         if not selected:
             message = ("Guide-only checks passed. No platform or household tests ran. "
                        "This result provides no evidence for earlier code, promotion or release.")
@@ -231,7 +233,7 @@ def main():
             if os.environ.get("GITHUB_STEP_SUMMARY"):
                 with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
                     print(message, file=summary)
-        decision = decision_file(os.environ["GITHUB_EVENT_NAME"], os.environ.get("GITHUB_REF"))
+        decision = decision_file(event, os.environ.get("GITHUB_REF"))
         if decision:
             path = Path(os.environ["RUNNER_TEMP"]) / decision
             with path.open("x") as out:

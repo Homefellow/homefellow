@@ -33,6 +33,8 @@ class PaletteParityTest {
             assertEquals(Palette.Navy, Palette.Accent)
             assertEquals(Palette.SkyCream, Palette.OnAccent)
 
+            val lightTeal = Palette.personColor("teal")
+
             // Dark mode parity
             Palette.isDark = true
             assertEquals(Color(0xFFFFF6E5), Palette.Ink)
@@ -48,6 +50,7 @@ class PaletteParityTest {
             assertEquals(Palette.SkyCream, Palette.Accent)
             assertEquals(Palette.FixedInk, Palette.OnAccent)
             assertNotEquals(Palette.Accent, Palette.OnAccent)
+            assertNotEquals(lightTeal, Palette.personColor("teal"))
 
             // Shared constants match ScreenLook.Ink exactly
             assertEquals(Ink.sun, Palette.Sun)

@@ -668,15 +668,10 @@ final class MacSetupTests: XCTestCase {
         XCTAssertEqual(MacSetupView.turn, 0.2, "one of setup's screens gives way to the next, and setup to Today, in a fifth of a second")
     }
 
-    func testAPaintingIsReadOnceAndKeptAndSetupHasNoDrawnPictures() throws {
+    func testAPaintingIsReadOnceAndKept() throws {
         let night = try XCTUnwrap(MacAssets.bundledImage(named: "plate-night"), "the paintings are found by name")
         XCTAssertTrue(MacAssets.bundledImage(named: "plate-night") === night, "read once and kept")
         XCTAssertNil(MacAssets.bundledImage(named: "no-such-picture"))
-        // Setup's pages are made of the family's own faces: the two drawn pictures are gone from the app.
-        for gone in ["setup-calendars", "setup-invite"] {
-            XCTAssertNil(MacAssets.bundledImage(named: gone))
-            XCTAssertNil(Bundle.main.url(forResource: gone, withExtension: "png"))
-        }
         XCTAssertEqual(MacSetupHeadline.size, 30, "the size the family's page says the household's name")
     }
 

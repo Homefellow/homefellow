@@ -470,16 +470,14 @@ jobs:
           retention-days: ${{ github.event_name == 'pull_request' && 3 || 14 }}
           if-no-files-found: error
 
-  ios:
-    name: iOS (${{ matrix.profile }})
+  ios-build:
+    name: iOS simulator build
     needs: changes
     if: needs.changes.outputs.ios == 'true'
     runs-on: macos-26
     timeout-minutes: 180
-    strategy:
-      fail-fast: false
-      matrix:
-        profile: [phone, tablet]
+    outputs:
+      digest: ${{ steps.inputs.outputs.digest }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -495,37 +493,91 @@ jobs:
           rustup target add aarch64-apple-ios-sim
 
       - name: Check isolated staging ios build
-        if: matrix.profile == 'phone' && (github.event_name == 'workflow_dispatch' || github.event_name == 'schedule')
+        if: (github.event_name == 'workflow_dispatch' || github.event_name == 'schedule')
         run: python3 -IB scripts/channel.py build staging ios --archive "$RUNNER_TEMP/staging-ios"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        if: matrix.profile == 'phone' && (github.event_name == 'workflow_dispatch' || github.event_name == 'schedule')
+        if: (github.event_name == 'workflow_dispatch' || github.event_name == 'schedule')
         with:
           name: staging-ios-${{ github.run_attempt }}
           path: ${{ runner.temp }}/staging-ios/build.json
           retention-days: ${{ github.event_name == 'pull_request' && 3 || 14 }}
           if-no-files-found: error
 
-      - name: Build simulator app (phone also checks Release outside PRs)
+      - name: Build simulator app and check Release outside PRs
         working-directory: apps/ios
         run: |
-          if [ "${{ github.event_name }}" = "pull_request" ] || [ "${{ matrix.profile }}" = "tablet" ]; then
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
             sh build.sh --debug-only
           else
             sh build.sh
           fi
 
-      - name: Installed ${{ matrix.profile }} tests with loopback mailboxes and scripted Ask
-        env:
-          PROFILE: ${{ matrix.profile }}
+      - name: Share the simulator bindings and assets from this build
+        id: inputs
         run: |
-          mkdir -p receipts
-          python3 tools/harness/ask_cards.py python3 tools/harness/apple_tests.py \
-            "$PROFILE" --revision "$GITHUB_SHA" --output "receipts/$PROFILE.json"
+          tar -C apps/ios -czf "$RUNNER_TEMP/ios.tgz" Generated
+          echo "digest=$(shasum -a 256 "$RUNNER_TEMP/ios.tgz" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: receipt-${{ github.run_attempt }}-ios-${{ matrix.profile }}
-          path: receipts/${{ matrix.profile }}.json
+          name: ios-inputs-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/ios.tgz
+          retention-days: 1
+          if-no-files-found: error
+
+  ios:
+    name: iOS (${{ matrix.profile }}, ${{ matrix.shard }})
+    needs: [changes, ios-build]
+    if: needs.changes.outputs.ios == 'true'
+    runs-on: macos-26
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [phone, tablet]
+        # Household entry takes roughly half of each profile's installed test time.
+        shard: ${{ fromJSON(github.event_name == 'pull_request' && '["household","rest"]' || '["all"]') }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Prepare disposable build tools
+        env:
+          HF_RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: bash scripts/ci-host.sh
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: ios-inputs-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/ios-inputs
+
+      - name: Verify inputs and generate the project for this Mac
+        working-directory: apps/ios
+        env:
+          EXPECTED: ${{ needs.ios-build.outputs.digest }}
+        run: |
+          archive="$RUNNER_TEMP/ios-inputs/ios.tgz"
+          test "$(shasum -a 256 "$archive" | cut -d' ' -f1)" = "$EXPECTED"
+          tar -xzf "$archive"
+          xcodegen generate --quiet
+
+      - name: Installed ${{ matrix.profile }} tests (${{ matrix.shard }})
+        id: tests
+        env:
+          PROFILE: ${{ matrix.profile }}
+          SHARD: ${{ matrix.shard }}
+        run: |
+          mkdir -p receipts
+          key="$PROFILE"
+          if [ "$SHARD" != all ]; then key="$PROFILE-$SHARD"; fi
+          python3 tools/harness/ask_cards.py python3 tools/harness/apple_tests.py \
+            "$PROFILE" --shard "$SHARD" --revision "$GITHUB_SHA" --output "receipts/$key.json"
+          echo "key=$key" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: receipt-${{ github.run_attempt }}-ios-${{ steps.tests.outputs.key }}
+          path: receipts/${{ steps.tests.outputs.key }}.json
           retention-days: ${{ github.event_name == 'pull_request' && 3 || 14 }}
           if-no-files-found: error
 
@@ -601,7 +653,7 @@ jobs:
 
   ci-status:
     name: CI Status
-    needs: [changes, submissions, fast-gate, rust-core-and-matrix, browser-build, browser, android, android-test-apks, android-installed, ios, macos]
+    needs: [changes, submissions, fast-gate, rust-core-and-matrix, browser-build, browser, android, android-test-apks, android-installed, ios-build, ios, macos]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 15

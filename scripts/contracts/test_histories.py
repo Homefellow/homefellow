@@ -31,6 +31,19 @@ class Coverage(unittest.TestCase):
         with self.assertRaises(ValueError):
             histories.verify(self.root, self.run)
 
+    def test_four_way_run_must_still_cover_every_seed(self):
+        for path, receipt in self.receipts.items():
+            seeds = [seed for part in receipt["parts"] for seed in part["passed"]]
+            size = len(seeds) // 4
+            receipt["parts"] = [dict(passed=seeds[i:i + size], failed=[], elapsed_ms=3)
+                                for i in range(0, len(seeds), size)]
+            path.write_text(json.dumps(receipt))
+        histories.verify(self.root, self.run, parts=4)
+        receipt["parts"][-1]["passed"].pop()
+        path.write_text(json.dumps(receipt))
+        with self.assertRaises(ValueError):
+            histories.verify(self.root, self.run, parts=4)
+
     def test_wrong_input_or_incomplete_results(self):
         path, original = next(iter(self.receipts.items()))
         first, second = original["parts"]

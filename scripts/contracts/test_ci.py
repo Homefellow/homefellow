@@ -262,17 +262,11 @@ class RequiredResults(unittest.TestCase):
         results["submissions"] = {"result": "success"}
         return results
 
-    def test_pass(self):
-        for selected in (ci.ALL, set(), {"browser", "ios", "macos"}):
-            ci.verify(self.needs(selected), selected)
-
     def test_review_keeps_only_required_outputs(self):
-        needs = self.needs(ci.ALL)
-        needs["browser-build"]["outputs"] = {"extra": "private"}
-        self.assertEqual(ci.verified_jobs(needs, ci.ALL), self.needs(ci.ALL))
-        del needs["android-installed"]
-        with self.assertRaises(ValueError):
-            ci.verified_jobs(needs, ci.ALL)
+        for selected in (ci.ALL, set(), {"browser", "ios", "macos"}):
+            needs = self.needs(selected)
+            needs["browser-build"]["outputs"] = {"extra": "private"}
+            self.assertEqual(ci.verified_jobs(needs, selected), self.needs(selected))
 
     def test_fail(self):
         for job, outcome in [("changes", "failure"), ("macos", "skipped"),
@@ -300,7 +294,7 @@ class RequiredResults(unittest.TestCase):
             needs = self.needs(ci.ALL)
             del needs[job]
             with self.assertRaises(ValueError):
-                ci.verify(needs, ci.ALL)
+                ci.verified_jobs(needs, ci.ALL)
         needs = self.needs(ci.ALL)
         del needs["changes"]["outputs"]["macos"]
         with self.assertRaises(ValueError):
@@ -332,13 +326,17 @@ class RequiredResults(unittest.TestCase):
         ios = workflow.split("\n  ios:\n")[1].split("\n  macos:\n")[0]
         self.assertIn("fail-fast: false", ios)
         self.assertIn("profile: [phone, tablet]", ios)
-        self.assertIn("tools/harness/ask_cards.py python3 tools/harness/apple_tests.py", ios)
+        self.assertIn("""github.event_name == 'pull_request' && '["household","rest"]' || '["all"]'""", ios)
+        self.assertIn("needs: [changes, ios-build]", ios)
+        self.assertIn("needs.ios-build.outputs.digest", ios)
+        self.assertIn('SHARD: ${{ matrix.shard }}', ios)
         self.assertIn('PROFILE: ${{ matrix.profile }}', ios)
-        self.assertIn('"$PROFILE" --revision "$GITHUB_SHA" --output "receipts/$PROFILE.json"', ios)
-        self.assertIn("path: receipts/${{ matrix.profile }}.json", ios)
-        self.assertEqual(ios.count("matrix.profile == 'phone' &&"), 2)
-        self.assertIn("sh build.sh --debug-only", ios)
-        self.assertIn("sh build.sh\n", ios)
+        self.assertIn('"$PROFILE" --shard "$SHARD" --revision "$GITHUB_SHA" --output "receipts/$key.json"', ios)
+        self.assertIn("path: receipts/${{ steps.tests.outputs.key }}.json", ios)
+        build = workflow.split("\n  ios-build:\n")[1].split("\n  ios:\n")[0]
+        self.assertIn("sh build.sh --debug-only", build)
+        self.assertIn("sh build.sh\n", build)
+        self.assertIn("name: staging-ios-", build)
 
     def test_workflow_wiring(self):
         workflow = Path(".github/workflows/ci.yml").read_text().split("\njobs:\n")[1]
@@ -363,7 +361,7 @@ class RequiredResults(unittest.TestCase):
         self.assertIn("needs: [changes, browser-build]", workflow)
         self.assertIn("needs.browser-build.outputs.manifest", workflow)
         self.assertIn('["smoke","1","2","3","4","5","6"]', workflow)
-        for group in ("ios-${{ matrix.profile }}", "macos", "android", "browser-plan", "browser-${{ matrix.suite }}"):
+        for group in ("ios-${{ steps.tests.outputs.key }}", "macos", "android", "browser-plan", "browser-${{ matrix.suite }}"):
             self.assertIn("name: receipt-${{ github.run_attempt }}-" + group, workflow)
         for job, area in ci.JOBS.items():
             block = workflow.split(f"\n  {job}:\n")[1]
@@ -477,7 +475,7 @@ test "$4" != "$FAIL"
                 if job in ("clients", "submissions"):
                     self.assertIn("uses: ./.github/workflows/", body)
                     continue
-                pool = "macos-26" if job in ("ios", "macos") else "ubuntu-24.04"
+                pool = "macos-26" if job in ("ios-build", "ios", "macos") else "ubuntu-24.04"
                 self.assertIn(f"runs-on: {pool}", body, (path, job))
 
     def test_queue_and_artifact_wiring(self):

@@ -27,11 +27,11 @@ Tiers (default: dev):
 
   full [--require-all]  Broader local check (browser and installed clients run separately):
           - --require-all fails on missing tools and verifies all 620 history seeds.
-          - Everything in dev
+          - All dev checks, with sim and near in the same workspace run
           - Standalone mailbox check (requires rustup target add wasm32-unknown-unknown)
           - cargo fmt --check across all 5 Cargo workspaces
           - cargo clippy --locked --workspace --all-targets -- -D warnings (+ ask-agent & service crates)
-          - cargo test --locked -p homefellow-sim -p homefellow-near --quiet (avoids re-running dev tests)
+          - Unit tests for standalone mailbox and wake services
           - cargo test --locked -p homefellow-core -p homefellow-ffi --features homefellow-ffi/ask-agent --quiet
           - cargo test --locked -p homefellow-ffi --no-default-features --test open_versions --quiet
           - cargo check --locked -p homefellow-ffi --no-default-features --features ask-local --quiet
@@ -128,8 +128,13 @@ run_growth() {
 }
 
 run_dev() {
-    step "cargo test (core workspace, excluding sim and near)"
-    cargo test --locked --workspace --exclude homefellow-sim --exclude homefellow-near --quiet
+    if [ "$tier" = full ]; then
+        step "cargo test (full workspace including sim and near)"
+        run_workspace
+    else
+        step "cargo test (core workspace, excluding sim and near)"
+        cargo test --locked --workspace --exclude homefellow-sim --exclude homefellow-near --quiet
+    fi
 
     step "cargo test (homefellow-core Ask agent unit tests)"
     cargo test --locked -p homefellow-core --features agent --lib ask:: --quiet
@@ -184,9 +189,15 @@ require_inputs() {
     [ -d "${ANDROID_HOME:-$HOME/Android/Sdk}" ] || unavailable "Android SDK"
 }
 
-run_simulations() (
+run_workspace() (
+    # All four history cases run concurrently. Give each four workers on
+    # larger hosts without changing the default for single-seed replays.
+    local parts=2
+    if [ "$(nproc 2>/dev/null || getconf _NPROCESSORS_ONLN || echo 1)" -ge 16 ]; then
+        parts=4
+    fi
     if [ "$require_all" -eq 1 ]; then
-        export HF_HISTORY_PARTS=2
+        export HF_HISTORY_PARTS=$parts
         if [ -z "${HF_HISTORY_RECEIPTS:-}" ]; then
             HF_HISTORY_RECEIPTS="$(mktemp -d)"
             trap 'rm -rf -- "$HF_HISTORY_RECEIPTS"' EXIT
@@ -196,10 +207,12 @@ run_simulations() (
         fi
         HF_HISTORY_RECEIPTS="$(cd "$HF_HISTORY_RECEIPTS" && pwd)"
         export HF_HISTORY_RECEIPTS
+    elif [ -z "${RUNS:-}" ] && [ -z "${HF_HISTORY_PARTS:-}" ]; then
+        export HF_HISTORY_PARTS=$parts
     fi
-    cargo test --locked -p homefellow-sim -p homefellow-near --quiet
+    cargo test --locked --workspace --quiet
     if [ "$require_all" -eq 1 ]; then
-        python3 -IB scripts/contracts/histories.py "$HF_HISTORY_RECEIPTS"
+        python3 -IB scripts/contracts/histories.py "$HF_HISTORY_RECEIPTS" --parts "$parts"
     fi
 )
 
@@ -224,8 +237,7 @@ run_full() {
     cargo clippy --locked --manifest-path services/wake/Cargo.toml --all-targets -- -D warnings
     cargo clippy --locked --manifest-path services/relay/check/Cargo.toml --all-targets -- -D warnings
 
-    step "cargo test (homefellow-sim, homefellow-near, and service unit tests)"
-    run_simulations
+    step "cargo test (standalone service unit tests)"
     cargo test --locked --manifest-path services/mailbox/Cargo.toml --lib --quiet
     cargo test --locked --manifest-path services/wake/Cargo.toml --lib --quiet
 

@@ -195,7 +195,7 @@ class Evidence(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "VoiceSessionControllerTests"):
             receipts.installed("mac", {**record, "tests": without})
 
-    def test_phone_and_tablet_must_cover_each_others_skips(self):
+    def ios_records(self):
         common = set.union(*(apple_tests.required(key) for key in ("phone", "tablet")))
         # Fill the suite to the real driver's minimum without treating this
         # validator test as evidence from a simulator.
@@ -214,6 +214,10 @@ class Evidence(unittest.TestCase):
                            for name in sorted(common)],
                 tests=[[name, "Skipped" if name in skips else "Passed"] for name in sorted(common)],
             )
+        return records
+
+    def test_phone_and_tablet_must_cover_each_others_skips(self):
+        records = self.ios_records()
         receipts.native("ios", records)
         # Both sizes can agree on an incomplete report.
         missing = {key: {**row, "tests": [case for case in row["tests"] if case[0] != "Example/test0()"]}
@@ -226,6 +230,45 @@ class Evidence(unittest.TestCase):
                            ("model", "iPhone 17"), ("focused", True), ("exit", 1)):
             with self.subTest(field=field), self.assertRaises(ValueError):
                 receipts.native("ios", dict(records, tablet={**large, field: bad}))
+
+    def test_pr_requires_both_shards_and_the_unfiltered_plan_on_each_size(self):
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp)
+            records = {}
+            for profile, record in self.ios_records().items():
+                for shard in ("household", "rest"):
+                    key = f"{profile}-{shard}"
+                    path = folder / f"receipt-2-ios-{key}" / f"{key}.json"
+                    path.parent.mkdir()
+                    tests = [row for row in record["tests"]
+                             if row[0].startswith("HouseholdEntryUITests/") == (shard == "household")]
+                    data = dict(record, run=self.attempt, revision=self.revision, shard=shard, tests=tests,
+                                destination=record["destination"] + shard,
+                                inventory=record["inventory"] if shard == "rest" else None)
+                    path.write_text(json.dumps(data))
+                    records[key] = data
+
+            receipts.verify(folder, {"ios"}, self.revision, self.attempt, split_ios=True)
+            with self.assertRaisesRegex(ValueError, "files"):
+                receipts.verify(folder, {"ios"}, self.revision, self.attempt, full=True)
+
+            household = records["phone-household"]
+            rest = records["phone-rest"]
+            tests = household["tests"]
+            for change in [
+                dict(tests=[]), dict(tests=tests[:-1]), dict(tests=tests + tests[:1]),
+                dict(tests=tests + rest["tests"][:1]), dict(shard="rest"), dict(exit=1),
+                dict(destination=rest["destination"]), dict(tests=[[tests[0][0], "Failed"], *tests[1:]]),
+            ]:
+                with self.subTest(fields=list(change)), self.assertRaises(ValueError):
+                    receipts.native("ios", {**records, "phone-household": household | change}, split_ios=True)
+            path = folder / "receipt-2-ios-phone-rest" / "phone-rest.json"
+            path.write_text(json.dumps(dict(rest, inventory=rest["inventory"][:-1])))
+            with self.assertRaisesRegex(ValueError, "Missing or unexpected Apple results"):
+                receipts.verify(folder, {"ios"}, self.revision, self.attempt, split_ios=True)
+            path.unlink()
+            with self.assertRaisesRegex(ValueError, "files"):
+                receipts.verify(folder, {"ios"}, self.revision, self.attempt, split_ios=True)
 
     def test_wrong_checkout_rejected_before_tests(self):
         with patch.dict("os.environ", GITHUB_SHA=self.revision, GITHUB_RUN_ID="10", GITHUB_RUN_ATTEMPT="2"):
