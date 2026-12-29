@@ -582,7 +582,8 @@ jobs:
         working-directory: apps/ios
         run: |
           if [ "${{ github.event_name }}" = "pull_request" ]; then
-            sh scripts/build-ffi.sh aarch64-apple-ios-sim
+            # Keep the simulator library optimized, with less compile work for PR Debug tests.
+            CARGO_PROFILE_RELEASE_OPT_LEVEL=1 sh scripts/build-ffi.sh aarch64-apple-ios-sim
             xcodegen generate --quiet
             cargo build --locked -p homefellow-mailbox &
             mailbox=$!
@@ -653,27 +654,15 @@ jobs:
           PROFILE: ${{ matrix.profile }}
         run: |
           mkdir -p receipts
-          run_tests() {
-            local key="$PROFILE"
-            if [ "$1" != all ]; then key="$PROFILE-$1"; fi
-            python3 tools/harness/ask_cards.py python3 tools/harness/apple_tests.py \
-              "$PROFILE" --shard "$1" --revision "$GITHUB_SHA" --output "receipts/$key.json"
-          }
-          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
-            # Keep one hosted Mac per size. Each half owns its simulator and fixtures.
-            run_tests household &
-            household=$!
-            status=0
-            run_tests rest || status=$?
-            wait "$household" || status=$?
-            exit "$status"
-          fi
-          run_tests all
+          options=()
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then options+=(--prebuilt); fi
+          python3 tools/harness/ask_cards.py python3 tools/harness/apple_tests.py \
+            "$PROFILE" "${options[@]}" --revision "$GITHUB_SHA" --output "receipts/$PROFILE.json"
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: receipt-${{ github.run_attempt }}-ios-${{ matrix.profile }}
-          path: receipts/*.json
+          path: receipts/${{ matrix.profile }}.json
           retention-days: ${{ github.event_name == 'pull_request' && 3 || 14 }}
           if-no-files-found: error
 

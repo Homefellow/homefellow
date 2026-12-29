@@ -226,7 +226,7 @@ def main():
         run = ci_run(revision)
         event = os.environ["GITHUB_EVENT_NAME"]
         full = event in ("workflow_dispatch", "schedule")
-        verify_receipts(Path("receipts"), selected, revision, run, full=full, split_ios=event == "pull_request")
+        verify_receipts(Path("receipts"), selected, revision, run, full=full, shared_ios_build=event == "pull_request")
         if not selected:
             message = ("Guide-only checks passed. No platform or household tests ran. "
                        "This result provides no evidence for earlier code, promotion or release.")

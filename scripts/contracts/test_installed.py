@@ -27,12 +27,7 @@ class Installed(unittest.TestCase):
             plan = {"TestConfigurations": [{"TestTargets": targets}]}
             path.write_bytes(plistlib.dumps(plan))
             env = {"TEST_RUNNER_HF_TEST_ASK_PORT": "12345", "HOME": "/unused"}
-            result = apple_tests.simulator_plan(products, Path(temp) / "rest", env)
-            other = apple_tests.simulator_plan(products, Path(temp) / "household",
-                                               {"TEST_RUNNER_HF_TEST_ASK_PORT": "54321"})
-            self.assertEqual(plistlib.loads(path.read_bytes()), plan)
-            second = plistlib.loads(other.read_bytes())["TestConfigurations"][0]["TestTargets"]
-            self.assertEqual(second[0]["EnvironmentVariables"]["HF_TEST_ASK_PORT"], "54321")
+            result = apple_tests.simulator_plan(products, env)
             actual = plistlib.loads(result.read_bytes())["TestConfigurations"][0]["TestTargets"]
             for target, original in zip(actual, targets, strict=True):
                 self.assertEqual(target["TestBundlePath"], original["TestBundlePath"])
@@ -40,7 +35,7 @@ class Installed(unittest.TestCase):
             targets.pop()
             path.write_bytes(plistlib.dumps(plan))
             with self.assertRaises(ValueError):
-                apple_tests.simulator_plan(products, Path(temp) / "invalid", env)
+                apple_tests.simulator_plan(products, env)
 
     def test_mobile_mailboxes_must_be_ready_before_boot(self):
         @contextmanager
@@ -257,45 +252,29 @@ class Evidence(unittest.TestCase):
             with self.subTest(field=field), self.assertRaises(ValueError):
                 receipts.native("ios", dict(records, tablet={**large, field: bad}))
 
-    def test_pr_requires_both_shards_and_the_unfiltered_plan_on_each_size(self):
+    def test_pr_requires_matching_ios_builds_and_the_full_plan_on_each_size(self):
         with tempfile.TemporaryDirectory() as temp:
             folder = Path(temp)
-            records = {}
+            def verify():
+                receipts.verify(folder, {"ios"}, self.revision, self.attempt, shared_ios_build=True)
+
             for profile, record in self.ios_records().items():
-                for shard in ("household", "rest"):
-                    key = f"{profile}-{shard}"
-                    path = folder / f"receipt-2-ios-{profile}" / f"{key}.json"
-                    path.parent.mkdir(exist_ok=True)
-                    tests = [row for row in record["tests"]
-                             if row[0].startswith("HouseholdEntryUITests/") == (shard == "household")]
-                    data = dict(record, run=self.attempt, revision=self.revision, shard=shard, tests=tests,
-                                destination=record["destination"] + shard,
-                                inventory=record["inventory"] if shard == "rest" else None)
-                    path.write_text(json.dumps(data))
-                    records[key] = data
+                path = folder / f"receipt-2-ios-{profile}" / f"{profile}.json"
+                path.parent.mkdir()
+                path.write_text(json.dumps(dict(record, run=self.attempt, revision=self.revision)))
+            verify()
 
-            receipts.verify(folder, {"ios"}, self.revision, self.attempt, split_ios=True)
-            with self.assertRaisesRegex(ValueError, "files"):
-                receipts.verify(folder, {"ios"}, self.revision, self.attempt, full=True)
-
-            household = records["phone-household"]
-            rest = records["phone-rest"]
-            tests = household["tests"]
-            for change in [
-                dict(tests=[]), dict(tests=tests[:-1]), dict(tests=tests + tests[:1]),
-                dict(tests=tests + rest["tests"][:1]), dict(shard="rest"), dict(exit=1),
-                dict(builds={"Homefellow": "2" * 64}),
-                dict(destination=rest["destination"]), dict(tests=[[tests[0][0], "Failed"], *tests[1:]]),
-            ]:
-                with self.subTest(fields=list(change)), self.assertRaises(ValueError):
-                    receipts.native("ios", {**records, "phone-household": household | change}, split_ios=True)
-            path = folder / "receipt-2-ios-phone" / "phone-rest.json"
-            path.write_text(json.dumps(dict(rest, inventory=rest["inventory"][:-1])))
+            phone = folder / "receipt-2-ios-phone" / "phone.json"
+            record = json.loads(phone.read_text())
+            phone.write_text(json.dumps(dict(record, builds={"Homefellow": "2" * 64})))
+            with self.assertRaisesRegex(ValueError, "different app binaries"):
+                verify()
+            phone.write_text(json.dumps(dict(record, inventory=record["inventory"][:-1])))
             with self.assertRaisesRegex(ValueError, "Missing or unexpected Apple results"):
-                receipts.verify(folder, {"ios"}, self.revision, self.attempt, split_ios=True)
-            path.unlink()
+                verify()
+            phone.unlink()
             with self.assertRaisesRegex(ValueError, "files"):
-                receipts.verify(folder, {"ios"}, self.revision, self.attempt, split_ios=True)
+                verify()
 
     def test_wrong_checkout_rejected_before_tests(self):
         with patch.dict("os.environ", GITHUB_SHA=self.revision, GITHUB_RUN_ID="10", GITHUB_RUN_ATTEMPT="2"):

@@ -331,29 +331,24 @@ class RequiredResults(unittest.TestCase):
         self.assertIn("needs: [changes, ios-build]", ios)
         self.assertIn("needs.ios-build.outputs.digest", ios)
         self.assertIn('PROFILE: ${{ matrix.profile }}', ios)
-        self.assertIn("path: receipts/*.json", ios)
+        self.assertIn("path: receipts/${{ matrix.profile }}.json", ios)
         step = ios.split("- name: Installed ", 1)[1].split("run: |\n", 1)[1].split("\n      - uses:", 1)[0]
-        # Exercise the actual shell step, including failures from either simulator.
         with tempfile.TemporaryDirectory() as tmp:
             python = Path(tmp, "python3")
             python.write_text('''#!/bin/bash
 set -eu
-test "$4" = phone
-test "$5" = --shard
-test "$8" = tested-sha
-echo "$6" > "${!#}"
-test "$6" != "$FAIL"
+echo "$@" >> commands
 ''')
             python.chmod(0o700)
-            for event, cases in (("pull_request", ("household", "rest")), ("push", ("all",))):
-                for fail in ("", *cases):
-                    with self.subTest(event=event, fail=fail), tempfile.TemporaryDirectory() as root:
-                        env = dict(os.environ, GITHUB_EVENT_NAME=event, GITHUB_SHA="tested-sha", PROFILE="phone",
-                                   PATH=tmp + ":" + os.environ["PATH"], FAIL=fail)
-                        run = subprocess.run(["bash", "-ec", textwrap.dedent(step)], env=env, cwd=root, timeout=10)
-                        self.assertEqual(run.returncode == 0, not fail)
-                        got = {p.name: p.read_text().strip() for p in Path(root, "receipts").iterdir()}
-                        self.assertEqual(got, {("phone.json" if k == "all" else f"phone-{k}.json"): k for k in cases})
+            for event, options in (("pull_request", ["--prebuilt"]), ("push", [])):
+                for profile in ("phone", "tablet"):
+                    with self.subTest(event=event, profile=profile), tempfile.TemporaryDirectory() as root:
+                        env = dict(os.environ, GITHUB_EVENT_NAME=event, GITHUB_SHA="tested-sha", PROFILE=profile,
+                                   PATH=tmp + ":" + os.environ["PATH"])
+                        subprocess.run(["bash", "-ec", textwrap.dedent(step)], env=env, cwd=root, check=True, timeout=10)
+                        self.assertEqual(Path(root, "commands").read_text().split(),
+                                         ["tools/harness/ask_cards.py", "python3", "tools/harness/apple_tests.py",
+                                          profile, *options, "--revision", "tested-sha", "--output", f"receipts/{profile}.json"])
         build = workflow.split("\n  ios-build:\n")[1].split("\n  ios:\n")[0]
         self.assertIn("sh scripts/build-ffi.sh aarch64-apple-ios-sim", build)
         self.assertIn("sh build.sh\n", build)
