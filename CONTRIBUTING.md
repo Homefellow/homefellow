@@ -155,7 +155,7 @@ npm --prefix apps/web run test:requests
 
 The first check rejects undeclared sender fields, including nested names.
 The others compare the actual Swift, Kotlin and TypeScript writers and read
-the example replies. They need a Mac with Swift 6, the Android JVM setup
+the example replies. They need Swift 6 on Linux or macOS, the Android JVM setup
 and the browser dependencies respectively. None starts a device. The same
 cases run in the Apple suites, Android JVM suite and browser `test:core`.
 Continue with the installed, peer, restart and Undo checks.
@@ -196,8 +196,8 @@ browser setup below. An old bundle, a missing title or an extra retry fails.
 
 The Android shortcut needs the Android SDK and Java. It rebuilds host bindings,
 executes the JVM decoder against the independent exchanges and checks the
-fresh Gradle XML. The Apple shortcut needs a Mac with Swift Testing. It runs
-the two shared visit examples from the Swift package. Neither runs an app.
+fresh Gradle XML. The Apple shortcut runs the two shared visit examples
+with Swift Testing on Linux or macOS. Neither runs an app.
 
 The appliance checks cover the calendar decision, grouped save and Undo, and
 independent FFI examples. The schema check opens the V1 fixture and interrupts
