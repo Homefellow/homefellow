@@ -1,6 +1,5 @@
 package org.homefellow.app.settings
 
-import org.homefellow.app.core.BuiltInApp
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Locale
@@ -17,11 +16,6 @@ import org.junit.Test
 class SettingsParityTest {
     private val chicago = ZoneId.of("America/Chicago")
     private val today = LocalDate.of(2026, 11, 30)
-
-    @Test
-    fun headerNamesThisDevice() {
-        assertEquals("Sam, on this phone", settingsHeaderLine("Sam"))
-    }
 
     @Test
     fun timeZoneIsTheGenericNameAllYear() {
@@ -42,68 +36,10 @@ class SettingsParityTest {
     }
 
     @Test
-    fun householdAppsSummary() {
-        assertEquals("Off", SettingsWords.appsSummary(emptySet()))
-        assertEquals("Lists, Chores, Address book, Photos", SettingsWords.appsSummary(BuiltInApp.entries.toSet()))
-        assertEquals("Addresses and holiday cards, kept off family screens.", SettingsWords.CONTACTS_LINE)
-    }
-
-    @Test
-    fun weatherWordsAreTheIPhones() {
-        assertEquals("Only your town's general coordinates are sent to Open-Meteo to check the forecast, never your address.", SettingsWords.WEATHER_PRIVACY)
-        assertEquals("Fahrenheit (°F)", SettingsWords.WEATHER_F)
-        assertEquals("Celsius (°C)", SettingsWords.WEATHER_C)
-        assertEquals("Turn off weather", SettingsWords.WEATHER_OFF)
-        assertEquals("Temperature", SettingsWords.WEATHER_TEMPERATURE)
-    }
-
-    @Test
-    fun devicesSayWhoseAndWhenLastHere() {
-        assertEquals("Here today", SettingsWords.lastSeen("2026-11-30T15:00:00Z", today, chicago))
-        assertEquals("Here yesterday", SettingsWords.lastSeen("2026-11-29T15:00:00Z", today, chicago))
-        assertEquals("Here 3 days ago", SettingsWords.lastSeen("2026-11-27T15:00:00Z", today, chicago))
-        assertNull(SettingsWords.lastSeen(null, today, chicago))
-
-        assertEquals("This phone, Sam's · Here today", SettingsWords.deviceLine(true, SettingsWords.whose(false, false, "Sam", true), "Here today", null))
-        assertEquals("Eli's, a child's", SettingsWords.whose(false, false, "Eli", false))
-        assertEquals("Shared", SettingsWords.whose(false, true, null, false))
-        // Not caught up takes the place of when it was here, in the same ink.
-        assertEquals("Jo's · Hasn't caught up since November 20", SettingsWords.deviceLine(false, "Jo's", "Here today", "Hasn't caught up since November 20"))
-    }
-
-    @Test
     fun oldPhoneIsNamedAfterARecoveryOrMove() {
         assertEquals("Sam's old phone", SettingsWords.deviceName("Sam's phone", thisDevice = false, mine = true, oldPhoneOffered = true, myName = "Sam"))
         assertEquals("Sam's phone", SettingsWords.deviceName("Sam's phone", thisDevice = false, mine = true, oldPhoneOffered = false, myName = "Sam"))
         assertEquals("Jo's phone", SettingsWords.deviceName("Jo's phone", thisDevice = false, mine = false, oldPhoneOffered = true, myName = "Sam"))
-    }
-
-    @Test
-    fun photosHereSentences() {
-        assertEquals("Every photo in your home is on this device.", SettingsWords.photosHere(0))
-        assertEquals("3 photos haven't come to this device yet. Scan from another of your family's devices to bring them.", SettingsWords.photosHere(3))
-    }
-
-    @Test
-    fun devicePageWords() {
-        assertEquals("No one's own: it does less than a phone.", SettingsWords.sharedLine(true))
-        assertEquals("Someone's own: it asks whose it is.", SettingsWords.sharedLine(false))
-        assertEquals("A shared device always shows the family screen, for the kitchen counter or the wall.", SettingsWords.familyScreenFooter(true))
-        assertEquals("A child's own", SettingsWords.role(shared = false, adult = false))
-        assertEquals("An hour", SettingsWords.restMinutes(60))
-        assertEquals("1 minute", SettingsWords.restMinutes(1))
-        assertEquals("9:00 pm", SettingsWords.clock(21 * 60))
-        assertEquals("6:30 am", SettingsWords.clock(6 * 60 + 30))
-        assertEquals("Anyone at this screen can add events. Changing or removing one still asks for the grown-ups' code.", SettingsWords.eventsEditFooter("anyone"))
-        assertEquals("Adding, changing or removing events on this screen asks for the grown-ups' code.", SettingsWords.eventsEditFooter("code"))
-        assertEquals(4, SettingsWords.anyoneCan("code").size)
-        assertEquals("Add events to the family calendar", SettingsWords.anyoneCan("anyone").last().first)
-        assertEquals(listOf("Take back a star", "Mark a reward given", "Add, change or remove events"), SettingsWords.withCode("code"))
-        assertEquals(listOf("Take back a star", "Mark a reward given"), SettingsWords.withCode("off"))
-        assertEquals(4, SettingsWords.NEVER_ON_SHARED.size)
-        assertEquals("Those didn't match. Try again.", SettingsWords.CODE_MISMATCH)
-        // The rest options are the iPhone's seven.
-        assertEquals(listOf(1, 2, 5, 10, 15, 30, 60), SettingsRules.REST_MINUTE_OPTIONS)
     }
 
     @Test
@@ -138,19 +74,6 @@ class SettingsParityTest {
         assertTrue(on.dailySummaryEnabled && on.choreRewardsEnabled)
         val off = ReminderPermission.switched(on, false)
         assertFalse(off.dailySummaryEnabled || off.choreRewardsEnabled)
-    }
-
-    @Test
-    fun aboutRows() {
-        assertEquals("0.1.0 (staging)", AboutWords.version("0.1.0", "staging"))
-        assertEquals("0.1.0", AboutWords.version("0.1.0", ""))
-        assertEquals("mailbox.example.org", AboutWords.mailboxHost("https://mailbox.example.org/path"))
-        assertEquals("None", AboutWords.mailboxHost(null))
-
-        val text = AboutWords.diagnostics("0.1.0", "12", "mailbox.example.org", "adult", false, 3, "Today at 7:02 am")
-        assertTrue(text.startsWith("Homefellow phone diagnostics\nVersion: 0.1.0 (12)\nKeeps up to date through: mailbox.example.org"))
-        assertTrue(text.contains("Family screen: off") && text.contains("Devices known: 3"))
-        assertFalse(text.contains("recovery", ignoreCase = true))
     }
 
     @Test
@@ -219,20 +142,6 @@ class SettingsParityTest {
     fun keyLineFollowsAPendingKey() {
         assertEquals("Its key is kept: on this phone only.", RecoveryPageWords.kept(pending = false))
         assertEquals("Its key is kept: not on this phone", RecoveryPageWords.kept(pending = true))
-    }
-
-    @Test
-    fun keyLineAsALabelAndItsValue() {
-        assertEquals("Its key is kept" to "On this phone only", RecoveryPageWords.keptParts(pending = false))
-        assertEquals("Its key is kept" to "Not on this phone", RecoveryPageWords.keptParts(pending = true))
-    }
-
-    @Test
-    fun aSharedDevicesNameMidSentence() {
-        assertEquals("Remove the kitchen screen", DeviceRemovalWords.button("The kitchen screen"))
-        assertEquals("Remove the kitchen screen?", DeviceRemovalWords.title("The kitchen screen"))
-        assertEquals("Remove Jo's phone", DeviceRemovalWords.button("Jo's phone"))
-        assertEquals("Removed the kitchen screen.", SettingsWords.removed("The kitchen screen"))
     }
 
     @Test

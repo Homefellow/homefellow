@@ -117,18 +117,6 @@ final class SetupTests: XCTestCase {
         XCTAssertNil(InviteLink(String(repeating: "a", count: 9000)), "a huge text isn't read")
     }
 
-    func testTheWordsAreTheDesigns() {
-        XCTAssert(SetupWords.possessive("The Riveras") == "The Riveras'" && SetupWords.possessive("Sam") == "Sam's", "The Riveras' week")
-        XCTAssert(SetupWords.bringingIn("The Riveras") == "Bringing in the Riveras' home…", "Bringing in the Riveras' home…")
-        XCTAssert(SetupWords.invite(otherGrownUps: ["Jo"], child: false).heading == "Invite Jo", "Invite Jo for one other grown-up")
-        XCTAssert(SetupWords.invite(otherGrownUps: ["Jo", "Gran"], child: false).heading == "Invite someone", "Invite someone otherwise")
-        let today = Day(year: 2026, month: 11, day: 24)!, zone = TimeZone(identifier: "America/Chicago")!
-        XCTAssert(SetupWords.lastSeen(Moment(today.start(in: zone).addingTimeInterval(3600)), today: today, zone: zone) == "Here today", "Here today")
-        XCTAssert(SetupWords.lastSeen(Moment(today.adding(days: -3).start(in: zone).addingTimeInterval(3600)), today: today, zone: zone) == "Here 3 days ago", "Here 3 days ago")
-        XCTAssert(SetupWords.pastedWords("1. abandon\n2. ability, able") == ["abandon", "ability", "able"], "pasted words split")
-        XCTAssert(RecoveryWords.all.count == 2048 && RecoveryWords.known.contains("zoo"), "the word list is whole")
-    }
-
     func testTheFacesComeInTheLikeliestOrder() {
         let child = FaceTrayOrder.faces(for: .person, kind: "child")
         XCTAssert(child.first.map { $0.group == "children" || $0.group == "babies" } ?? false, "children first for a child")

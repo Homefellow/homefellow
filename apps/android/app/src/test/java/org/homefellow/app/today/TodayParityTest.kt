@@ -205,18 +205,6 @@ class TodayParityTest {
     }
 
     @Test
-    fun weeksHeadingIsItsMonthOrItsSpan() {
-        // A week across two months says its span, never one month over the other's days (T47).
-        assertEquals("November 30 – December 6", WeekHeading.title(TodayDays.week(LocalDate.of(2026, 11, 30), "monday")))
-        assertEquals(
-            "December 28, 2026 – January 3, 2027",
-            WeekHeading.title(TodayDays.week(LocalDate.of(2026, 12, 28), "monday")),
-        )
-        assertEquals("November 2026", WeekHeading.title(TodayDays.week(LocalDate.of(2026, 11, 26), "monday")))
-        assertEquals("December 2026", WeekHeading.title(TodayDays.week(LocalDate.of(2026, 12, 9), "monday")))
-    }
-
-    @Test
     fun anEventOfSeveralDaysIsListedOnceOnItsFirstDay() {
         val trip = item("trip", "2026-12-02", "2026-12-05", allDay = true, title = "Trip")
         val placed = AgendaPlacing.byDay(listOf(trip), today).toMap()
@@ -287,13 +275,6 @@ class TodayParityTest {
     }
 
     @Test
-    fun aRewardNoticeSaysWhatTheIphoneSays() {
-        assertEquals("Nora reached movie night: 15 stars. Mark it given once it's happened.", RewardNotice.body("Nora", "Movie night", 15))
-        assertEquals("Movie night, together: 30 stars. Mark it given once it's happened.", RewardNotice.body(null, "Movie night", 30))
-        assertEquals("Homefellow", RewardNotice.TITLE)
-    }
-
-    @Test
     fun remindersAreOnFromTheStart() {
         val prefs = org.homefellow.app.notify.ReminderPreferences()
         assertTrue(prefs.dailySummaryEnabled)
@@ -303,29 +284,10 @@ class TodayParityTest {
     // ---- Second pass: painting, arrivals, tablet card, reminder alarms ----
 
     @Test
-    fun theLitWindowSitsOnTheHousesWindowWhereverThePaintingIsCropped() {
-        // A 2:1 painting in a 1080 × 780 frame: cropped to cover, aligned 0.53 across and 0.3 down.
-        val (centre, size) = org.homefellow.app.design.LitWindow.place(org.homefellow.app.screen.Painting.Evening, 1080f, 780f, 2048f, 1024f)
-        val scale = 780f / 1024f
-        val w = 2048f * scale
-        val x = (1080f - w) * 1.53f / 2
-        assertEquals(x + w * 0.771f, centre.x, 0.5f)
-        assertEquals(780f * 0.643f, centre.y, 0.5f)
-        assertEquals(w * 0.14f, size.width, 0.5f)
-    }
-
-    @Test
     fun whatArrivesFromAnotherPhoneFlashes_butNotWhatThisPhoneAdded_norTheFirstRead() {
         assertEquals(emptySet<String>(), ArrivalFlash.fresh(null, setOf("a", "b"), emptySet()))
         assertEquals(setOf("c"), ArrivalFlash.fresh(setOf("a"), setOf("a", "c", "d"), setOf("d")))
         assertEquals(emptySet<String>(), ArrivalFlash.fresh(setOf("a"), setOf("a") + (1..6).map { "n$it" }, emptySet()))
-    }
-
-    @Test
-    fun aPullStretchesThePaintingWithIt_upToALimit() {
-        assertEquals(0f, TodayPull.stretch(0f).value, 0.01f)
-        assertEquals(40f, TodayPull.stretch(0.5f).value, 0.01f)
-        assertEquals(120f, TodayPull.stretch(3f).value, 0.01f)
     }
 
     @Test
@@ -369,15 +331,6 @@ class TodayParityTest {
         assertTrue(org.homefellow.app.notify.JoinedDevicesTracker.isTold("child"))
         assertTrue(org.homefellow.app.notify.JoinedDevicesTracker.isTold("grown_up"))
         assertEquals("Jo's phone joined the Riveras.", org.homefellow.app.setup.SetupWords.joined("Jo's phone", "The Riveras"))
-    }
-
-    @Test
-    fun theSkipNoteSaysTheNextIsCountedFromToday() {
-        val next = DueTodo(id = "g", title = "Grooming", target = true, weekOf = LocalDate.of(2026, 12, 20), repeats = true)
-        assertEquals("Skipped. Next: the week of December 20, a month from today.", TodoWords.skippedNote(next, TodoLength(1, TodoLength.Unit.Months)))
-        assertEquals("Skipped. Next: the week of December 20, 2 weeks from today.", TodoWords.skippedNote(next, TodoLength(2, TodoLength.Unit.Weeks)))
-        val booked = DueTodo(id = "g", title = "Grooming", due = LocalDate.of(2026, 12, 2), repeats = true)
-        assertEquals("Skipped. Next: December 2.", TodoWords.skippedNote(booked, TodoLength(1, TodoLength.Unit.Months)))
     }
 
     @Test

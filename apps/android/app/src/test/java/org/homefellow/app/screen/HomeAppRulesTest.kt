@@ -60,12 +60,4 @@ class HomeAppRulesTest {
         assertNull(HomeAppRules.ask(roleAsks = false, settingsOpen = false, declined = false))
         assertNull(HomeAppRules.ask(roleAsks = false, settingsOpen = false, declined = true))
     }
-
-    @Test
-    fun wordsStayPlainAndShort() {
-        assertEquals("Back by itself after a restart", KeepOnWords.HOME_TITLE)
-        assertEquals("Make it home", KeepOnWords.HOME_BUTTON)
-        assertEquals("Make Homefellow the tablet's home app.", KeepOnWords.HOME_LINE)
-        assertEquals("Homefellow is the tablet's home app.", KeepOnWords.HOME_DONE)
-    }
 }

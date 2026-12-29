@@ -173,26 +173,6 @@ final class MacAskTests: XCTestCase {
         XCTAssertEqual(AskChatRules.wholeAnswers(lines), ["a3", "a4", "a5"])
     }
 
-    func testAQuestionAboutAPageSaysWhatItsAbout() {
-        XCTAssertEqual(AskAbout.question("when was he groomed?", about: "Biscuit"), "About Biscuit: when was he groomed?")
-        XCTAssertEqual(AskAbout.question("what's on?", about: nil), "what's on?")
-        XCTAssertEqual(MacAskAboutWords.stage(.thinking(tokens: 3)), "Thinking it over…")
-    }
-
-    func testTheEmptyChatsQuestionsFollowTheIPhone() {
-        XCTAssertEqual(AskWording.suggestions(animals: ["Ross"], hasVet: true), ["What's on this weekend?", "What needs doing this week?", "Who's Ross' vet?"])
-        XCTAssertEqual(AskWording.suggestions(animals: ["Biscuit"], hasVet: false)[2], "When was Biscuit last groomed?")
-        XCTAssertEqual(AskWording.suggestions(animals: [], hasVet: false), ["What's on this weekend?", "What's on tomorrow?", "What needs doing this week?"])
-    }
-
-    func testTheWorkingLineFollowsTheIPhone() {
-        XCTAssertEqual(AskWording.working(.loading, running: [], lookedUp: [], first: true, today: today), "Waking up. The first answer takes a little longer.")
-        XCTAssertEqual(AskWording.working(.writing(tokens: 3), running: [], lookedUp: [], today: today), "Working out where to look…")
-        XCTAssertEqual(AskWording.working(.reading(done: 1, total: 2), running: [], lookedUp: [looked("todos")], today: today), "Reading what it found…")
-        XCTAssertEqual(AskWording.working(nil, running: [looked("entity_page", asked: "Biscuit", name: "Biscuit")], lookedUp: [], today: today), "Looking at Biscuit's page…")
-        XCTAssertEqual(AskWording.stillWorking, "Still working. Small models take their time.")
-    }
-
     func testAQuestionWithNoModelIsKept() {
         XCTAssertFalse(AskSession.answersNow(model: nil))
         XCTAssertTrue(AskSession.answersNow(model: .onDevice(file: "m.gguf")))

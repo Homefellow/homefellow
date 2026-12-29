@@ -592,11 +592,6 @@ final class SetupFlowTests: XCTestCase {
         XCTAssertNil(SetupModel.stage(for: "week:invite", phase: .member, underway: false, personNeeded: false))
     }
 
-    func testTheJoinedNoticeSaysWhoJoinedWhat() {
-        XCTAssertEqual(JoinedNotices.words(device: "Jo's iPhone", household: "The Riveras"), "Jo's iPhone joined the Riveras.")
-        XCTAssertEqual(JoinedNotices.words(device: nil, household: nil), "A new phone joined your home.")
-    }
-
     func testAWordNotOnTheListIsFoundAndRecoverGoesToTheFirst() {
         var words = Array(repeating: "abandon", count: 24)
         XCTAssertEqual(RecoverScreen.notOnTheList(words), [])

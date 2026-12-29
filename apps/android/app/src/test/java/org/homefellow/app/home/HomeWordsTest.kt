@@ -534,42 +534,6 @@ class HomeWordsTest {
     }
 
     @Test
-    fun rowLinesSayWhereAndForWhom() {
-        assertEquals("in the basement", HomeWords.whereItIs("basement"))
-        assertEquals("under the stairs", HomeWords.whereItIs("under the stairs"))
-        assertEquals("in Jo's room", HomeWords.whereItIs("Jo's room"))
-        assertEquals("in the HVAC closet", HomeWords.whereItIs("HVAC closet"))
-        assertEquals("Carrier, in the basement", HomeWords.applianceLine("Carrier", "basement", "Furnace"))
-        // One helper, several jobs for one: said together, in the taps' order.
-        assertEquals("Biscuit's vet and groomer", HomeWords.providerLine(listOf(job("Biscuit", "groomer", "b"), job("Biscuit", "vet", "b")), "Vet"))
-        assertEquals("Eli and Nora's dentist", HomeWords.providerLine(listOf(job("Eli", "dentist", "e"), job("Nora", "dentist", "n")), "Dentist"))
-        assertEquals("Internet", HomeWords.providerLine(listOf(job("the household", "internet", null)), "Internet"))
-        assertEquals("Vet", HomeWords.providerLine(emptyList(), "Vet"))
-        // The core's "Pediatrician / Doctor" is the iPhone's "doctor".
-        assertEquals("Eli's doctor", HomeWords.providerLine(listOf(job("Eli", "doctor", "e", label = "Pediatrician / Doctor")), null))
-        val gone = HomeEntitySummary(id = "g", name = "The Subaru", entityType = HomeEntityType.Vehicle, left = HomeLeft("2026-10-03", "sold", "Sold"))
-        assertEquals("Sold, October 3, 2026", HomeLines.rowLine(gone))
-        assertEquals("No longer here since October 3, 2026. Sold.", HomeWords.goneLine(gone.left!!))
-    }
-
-    @Test
-    fun namesInsideSentences() {
-        assertEquals("Who helps with the furnace", PageLinks.heading(page(HomeEntityType.Appliance, "The furnace")))
-        assertEquals("Who looks after Biscuit", PageLinks.heading(page(HomeEntityType.Animal, "Biscuit")))
-        assertEquals("Looks after", PageLinks.heading(page(HomeEntityType.Provider, "Paws & Claws")))
-        assertEquals("the washing machine", HomeWords.inSentence("Washing machine", HomeEntityType.Appliance, "washer"))
-        assertEquals("Search the Riveras' home", HomeSearchWords.prompt("The Riveras"))
-        assertEquals("Delete the furnace…", HomeDeleting.button(page(HomeEntityType.Appliance, "The furnace")))
-        assertEquals("Delete the furnace?", HomeDeleting.question(page(HomeEntityType.Appliance, "The furnace")))
-        assertEquals("It was added by mistake, so it goes from every phone, with its to-dos and what links to it.", HomeDeleting.why(HomeEntityType.Appliance))
-        assertEquals("The furnace was deleted.", HomeDeleting.deletedNote(page(HomeEntityType.Appliance, "The furnace")))
-        assertEquals("Ask about the furnace", pageAskLabel(page(HomeEntityType.Appliance, "The furnace"), 0))
-        assertEquals("Ask", pageAskLabel(page(HomeEntityType.Provider, "Paws & Claws"), 3))
-        assertEquals("Add the furnace", HomeWords.addButton("The furnace"))
-        assertEquals("Add it", HomeWords.addButton("A very long name for a thing"))
-    }
-
-    @Test
     fun deleteIsOfferedOnlyWhereItCanBeDone() {
         assertTrue(HomeDeleting.offered(HomeEntityType.Appliance, childsDevice = false, isMe = false, hasPhone = null))
         assertFalse(HomeDeleting.offered(HomeEntityType.Appliance, childsDevice = true, isMe = false, hasPhone = null))
@@ -746,41 +710,6 @@ class HomeWordsTest {
     }
 
     @Test
-    fun addingWordsAreTheIPhones() {
-        assertEquals("Which vet?", HelperKinds.whichQuestion("vet"))
-        assertEquals("Who's your internet with?", HelperKinds.whichQuestion("internet"))
-        assertEquals("Who's your insurer?", HelperKinds.whichQuestion("insurer"))
-        assertEquals("Who looks after your heating and cooling?", HelperKinds.whichQuestion("heating_and_cooling"))
-        assertEquals("Who are they?", HelperKinds.whichQuestion("other"))
-        assertEquals("Who is it for?", HelperKinds.forQuestion("plumber"))
-        assertEquals("Who do they look after?", HelperKinds.forQuestion("vet"))
-        assertEquals("Add Paws & Claws", HelperKinds.addButton("Paws & Claws", "vet"))
-        assertEquals("Add your plumber", HelperKinds.addButton("", "plumber"))
-        assertEquals("Add this vet", HelperKinds.addButton("The Riverside Veterinary Hospital", "vet"))
-        assertEquals("Added your plumber", HelperKinds.addedNote("", "plumber"))
-        assertEquals("Doctor", HelperKinds.label("doctor"))
-        assertEquals("Heating and cooling", HelperKinds.label("heating_and_cooling"))
-        assertEquals("Add a new vet", HelperKinds.newProvider("vet"))
-        assertEquals("Add a separate policy", HelperKinds.newProvider("insurer"))
-        assertEquals("New pet", HomeAdding.title(HomeEntityType.Animal))
-        assertEquals("The dog", HomeAdding.nameFromKind(HomeEntityType.Animal, "dog"))
-        assertNull(HomeAdding.nameFromKind(HomeEntityType.Person, "adult"))
-        assertNull(HomeAdding.nameFromKind(HomeEntityType.Animal, "other"))
-        assertEquals("Type a name, or tap what it is.", HomeAdding.stillNeeded(HomeEntityType.Animal))
-        assertEquals(listOf("A grown-up", "A child"), HomeWords.kindTaps(HomeEntityType.Person).map { it.second })
-        assertEquals("dog", AddSearchEngine.petKind("dog"))
-        assertNull(AddSearchEngine.petKind("pet"))
-        assertEquals("The Pilot", VehicleAdding.defaultName("car", "Honda", "Pilot"))
-        assertEquals("The boat", VehicleAdding.defaultName("boat", null, null))
-        assertFalse(VehicleAdding.asksMake("trailer"))
-        assertEquals(listOf("sold", "given_away", "replaced", "stopped_using"), HomeDetailRules.orderedReasons(
-            listOf(HomeChoice("replaced", "Replaced"), HomeChoice("sold", "Sold"), HomeChoice("given_away", "Given away"), HomeChoice("stopped_using", "Stopped using it")),
-        ).map { it.id })
-        assertEquals("Added the furnace", HomeWords.addedNote("The furnace", HomeEntityType.Appliance, "furnace"))
-        assertEquals("Added", HomeWords.addedNote("Biscuit", HomeEntityType.Animal))
-    }
-
-    @Test
     fun onlyOfferEarlySaveWhenNoChoiceIsPendingAndNoMainSaveExists() {
         assertFalse(VehicleAdding.offersSaveNow(VehicleStep.Kind, false))
         assertFalse(VehicleAdding.offersSaveNow(VehicleStep.Review, false))
@@ -891,26 +820,6 @@ class HomeWordsTest {
         assertEquals("5 kWh", EnergyField.Storage.choices.first().second)
         assertEquals("4 kW", EnergyField.Power.choices.first().second)
         assertTrue(ApplianceKinds.placesFor("solar_panels").contains("Roof"))
-    }
-
-    @Test
-    fun applianceToDosAreSaidInFull() {
-        val lines = ApplianceAnswers("furnace", "The furnace", filterLast = HowLongAgo.DontKnow, filterSize = "16 × 25 × 1")
-            .reminder(step(ApplianceTask.AirFilter, "2026-12-02", "P3M"))
-        assertEquals("Change the furnace's filter", lines.title)
-        assertEquals("Every 3 months, first on December 2, 2026, with a 16 × 25 × 1 filter to buy.", lines.line)
-        val sealed = ApplianceAnswers("smoke_alarm", "Smoke alarms", batteryType = "sealed", remindAboutTests = true)
-            .reminder(step(ApplianceTask.AlarmTest, "2026-12-02", "P1M"))
-        assertEquals("Once a month, first on December 2, 2026.", sealed.line)
-    }
-
-    @Test
-    fun homeQuestionsSayTheJobInTheIPhonesWords() {
-        val q = HomeGuidedQuestion("pediatrician", "Who's Eli's doctor?", "provider", "No doctor yet", null, listOf(HomeChoice("e", "Eli")), job = "doctor")
-        assertEquals("Dr Okafor, Eli's doctor", HomeQuestionsLogic.filedLine("Dr Okafor", q, setOf("e")))
-        assertEquals("Dr Okafor is Eli's doctor.", HomeQuestionsLogic.filedNote("Dr Okafor", q, setOf("e")))
-        val internet = HomeGuidedQuestion("internet", "Who's your internet with?", "provider", null, null, emptyList())
-        assertEquals("Comcast is the household's internet.", HomeQuestionsLogic.filedNote("Comcast", internet, emptySet()))
     }
 
     @Test

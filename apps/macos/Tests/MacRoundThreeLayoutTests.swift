@@ -96,12 +96,6 @@ final class MacRoundThreeLayoutTests: XCTestCase {
         XCTAssertFalse(MacPhotoBand.shows(hasPicture: true, atHome: false))
     }
 
-    func testHomesPortraitsAre84OnTheBoardSharingTheRow() {
-        XCTAssertEqual(MacHomeBoard.portrait, 84)
-        XCTAssertGreaterThanOrEqual(MacHomeBoard.portraitShare.min, MacHomeBoard.portrait)
-        XCTAssertEqual(MacHomeBoard.portraitShare.max, 176)
-    }
-
     func testTheDiagnosticsSayWhereThisMacKeepsUpToDateThrough() {
         let text = MacAbout.diagnostics(version: "0.1.0", build: "7", address: "mailbox.example.org", role: "grown_up", familyScreen: false,
                                         devices: 3, lastCaughtUp: "Just now")

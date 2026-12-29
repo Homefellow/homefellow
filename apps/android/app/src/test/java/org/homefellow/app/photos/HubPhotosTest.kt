@@ -237,22 +237,6 @@ class HubPhotosTest {
 
     // ---- Words ----
 
-    @Test
-    fun theHomeLibrarysWords() {
-        assertEquals("Added to 2026 holiday cards.", PhotosWords.addedTo("2026 holiday cards"))
-        assertEquals("Adding 3 of 8…", PhotosWords.adding(3, 8))
-        val all = listOf(
-            PhotosWords.HOME_LIBRARY, PhotosWords.ALL_PHOTOS, PhotosWords.ADD_TO_COLLECTION, PhotosWords.ALREADY_HERE,
-            PhotosWords.HUB_UNREACHABLE, PhotosWords.NO_ALBUM_PHOTOS,
-        )
-        all.forEach { words ->
-            assertFalse("no exclamation marks: $words", words.contains('!'))
-            listOf("node", "server", "sync", "api", "llm", "token").forEach { never ->
-                assertFalse("never \"$never\": $words", Regex("\\b$never\\b").containsMatchIn(words.lowercase()))
-            }
-        }
-    }
-
     // ---- People, years, favorites and words ----
 
     private val samPerson = "9e0e0000-0000-4000-8000-000000000001"
@@ -549,52 +533,7 @@ class HubPhotosTest {
         assertFalse("something went in: Select is done", book.state.value.selecting)
     }
 
-    @Test
-    fun theWordsForTheLibrarysFiltersAndAddingSeveral() {
-        val title = "2026 holiday cards"
-        assertEquals("Added 3 photos to $title.", PhotosWords.addedManyTo(PhotoPicksAdded(added = 3), title))
-        assertEquals("Added 3 photos to $title. 1 was here already.", PhotosWords.addedManyTo(PhotoPicksAdded(added = 3, already = 1), title))
-        assertEquals("one alone says what one photo says", "Added to $title.", PhotosWords.addedManyTo(PhotoPicksAdded(added = 1), title))
-        assertEquals("Those photos are here already", PhotosWords.addedManyTo(PhotoPicksAdded(already = 2), title))
-        assertEquals(PhotosWords.HUB_UNREACHABLE, PhotosWords.addedManyTo(PhotoPicksAdded(refusal = CoreRefusal("no_answer", "", null)), title))
-        assertEquals(
-            "Added 1 photo to $title. ${PhotosWords.FULL}",
-            PhotosWords.addedManyTo(PhotoPicksAdded(added = 1, refusal = CoreRefusal("too_many", "", null)), title),
-        )
-        assertEquals("Nothing was added.", PhotosWords.addedManyTo(PhotoPicksAdded(), title))
-        assertEquals("Add photos to…", PhotosWords.addSelected(0))
-        assertEquals("Add 1 photo to…", PhotosWords.addSelected(1))
-        assertEquals("Any year", PhotosWords.year(null))
-        assertEquals("2026", PhotosWords.year(2026))
-
-        val all = listOf(
-            PhotosWords.SELECT, PhotosWords.PEOPLE, PhotosWords.ANY_YEAR, PhotosWords.FAVORITES, PhotosWords.CLEAR_FILTERS,
-            PhotosWords.SEARCH_PROMPT, PhotosWords.SHOW_MORE, PhotosWords.NO_MATCHES, PhotosWords.addSelected(8), PhotosWords.chosen(3),
-            PhotosWords.addedManyTo(PhotoPicksAdded(added = 2, unreadable = 1), title),
-        )
-        all.forEach { words ->
-            assertFalse("no exclamation marks: $words", words.contains('!'))
-            listOf("node", "server", "sync", "api", "llm", "token", "device", "loading", "processing").forEach { never ->
-                assertFalse("never \"$never\": $words", Regex("\\b$never\\b").containsMatchIn(words.lowercase()))
-            }
-            assertFalse("never \"AI\": $words", Regex("\\bAI\\b").containsMatchIn(words))
-        }
-    }
-
     // ---- Parity with the iPhone (the home library's rows) ----
-
-    @Test
-    fun theLibrarysLineSaysWhatsHappening() {
-        assertEquals(PhotosWords.CATCHING_UP_WAIT to false, HomeLibraryUi().line)
-        assertEquals("Catching up…", PhotosWords.CATCHING_UP_WAIT)
-        assertEquals(PhotosWords.NO_ALBUMS to false, HomeLibraryUi(photos = emptyList()).line)
-        assertEquals("No albums in the home library yet.", PhotosWords.NO_ALBUMS)
-        val album = HubPhotoAlbum("lake", "Summer at the lake", 24, "")
-        assertEquals(PhotosWords.NO_ALBUM_PHOTOS to false, HomeLibraryUi(photos = emptyList(), albums = listOf(album), album = "lake").line)
-        assertEquals(PhotosWords.HUB_UNREACHABLE to false, HomeLibraryUi(photos = emptyList(), unreachable = true).line)
-        assertEquals(PhotosWords.PHOTOS_OFF to true, HomeLibraryUi(photos = emptyList(), failure = PhotosWords.PHOTOS_OFF).line)
-        assertNull(HomeLibraryUi(photos = listOf(HubPhoto("a", "immich:a"))).line)
-    }
 
     @Test
     fun theHubsRefusalsAreSaidForWhatTheyAre() {

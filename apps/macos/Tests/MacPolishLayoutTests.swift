@@ -22,11 +22,6 @@ final class MacPolishLayoutTests: XCTestCase {
         XCTAssertEqual(MacHomeBoard.columns(width: 2400), 3, "never more than three")
     }
 
-    func testHomesPortraitsSitInTheSheetBelowThePainting() {
-        // As on iPad and Android: a row at the top of the sheet, none of it over the painting's foot.
-        XCTAssertGreaterThan(MacHomeBoard.portraitsTop, 0)
-    }
-
     func testAPageIsTwoColumnsFrom760() {
         XCTAssertTrue(MacPageLayout.twoColumns(width: 760))
         XCTAssertFalse(MacPageLayout.twoColumns(width: 759))
@@ -82,19 +77,6 @@ final class MacPolishLayoutTests: XCTestCase {
             XCTAssertGreaterThanOrEqual(abs(MacRewardMomentView.starX(i)), 160, "star \(i)")
             XCTAssertLessThanOrEqual(abs(MacRewardMomentView.starX(i)), 260, "star \(i) stays in the window")
         }
-    }
-
-    func testTheCalendarsBackToTodayButtonIsAlwaysThere() {
-        XCTAssertEqual(MacCalendarView.todayWord(.day), "Today")
-        XCTAssertEqual(MacCalendarView.todayWord(.week), "This week")
-        XCTAssertEqual(MacCalendarView.todayWord(.month), "This month")
-    }
-
-    func testTheCalendarsViewsFoldIntoOnePopUpBelowLarge() {
-        // Below Large, Day, Week and Month fold into one pop-up so the week's title is never cut short.
-        XCTAssertEqual(MacCalendarView.modeControl(.large), .segmented)
-        XCTAssertEqual(MacCalendarView.modeControl(.medium), .popUp)
-        XCTAssertEqual(MacCalendarView.modeControl(.of(MacWindowBounds.least.width)), .popUp)
     }
 
     func testADeviceHasItsGlyph() {

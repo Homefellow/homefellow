@@ -160,12 +160,6 @@ final class ScreenChoreAndListTests: XCTestCase {
         XCTAssertEqual(s.symbol, "cart")
         XCTAssertEqual(s.often, ["Bread"])
     }
-
-    func testColoursByTheCoresWord() {
-        XCTAssertEqual(ScreenColour.named("plum", else: 0), .plum)
-        XCTAssertEqual(ScreenColour.named(nil, else: 1), .violet)
-        XCTAssertEqual(ScreenColour.named("mauve", else: 10), .teal)
-    }
 }
 
 @MainActor

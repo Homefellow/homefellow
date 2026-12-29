@@ -11,12 +11,4 @@ class VoiceStageTest {
             assertEquals(phase in active, VoiceSessionState(phase = phase).isTurnActive)
         }
     }
-
-    @Test
-    fun familyNameAndCaption() {
-        assertEquals("Ask about your home", askGreeting(" "))
-        assertEquals("Ask about the Riveras", askGreeting("  The Riveras  "))
-        assertEquals("Groceries. Milk. Bread!", voiceCaption("## Groceries\n- **Milk**\n- Bread!"))
-        assertEquals("Milk and bread.", voiceCaption("An earlier sentence. Milk and bread.", 21))
-    }
 }

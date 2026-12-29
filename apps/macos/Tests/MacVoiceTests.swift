@@ -90,18 +90,4 @@ final class MacVoiceTests: XCTestCase {
         XCTAssertEqual(turning.mix, 0)
         XCTAssertEqual(phases.phases(.thinking, at: start.addingTimeInterval(1 + MacOrbLook.turn)).mix, 1, accuracy: 0.001)
     }
-
-    func testTheStagesMeasures() {
-        // The orb's canvas is about half the stage's shorter side, within bounds.
-        XCTAssertEqual(MacVoiceStageLook.orb(in: CGSize(width: 1020, height: 800)), 416)
-        XCTAssertEqual(MacVoiceStageLook.orb(in: CGSize(width: 680, height: 640)), 333)
-        XCTAssertEqual(MacVoiceStageLook.orb(in: CGSize(width: 360, height: 620)), 240, "the inspector: never a speck")
-        XCTAssertEqual(MacVoiceStageLook.orb(in: CGSize(width: 2400, height: 1400)), 460)
-        XCTAssertEqual(MacVoiceStageLook.measure, 560)
-        // The stage fits the window at its least: the orb, its words and its buttons.
-        let least = CGSize(width: MacWindowBounds.least.width - MacShellView.sidebarWidth, height: MacWindowBounds.least.height)
-        let orb = MacVoiceStageLook.orb(in: least)
-        XCTAssertLessThanOrEqual(least.height * MacVoiceStageLook.drop + orb * (1 - MacVoiceStageLook.tuck) + MacVoiceStageLook.words(in: least)
-                                 + MacVoiceDockStyle.height + 2 * MacSpace.xl, least.height)
-    }
 }

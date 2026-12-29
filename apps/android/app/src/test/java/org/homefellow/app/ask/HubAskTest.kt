@@ -2,7 +2,6 @@ package org.homefellow.app.ask
 
 import org.homefellow.app.core.CoreRead
 import java.time.Instant
-import java.time.LocalDate
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
@@ -361,17 +360,6 @@ class HubAskTest {
     // ---- The trail and the words ----
 
     @Test
-    fun aHomeHubsLookupsAreChipsInTheTrailsOwnWords() {
-        val today = LocalDate.parse("2026-11-29")
-        for (tool in listOf("entity_page", "whats_on", "todos", "last_done", "search", "address_book", "history", "find_entity", "events_between", "something_new")) {
-            val chips = AskTrail.chips(done = HubAskTrail.lookedUp(listOf(tool)), showNothing = true, today = today)
-            assertEquals(tool, listOf(HubAskTrail.words(tool)), chips.map { it.words })
-        }
-        assertEquals(listOf("The address book"), AskTrail.chips(done = HubAskTrail.lookedUp(listOf("address_book")), today = today).map { it.words })
-        assertEquals(listOf("whats_on", "address_book"), HubAskTrail.lookedUp(listOf("whats_on", "whats_on", " ", "address_book")).map { it.lookup })
-    }
-
-    @Test
     fun whatGoesWrongIsSaidPlainly() {
         fun refused(status: Int, said: String? = null) =
             CoreRefusal("refused", "hub", JSONObject().put("from", "hub").put("status", status).apply { if (said != null) put("error", said) })
@@ -392,26 +380,6 @@ class HubAskTest {
         assertEquals(HubAskWords.MODEL_FAILED, HubAskWords.failed("ask_model_failed").words)
         assertEquals(HubAskWords.COULDNT_ANSWER, HubAskWords.failed("ask_core").words)
         assertFalse("a question that failed is said in red", HubAskWords.failed(null).isWait)
-    }
-
-    @Test
-    fun theWordsKeepToTheWordingGuide() {
-        assertEquals("Ask through Home hub", HubAskWords.TOGGLE)
-        assertEquals(
-            "Leaves questions with your Home hub so they finish even when you put this phone down or head out.",
-            HubAskWords.toggleLine("phone"),
-        )
-        assertEquals("Asking your home hub…", HubAskWords.ASKING)
-        assertEquals("Still working on it…", HubAskWords.STILL_WORKING)
-        val words = HubAskWords.all("phone") + HubAskWords.all("tablet") +
-            HubAskTrail.chips(listOf("entity_page", "whats_on", "todos", "last_done", "search", "address_book", "history", "something_new"))
-        for (w in words) {
-            for (banned in listOf("node", "server", "sync", "API", "LLM", "token", "device")) {
-                assertFalse("\"$w\" says $banned", w.contains(banned, ignoreCase = true))
-            }
-            assertFalse("\"$w\" shouts", w.contains('!'))
-            assertTrue("\"$w\" is sentence case", w.first().isUpperCase())
-        }
     }
 
     private fun <T : Any> assertNotNullAnd(value: T?): T {

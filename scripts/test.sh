@@ -27,12 +27,12 @@ Tiers (default: dev):
 
   full [--require-all]  Broader local check (browser and installed clients run separately):
           - --require-all fails on missing tools and verifies all 620 history seeds.
-          - All dev checks, with sim and near in the same workspace run
+          - Workspace tests including sim and near with the Ask agent (rustls)
+          - Ask FFI without an agent, feature checks and contract checks
           - Standalone mailbox check (requires rustup target add wasm32-unknown-unknown)
           - cargo fmt --check across all 5 Cargo workspaces
           - cargo clippy --locked --workspace --all-targets -- -D warnings (+ ask-agent & service crates)
           - Unit tests for standalone mailbox and wake services
-          - cargo test --locked -p homefellow-core -p homefellow-ffi --features homefellow-ffi/ask-agent --quiet
           - cargo test --locked -p homefellow-ffi --no-default-features --test open_versions --quiet
           - cargo check --locked -p homefellow-ffi --no-default-features --features ask-local --quiet
           - shellcheck -S warning on all tracked *.sh scripts (when shellcheck is installed)
@@ -129,15 +129,16 @@ run_growth() {
 
 run_dev() {
     if [ "$tier" = full ]; then
-        step "cargo test (full workspace including sim and near)"
+        step "cargo test (full workspace with Ask agent)"
         run_workspace
+        step "cargo test (Ask FFI without the agent)"
+        cargo test --locked -p homefellow-ffi --lib --quiet ask::
     else
         step "cargo test (core workspace, excluding sim and near)"
         cargo test --locked --workspace --exclude homefellow-sim --exclude homefellow-near --quiet
+        step "cargo test (homefellow-core Ask agent unit tests)"
+        cargo test --locked -p homefellow-core --features agent --lib ask:: --quiet
     fi
-
-    step "cargo test (homefellow-core Ask agent unit tests)"
-    cargo test --locked -p homefellow-core --features agent --lib ask:: --quiet
 
     step "cargo check (homefellow-ffi without file-keys)"
     cargo check --locked -p homefellow-ffi --no-default-features --quiet
@@ -210,7 +211,7 @@ run_workspace() (
     elif [ -z "${RUNS:-}" ] && [ -z "${HF_HISTORY_PARTS:-}" ]; then
         export HF_HISTORY_PARTS=$parts
     fi
-    cargo test --locked --workspace --quiet
+    cargo test --locked --workspace --features homefellow-ffi/ask-agent --quiet
     if [ "$require_all" -eq 1 ]; then
         python3 -IB scripts/contracts/histories.py "$HF_HISTORY_RECEIPTS" --parts "$parts"
     fi
@@ -240,9 +241,6 @@ run_full() {
     step "cargo test (standalone service unit tests)"
     cargo test --locked --manifest-path services/mailbox/Cargo.toml --lib --quiet
     cargo test --locked --manifest-path services/wake/Cargo.toml --lib --quiet
-
-    step "cargo test (homefellow-core + homefellow-ffi with ask-agent)"
-    cargo test --locked -p homefellow-core -p homefellow-ffi --features homefellow-ffi/ask-agent --quiet
 
     step "refuse unsupported household rules without simulator controls"
     cargo test --locked -p homefellow-ffi --no-default-features --test open_versions --quiet

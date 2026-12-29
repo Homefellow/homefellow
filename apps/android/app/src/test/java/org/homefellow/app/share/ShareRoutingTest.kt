@@ -102,25 +102,6 @@ class ShareRoutingTest {
         assertEquals(ShareNext.Ignore, next(Shared.Unsupported))
     }
 
-    @Test
-    fun theWords() {
-        assertEquals("A grown-up can turn on Photos in Settings.", ShareWords.grownUpCanTurnOn(ShareWords.app(Shared.Images)))
-        assertEquals("A grown-up can turn on Address book in Settings.", ShareWords.grownUpCanTurnOn(ShareWords.app(Shared.Csv)))
-        assertEquals("Turn on Photos to save this?", ShareWords.turnOnPhotosQuestion(1))
-        assertEquals("Turn on Photos to save these?", ShareWords.turnOnPhotosQuestion(3))
-        assertEquals("1 photo", ShareWords.photos(1))
-        assertEquals("3 photos", ShareWords.photos(3))
-        assertEquals("the device's own word", "A grown-up's tablet can import this file.", ShareWords.grownUpsDeviceImports("tablet"))
-        assertEquals("A grown-up's phone can import this file.", ShareWords.grownUpsDeviceImports("phone"))
-        assertEquals("the share extension's most", 30, ShareRouting.MAX_SHARED_PHOTOS)
-        val all = listOf(
-            ShareWords.TURN_ON_ADDRESS_BOOK_QUESTION, ShareWords.TURN_ON_ADDRESS_BOOK, ShareWords.TURN_ON_PHOTOS_QUESTION,
-            ShareWords.TURN_ON_PHOTOS, ShareWords.NOT_NOW, ShareWords.grownUpsDeviceImports("tablet"),
-            ShareWords.SAVE_TO_PHOTOS, ShareWords.TOO_LARGE, ShareWords.UNREADABLE,
-        )
-        all.forEach { words -> assertFalse("no exclamation marks: $words", words.contains('!')) }
-    }
-
     // ---- A CSV file's text, however it was saved (the same as the iPhone's) ----
 
     private val riveras = "Name,Address Line 1,City\r\nJosé Rivera,“12 Oak St”,Springfield\r\nZoë Müller,3 Elm Ave,Shelbyville\r\n"

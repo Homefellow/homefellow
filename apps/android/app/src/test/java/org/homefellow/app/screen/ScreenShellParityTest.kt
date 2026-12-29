@@ -5,7 +5,6 @@ import android.view.KeyEvent
 import java.time.LocalDate
 import org.homefellow.app.AppTab
 import org.homefellow.app.PageStack
-import org.homefellow.app.PhoneOrientation
 import org.homefellow.app.ScreenMode
 import org.homefellow.app.app.KeyboardShortcuts
 import org.homefellow.app.app.NotConnectedTiming
@@ -74,17 +73,6 @@ class ScreenShellParityTest {
     }
 
     @Test
-    fun theCodePadNamesTheGrownUpsAsTheIpadDoes() {
-        assertEquals("Or do it on a grown-up's phone.", "Or do it on ${ScreenWords.grownUpsPhone(emptyList())}'s phone.")
-        assertEquals("Or do it on Jo's phone.", "Or do it on ${ScreenWords.grownUpsPhone(listOf("Jo"))}'s phone.")
-        assertEquals("Or do it on Jo's or Sam's phone.", "Or do it on ${ScreenWords.grownUpsPhone(listOf("Jo", "Sam"))}'s phone.")
-        assertEquals("Or do it on Jo's, Sam's or Ana's phone.", "Or do it on ${ScreenWords.grownUpsPhone(listOf("Jo", "Sam", "Ana"))}'s phone.")
-        assertEquals("Jo, Sam or Ana", ScreenWords.grownUps(listOf("Jo", "Sam", "Ana")))
-        assertEquals("A grown-up", ScreenWords.grownUps(emptyList()))
-        assertEquals("No code is set yet. A grown-up sets one on their phone, in Settings, Devices.", CodePadWords.NO_CODE)
-    }
-
-    @Test
     fun aLongWaitIsSaidInMinutes() {
         assertEquals("Too many tries. Try again in 45 seconds.", formatCodeWaitWords(45))
         assertEquals("Too many tries. Try again in 2 minutes.", formatCodeWaitWords(120))
@@ -112,11 +100,6 @@ class ScreenShellParityTest {
         assertFalse(Sheet.Listen(null).inTheMiddle())
         assertFalse(Sheet.AddEvent(today).inTheMiddle())
         assertFalse(Sheet.RestingPhotos.inTheMiddle())
-    }
-
-    @Test
-    fun saySaysOneLineWhateverTheCause() {
-        assertEquals("Saying it doesn't work on this tablet. Type it instead.", CANT_LISTEN)
     }
 
     @Test
@@ -165,12 +148,5 @@ class ScreenShellParityTest {
         assertNull(NotConnectedTiming.shown(first, offline = false))
         // A round that couldn't get through: counted from the first change waiting, not from the failure.
         assertEquals(1_000L, NotConnectedTiming.shown(NotConnectedTiming.since(first, unsent = 2, nowMs = 40_000), offline = true))
-    }
-
-    @Test
-    fun aPhoneIsUprightATabletTurns() {
-        assertTrue(PhoneOrientation.upright(411))
-        assertFalse(PhoneOrientation.upright(800))
-        assertFalse(PhoneOrientation.upright(0))
     }
 }

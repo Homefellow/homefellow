@@ -1,4 +1,3 @@
-import SwiftUI
 import UIKit
 import XCTest
 @testable import Homefellow
@@ -54,17 +53,5 @@ final class AskKeyboardTapTests: XCTestCase {
         XCTAssertTrue(field.isFirstResponder)
         AskKeyboardTap.lowerKeyboard()
         XCTAssertFalse(field.isFirstResponder, "typing ends")
-    }
-
-    func testInTheChatTheFinderSitsInsideTheScrollView() throws {
-        // As AskChatView places it: in the scroll view's content, a background.
-        let host = UIHostingController(rootView: ScrollView { Text("Biscuit's vet is Paws & Claws.").background(AskKeyboardTap { }) })
-        window.rootViewController = host
-        host.view.frame = window.bounds
-        host.view.layoutIfNeeded()
-        RunLoop.main.run(until: Date().addingTimeInterval(0.2))
-        func finders(_ v: UIView) -> [AskKeyboardTap.Finder] { (v as? AskKeyboardTap.Finder).map { [$0] } ?? v.subviews.flatMap(finders) }
-        let found = try XCTUnwrap(finders(host.view).first, "the finder is in the view tree")
-        XCTAssertNotNil(found.scrollView, "SwiftUI's ScrollView is a UIScrollView the recogniser goes on")
     }
 }

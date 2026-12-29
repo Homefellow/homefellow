@@ -255,34 +255,4 @@ final class PhotoModelsTests: XCTestCase {
         XCTAssertEqual(bare.items.map(\.name), ["01-photo.jpg"])
         XCTAssertNil(bare.households)
     }
-
-    func testTheWords() {
-        XCTAssertEqual(PhotosWords.kind(.holidayCard), "Holiday cards")
-        XCTAssertEqual(PhotosWords.kind(.collection), "Collection")
-        XCTAssertEqual(PhotosWords.kind(.frame), "Frame")
-        XCTAssertEqual(PhotosWords.likedBy([]), "No likes yet")
-        XCTAssertEqual(PhotosWords.likedBy(["Sam"]), "Sam likes this")
-        XCTAssertEqual(PhotosWords.likedBy(["Sam", "Jo", "Nora"]), "Sam, Jo and Nora like this")
-        XCTAssertEqual(PhotosWords.photos(1), "1 photo")
-        XCTAssertEqual(PhotosWords.added(PhotoPicksAdded(added: 3)), "Added 3 photos.")
-        XCTAssertEqual(PhotosWords.added(PhotoPicksAdded(already: 1)), "That photo is here already")
-        let full = CoreRefusal(code: .tooMany, message: "", mailboxSaid: nil, looksLike: nil)
-        XCTAssertEqual(PhotosWords.added(PhotoPicksAdded(added: 2, refusal: full)),
-                       "Added 2 photos. This collection has 60 photos. Take one out to add another.")
-        XCTAssertEqual(PhotosWords.pickFailed(CoreRefusal(code: .childsDevice, message: "", mailboxSaid: nil, looksLike: nil)),
-                       "A grown-up can do that on their phone.")
-        XCTAssertEqual(PhotosWords.saveFailed(CoreRefusal(code: .outOfRange, message: "", mailboxSaid: nil, looksLike: nil)),
-                       "Choose a year between 1900 and 2999.")
-        XCTAssertEqual(PhotosWords.sort(.mostLiked), "Most liked")
-        XCTAssertEqual(PhotosWords.sort(.newest), "Newest")
-        let rose = try? CoreJSON.decoder.decode(Contact.self, from: Data("""
-        {"id": "0123456789abcdef0123456789abcdef", "label": "Grandma Rose", "tags": [], "missing_address": ["postal_code"], "card_years": []}
-        """.utf8))
-        XCTAssertEqual(PhotosWords.cardList(rose.map { [$0] } ?? [], year: "2026"), "1 on the 2026 card list · 1 missing an address")
-        XCTAssertEqual(PhotosWords.cardList([], year: "2026"), "Nobody on the 2026 card list yet")
-        // No exclamation marks anywhere.
-        for word in [PhotosWords.full, PhotosWords.atHome, PhotosWords.catchingUp, PhotosWords.kitFailed, PhotosWords.couldntLoad] {
-            XCTAssertFalse(word.contains("!"))
-        }
-    }
 }

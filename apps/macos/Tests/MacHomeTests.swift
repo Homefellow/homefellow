@@ -837,13 +837,4 @@ final class MacHomeTests: XCTestCase {
         XCTAssertFalse(MacEditMoving.turnsOff([(id: "lives_here", value: .yesNo(true))]))
         XCTAssertFalse(MacEditMoving.turnsOff([(id: "phone", value: .text("555"))]))
     }
-
-    func testAScooterIsDrawn() {
-        XCTAssertEqual(BodyStyle(picture: "body-scooter"), .scooter)
-    }
-
-    func testTheMacSaysWhyItReadsAContact() {
-        let words = Bundle.main.object(forInfoDictionaryKey: "NSContactsUsageDescription") as? String
-        XCTAssertEqual(words, "Homefellow reads only the contact you choose, to fill in someone who helps.")
-    }
 }

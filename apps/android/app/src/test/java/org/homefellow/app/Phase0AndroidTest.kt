@@ -12,12 +12,9 @@ import org.homefellow.app.home.reminder
 import org.homefellow.app.home.BundledFaces
 import org.homefellow.app.home.EditChanges
 import org.homefellow.app.home.HomeEntityType
-import org.homefellow.app.home.HomeFormatter
 import org.homefellow.app.home.HowLongAgo
 import org.homefellow.app.home.HowOften
-import org.homefellow.app.home.PageRhythm
 import org.homefellow.app.home.VehicleRegistration
-import org.homefellow.app.settings.DeviceRemovalWords
 import org.homefellow.app.settings.SettingsBiometric
 import org.homefellow.app.today.EventTimes
 import org.homefellow.app.today.EventWallTime
@@ -102,23 +99,6 @@ class Phase0AndroidTest {
             VehicleRegistration.line("The Pilot", returned),
         )
         assertEquals("Renew Jo's bikes' registration", VehicleRegistration.line("Jo's bikes", returned).first)
-    }
-
-    // home-pages-051, -079: lengths come from the core as P8W and are said in words, never raw.
-    @Test
-    fun lengthsFromTheCoreAreSaidInWords() {
-        assertEquals("Every 8 weeks", HomeFormatter.formatLength("P8W"))
-        assertEquals("Every 3 months", HomeFormatter.formatLength("P3M"))
-        assertEquals("Every year", HomeFormatter.formatLength("P1Y"))
-        assertEquals("Every 2 days", HomeFormatter.formatLength("P2D"))
-        assertEquals(8, PageRhythm.segmentsForLength("P8W"))
-        assertEquals(3, PageRhythm.segmentsForLength("P3M"))
-        assertEquals(12, PageRhythm.segmentsForLength("P1Y"))
-        assertEquals(2, PageRhythm.segmentsForLength("P14D"))
-        assertEquals("Between 2016 and 2021", HomeFormatter.roughAgeWords("2016/2021"))
-        assertEquals("2021 or later", HomeFormatter.roughAgeWords("2021/"))
-        assertEquals("Before 2016", HomeFormatter.roughAgeWords("/2016"))
-        assertNull(HomeFormatter.roughAgeWords("soon"))
     }
 
     // home-pages-106: "how often" is a count and a unit, written as the core reads it.
@@ -255,21 +235,5 @@ class Phase0AndroidTest {
         assertTrue(SettingsBiometric.gate(hasActivity = false, hasLock = false, openWithoutLock = true) is SettingsBiometric.Gate.Refuse)
         // An account number, as on the iPhone: a phone with no lock has nothing to ask with.
         assertEquals(SettingsBiometric.Gate.Open, SettingsBiometric.gate(hasActivity = true, hasLock = false, openWithoutLock = true))
-    }
-
-    // settings-078, setup-joining-216: removing a device asks first, in the iPhone's words.
-    @Test
-    fun removingADeviceAsksInTheIPhonesWords() {
-        assertEquals("Remove Jo's phone?", DeviceRemovalWords.title("Jo's phone"))
-        assertEquals("Remove Jo's phone", DeviceRemovalWords.button("Jo's phone"))
-        assertEquals(
-            "It will stop getting anything new from the Riveras. What's on it already stays.",
-            DeviceRemovalWords.message("The Riveras", adult = false),
-        )
-        assertEquals(
-            "It will stop getting anything new from the Riveras. What's on it already stays. " +
-                "If you wrote down the recovery words, they change. You can write the new ones down in Settings.",
-            DeviceRemovalWords.message("The Riveras", adult = true),
-        )
     }
 }

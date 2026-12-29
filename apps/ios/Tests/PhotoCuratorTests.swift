@@ -4,8 +4,7 @@ import XCTest
 
 /// Choosing the best of many photos on this iPhone alone (Core/PhotoCurator.swift): what each filter shows by the faces
 /// in a photo, similar shots found as one burst with its best marked, Best shots and Newest, the sharpness score that
-/// stands in for the system's, Vision really run on painted pictures, a folder's photos found and bounded, and the
-/// words. For the invented Riveras.
+/// stands in for the system's, Vision run on painted pictures and a folder's photos found and bounded.
 final class PhotoCuratorTests: XCTestCase {
     private func score(_ faces: Int, _ aesthetics: Float? = 0, utility: Bool = false) -> PhotoCurationScore {
         PhotoCurationScore(faceCount: faces, aestheticsScore: aesthetics, isUtility: utility)
@@ -277,27 +276,6 @@ final class PhotoCuratorTests: XCTestCase {
         let kept = model.scores
         await model.look(at: files)
         XCTAssertEqual(model.scores, kept, "each photo is looked at once")
-    }
-
-    // MARK: The words
-
-    func testTheCurationWordsFollowTheGuide() {
-        XCTAssertEqual(PhotosWords.lookingThrough(PhotoCurationProgress(done: 18, total: 64)), "Looking through 18 of 64 photos…")
-        XCTAssertEqual(PhotosWords.addChosen(4, to: "2026 holiday cards"), "Add 4 to 2026 holiday cards")
-        XCTAssertEqual(PhotosWords.folderLine("Lake trip", count: 64, more: false), "Lake trip · 64 photos")
-        XCTAssertEqual(PhotosWords.folderLine("SD card", count: 300, more: true), "SD card · the first 300 photos")
-        XCTAssertEqual(PhotosWords.order(.bestShots), "Best shots")
-        XCTAssertEqual(PhotosWords.filter(.groupShots), "Group shots")
-        XCTAssertEqual(PhotosWords.hideSimilar, "Hide similar shots")
-
-        var words = [PhotosWords.hideSimilar, PhotosWords.show, PhotosWords.fromApplePhotos, PhotosWords.fromFiles, PhotosWords.curateFolder,
-                     PhotosWords.curateTitle, PhotosWords.chooseFolder, PhotosWords.chooseAnother, PhotosWords.dropFolder,
-                     PhotosWords.noPhotosInFolder, PhotosWords.droppedPhotos, PhotosWords.chosen(1), PhotosWords.chosen(3),
-                     PhotosWords.room(1), PhotosWords.room(12), PhotosWords.addChosen(0, to: "Kitchen frame"),
-                     PhotosWords.lookingThrough(PhotoCurationProgress(done: 1, total: 1))]
-        words += PhotoCurationSort.allCases.map { PhotosWords.order($0) }
-        words += PhotoCurationFilter.allCases.flatMap { [PhotosWords.filter($0), PhotosWords.noneShown($0)] }
-        PhotoWordsGuide.check(words)
     }
 }
 

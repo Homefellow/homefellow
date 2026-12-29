@@ -94,7 +94,11 @@ uses production signing even if intended for internal testing.
 Record missing checks separately. For a complete local run on Linux use
 `scripts/test.sh full --require-all`. It requires all conditional checks
 and verifies all 620 seeds across four history suites. Each suite runs in two
-partitions or four on hosts with at least 16 logical CPUs. Unset simulation filters first. Set `HF_HISTORY_RECEIPTS`
+partitions or four on hosts with at least 16 logical CPUs. The full local run
+and CI run the workspace once with the rustls Ask agent. They also exercise
+the Ask FFI in a build without the agent, where the expected refusals differ.
+The dev tier still runs the standalone agent tests without a TLS backend.
+Unset simulation filters first. Set `HF_HISTORY_RECEIPTS`
 to a new directory path to retain the four results. Installed apps, the browser
 suite, worker integration and live models require separate runs. The CI workflow covers
 pull requests, merge groups, pushes to `main` and `release/1.0` and manual dispatch. A tag alone

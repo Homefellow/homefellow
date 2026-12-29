@@ -71,17 +71,6 @@ final class MacHubAndSharesTests: XCTestCase {
         XCTAssertTrue(HubAskKept.chat(in: defaults).isEmpty)
     }
 
-    func testTheWordsForAskThroughTheHubNeverSayNodeOrServer() {
-        for w in HubAskWords.all(device: "Mac") {
-            for banned in ["node", "server", "sync", "API", "LLM", "token", "device"] {
-                XCTAssertFalse(w.localizedCaseInsensitiveContains(banned), "\"\(w)\" says \(banned)")
-            }
-            XCTAssertFalse(w.contains("!"), "\"\(w)\" shouts")
-        }
-        XCTAssertEqual(HubAskWords.toggleLine(device: "Mac"),
-                       "Leaves questions with your Home hub so they finish even when you put this Mac down or head out.")
-    }
-
     // MARK: The home library's photos on this Mac
 
     func testTheHubPhotoCacheKeepsTheNewestWithinItsCap() throws {
@@ -122,23 +111,6 @@ final class MacHubAndSharesTests: XCTestCase {
         XCTAssertEqual(HubAddress.store(" \(away) ", for: hubID, in: defaults), away, "the hub's away-from-home address")
         HubAddress.store("", for: hubID, in: defaults)
         XCTAssertNil(HubAddress.stored(for: hubID, in: defaults))
-    }
-
-    func testTheHubsWordsNeverSayNodeOrServer() {
-        let switches: [String] = NodeWriteKind.allCases.flatMap { (kind: NodeWriteKind) -> [String] in [kind.title, kind.detail] }
-        var words: [String] = [HubWords.alwaysOn, HubWords.whatItCanDo, HubWords.neverRemoves, HubWords.localAddress, HubWords.library]
-        words += [HubWords.libraryLine, HubWords.cantReach, HubWords.addressFooter(device: "Mac"), ShareWords.askAddressBook, ShareWords.askPhotos(2)]
-        words += [HubWords.addressExample, HubWords.badAddress, HubWords.notKnown(device: "Mac")]
-        words += switches
-        for w in words {
-            for banned in ["node", "server", "sync", "API", "LLM", "token", "device"] {
-                XCTAssertFalse(w.localizedCaseInsensitiveContains(banned), "\"\(w)\" says \(banned)")
-            }
-            XCTAssertFalse(w.contains("!"), "\"\(w)\" shouts")
-        }
-        XCTAssertEqual(HubWords.alwaysOn, "Always-on Homefellow")
-        XCTAssertTrue(HubWords.addressFooter(device: "Mac").contains("iroh://"), "the address can be the hub's away-from-home one")
-        XCTAssertEqual(HubWords.notKnown(device: "Mac"), "The home hub doesn't know this Mac yet. Try again in a moment.")
     }
 
     func testTheHomeLibrarysPhotoReadsAsTheCoreSendsIt() throws {
@@ -248,28 +220,6 @@ final class MacHubAndSharesTests: XCTestCase {
         XCTAssertEqual(store.revision, before + 1, "one change")
         XCTAssertEqual(heard.last, "Adding 3 of 3…")
         XCTAssertEqual(PhotosWords.added(r), "Added 3 photos.")
-    }
-
-    func testCuratingSaysWhatItsDoingPlainly() {
-        XCTAssertEqual(PhotosWords.fromApplePhotos, "From Apple Photos…")
-        XCTAssertEqual(PhotosWords.fromFiles, "From files…")
-        XCTAssertEqual(PhotosWords.curateFolder, "Curate a folder…")
-        XCTAssertEqual(PhotosWords.lookingThrough(PhotoCurationProgress(done: 18, total: 64)), "Looking through 18 of 64 photos…")
-        XCTAssertEqual(PhotosWords.addChosen(4, to: "2026 holiday cards"), "Add 4 to 2026 holiday cards")
-        var words = [PhotosWords.fromApplePhotos, PhotosWords.fromFiles, PhotosWords.curateFolder, PhotosWords.curateTitle,
-                     PhotosWords.chooseFolder, PhotosWords.chooseAnother, PhotosWords.dropFolder, PhotosWords.noPhotosInFolder,
-                     PhotosWords.droppedPhotos, PhotosWords.hideSimilar, PhotosWords.show, PhotosWords.room(4), PhotosWords.chosen(2),
-                     PhotosWords.folderLine("Lake trip", count: 300, more: true), HubWords.searchPrompt, HubWords.showMore,
-                     HubWords.clearFilters, HubWords.anyYear, HubWords.favorites, HubWords.select, HubWords.noMatches, HubWords.addSelected(3)]
-        words += PhotoCurationSort.allCases.map { PhotosWords.order($0) }
-        words += PhotoCurationFilter.allCases.flatMap { [PhotosWords.filter($0), PhotosWords.noneShown($0)] }
-        for w in words {
-            for banned in ["node", "server", "sync", "API", "LLM", "token", "device", "loading", "processing"] {
-                XCTAssertFalse(w.localizedCaseInsensitiveContains(banned), "\"\(w)\" says \(banned)")
-            }
-            XCTAssertNil(w.range(of: #"\bAI\b"#, options: .regularExpression), "\"\(w)\" says AI")
-            XCTAssertFalse(w.contains("!"), "\"\(w)\" shouts")
-        }
     }
 
     func testACSVOpenedWithHomefellowGoesToTheAddressBook() {

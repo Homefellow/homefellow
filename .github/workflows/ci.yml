@@ -135,13 +135,13 @@ jobs:
           cargo clippy --locked --workspace --all-targets -- -D warnings
           cargo clippy --locked -p homefellow-core -p homefellow-ffi --features homefellow-ffi/ask-agent --all-targets -- -D warnings
 
-      - name: Full workspace tests (protocol, core, mailbox, near, sim, ffi, cli)
+      - name: Full workspace tests with the Ask agent (rustls)
         env:
           HF_HISTORY_PARTS: "2"
           HF_HISTORY_RECEIPTS: ${{ runner.temp }}/history-${{ github.run_attempt }}
         run: |
           mkdir "$HF_HISTORY_RECEIPTS"
-          cargo test --locked --workspace
+          cargo test --locked --workspace --features homefellow-ffi/ask-agent
           python3 -IB scripts/contracts/histories.py "$HF_HISTORY_RECEIPTS"
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -152,8 +152,9 @@ jobs:
           retention-days: ${{ github.event_name == 'pull_request' && 3 || 14 }}
           if-no-files-found: error
 
-      - name: Core & FFI tests with Ask agent (rustls)
-        run: cargo test --locked -p homefellow-core -p homefellow-ffi --features homefellow-ffi/ask-agent
+      # The same API returns different errors in a build without an agent.
+      - name: Ask FFI without the agent
+        run: cargo test --locked -p homefellow-ffi --lib "ask::"
 
       - name: Run interrupted delivery, restart, private views and Undo on one build
         if: github.event_name != 'workflow_dispatch' && github.event_name != 'schedule'

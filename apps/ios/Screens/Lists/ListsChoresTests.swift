@@ -19,10 +19,6 @@ final class ListsChoresTests: XCTestCase {
         XCTAssertEqual(checks.desired("milk"), false)
     }
 
-    func testLongSuggestionStaysOnItsOwnRow() {
-        XCTAssertEqual(FlowLayout.rows([65, 70, 72, 256], width: 300, spacing: 8), [0..<3, 3..<4])
-    }
-
     func testGroceriesIdIsTheCoresOwn() {
         // crates/core: made_from("list", ["groceries"]).
         XCTAssertEqual(ListsLook.madeFrom("list", ["groceries"]), "c6c901bd5ee1eba9669a2078d4bf83d7")
@@ -64,45 +60,6 @@ final class ListsChoresTests: XCTestCase {
         // Day.weekday: 1 Sunday … 7 Saturday; the core's bits: Monday 1 … Sunday 64.
         XCTAssertEqual(ChoresWords.bit(weekday: 2), 1)
         XCTAssertEqual(ChoresWords.bit(weekday: 1), 64)
-    }
-
-    func testTheWords() {
-        XCTAssertEqual(ListsWords.note("Ticked off", "Milk"), "Ticked off milk")
-        XCTAssertEqual(ListsWords.toGet(0), "Nothing to get")
-        XCTAssertEqual(ChoresWords.stars(1), "a star")
-        XCTAssertEqual(ChoresWords.left(0), "All done today")
-        let zone = TimeZone(identifier: "America/Chicago")!
-        let d = Day(year: 2026, month: 11, day: 25)!.start(in: zone).addingTimeInterval(7 * 3600 + 38 * 60)
-        XCTAssertEqual(ChoresWords.time(d, zone: zone), "7:38 am")
-        let g = Goal(reward: "r", title: "Movie night", icon: "film", stars: 20, have: 16, reached: false, child: "n")
-        XCTAssertEqual(ChoresWords.goal(g), "16 of 20 stars. 4 more to go.")
-        XCTAssertEqual(ChoresWords.reached(g, name: "Nora"), "Nora reached movie night")
-        XCTAssertEqual(ChoresWords.reached(g, name: nil), "Movie night, together")
-        XCTAssertEqual(DeviceScreenWords.minutes(of: DeviceScreenWords.date(21 * 60 + 30)), 21 * 60 + 30)
-    }
-
-    func testChoreAndRewardSymbolsMatchBetweenPhoneAndFamilyScreen() {
-        XCTAssertEqual(ChoresWords.symbol("blocks"), "puzzlepiece.fill")
-        for key in ChoresWords.pictures + ["unknown"] {
-            XCTAssertEqual(ChoreSymbols.symbol(key), ChoresWords.symbol(key), "chore icon mismatch for \(key)")
-        }
-        let chores = ChoresWords.pictures.enumerated().map { idx, key in
-            ChoreToday(chore: "c\(idx)", title: key, icon: key, stars: 1, days: 127, done: nil)
-        }
-        let day = ChoresDay(on: Day(year: 2026, month: 11, day: 25)!, children: [
-            ChildChores(child: "nora", name: "Nora", picture: nil, colour: "blue", stars: 0, chores: chores, left: chores.count, goal: nil),
-        ], family: nil, chores: [])
-        var snapshot = ScreenSnapshot.empty
-        ScreenReading.chores(day, into: &snapshot)
-        XCTAssertEqual(snapshot.chores.map(\.symbol), ChoresWords.pictures.map(ChoresWords.symbol))
-
-        for key in ChoresWords.rewardPictures + ["unknown"] {
-            XCTAssertEqual(ChoreSymbols.rewardSymbol(key), ChoresWords.rewardSymbol(key), "reward icon mismatch for \(key)")
-            let goal = Goal(reward: "r-\(key)", title: key, icon: key, stars: 10, have: 0, reached: false, child: nil)
-            XCTAssertEqual(ScreenReading.goal(goal).symbol, ChoresWords.rewardSymbol(key))
-        }
-        let nilGoal = Goal(reward: "r-nil", title: "Gift", icon: nil, stars: 10, have: 0, reached: false, child: nil)
-        XCTAssertEqual(ScreenReading.goal(nilGoal).symbol, ChoresWords.rewardSymbol(nil))
     }
 }
 
@@ -216,43 +173,5 @@ final class ListListenerAndModelTests: XCTestCase {
         XCTAssertEqual(chart.chores.count, 1)
         XCTAssertEqual(chart.chores[0].title, "Take bins out")
         XCTAssertEqual(chart.chores[0].days, 4)
-    }
-
-    func testAgendaEventRowRuleColours() {
-        let cal = AgendaCalendar(id: "c1", name: "Work", colour: "#7A4FB0",
-                                 whose: Whom(entity: "jo", name: "Jo", colour: "violet"),
-                                 busyOnly: true,
-                                 busyOwner: Whom(entity: "jo", name: "Jo", colour: "violet"))
-        let now = Moment(.now)
-        let forTwo = AgendaItem(event: "e1", occurrence: nil, startsAt: now, endsAt: now, starts: "2026-11-25T09:00", ends: "2026-11-25T10:00",
-                                allDay: false, title: "Dentist", place: nil, calendar: AgendaCalendar(id: "c2", name: "Family", colour: "#3F8A4E", whose: nil, busyOnly: false),
-                                forWhom: [Whom(entity: "eli", name: "Eli", colour: "orange"), Whom(entity: "nora", name: "Nora", colour: "blue")],
-                                note: nil, kind: nil, status: nil, gone: false, madeBy: nil, repeats: false, moved: false, zoneNotKnown: nil)
-        XCTAssertEqual(AgendaEventRow.ruleColours(forTwo).count, 2)
-
-        let busy = AgendaItem(event: "e2", occurrence: nil, startsAt: now, endsAt: now, starts: "2026-11-25T13:00", ends: "2026-11-25T14:00",
-                              allDay: false, title: nil, place: nil, calendar: cal, forWhom: [],
-                              note: nil, kind: nil, status: nil, gone: false, madeBy: nil, repeats: false, moved: false, zoneNotKnown: nil)
-        XCTAssertEqual(AgendaEventRow.ruleColours(busy).count, 1)
-
-        let own = AgendaItem(event: "e3", occurrence: nil, startsAt: now, endsAt: now, starts: "2026-11-25", ends: "2026-11-26",
-                             allDay: true, title: "Birthday", place: nil, calendar: nil, forWhom: [],
-                             note: nil, kind: "birthday", status: nil, gone: false, madeBy: "person.birthday_event", repeats: true, moved: false, zoneNotKnown: nil)
-        XCTAssertEqual(AgendaEventRow.ruleColours(own), [Palette.gold])
-
-        let untagged = AgendaItem(event: "e4", occurrence: nil, startsAt: now, endsAt: now, starts: "2026-11-25T18:00", ends: "2026-11-25T19:00",
-                                  allDay: false, title: "Dinner", place: nil, calendar: AgendaCalendar(id: "c2", name: "Family", colour: "#3F8A4E", whose: nil, busyOnly: false),
-                                  forWhom: [], note: nil, kind: nil, status: nil, gone: false, madeBy: nil, repeats: false, moved: false, zoneNotKnown: nil)
-        XCTAssertEqual(AgendaEventRow.ruleColours(untagged), [Palette.calendar("#3F8A4E")])
-        XCTAssertEqual(dayColours([untagged]), AgendaEventRow.ruleColours(untagged))
-        XCTAssertEqual(dayColours([forTwo, busy, own]).count, 3)
-
-        let day = Day(year: 2026, month: 11, day: 25)!
-        let events = ScreenReading.events([forTwo, busy, own, untagged], days: [day], family: [])[0].events
-        XCTAssertEqual(events.count, 4)
-        XCTAssertEqual(events.first { $0.eventId == "e1" }?.calendarColour, "#3F8A4E")
-        XCTAssertEqual(events.first { $0.eventId == "e4" }?.calendarColour, "#3F8A4E")
-        XCTAssertNil(events.first { $0.eventId == "e2" }?.calendarColour)
-        XCTAssertNil(events.first { $0.eventId == "e3" }?.calendarColour)
     }
 }

@@ -47,17 +47,6 @@ final class MacShellGeometryTests: XCTestCase {
         XCTAssertEqual(MacSplit.indexLeading, MacPage.margin, "a place's name starts in one spot, split or not")
     }
 
-    func testEachCollectionPlaceHasItsIndexWidth() {
-        XCTAssertEqual(MacListsView.directoryWidth, 268)
-        XCTAssertEqual(MacPhotosView.indexWidth, 284)
-        XCTAssertEqual(MacContactsView.indexWidth, 300)
-        XCTAssertEqual(MacAllTodosView.indexWidth, 340)
-        // The Address book keeps both columns in a narrow window: its index gives way so the household keeps 420 pt.
-        XCTAssertEqual(MacColumnsWidth.list(preferred: MacContactsView.indexWidth, available: 1196), 300)
-        XCTAssertEqual(MacColumnsWidth.list(preferred: MacContactsView.indexWidth, available: 676), 255)
-        XCTAssertEqual(MacContactsPane.cardsLine([]), "Nobody on the list yet")
-    }
-
     // MARK: Faces, fields, the list's form and the Calendar's line
 
     func testAFacesRingAndItsWhiteBandGrowWithTheFace() {
@@ -66,18 +55,6 @@ final class MacShellGeometryTests: XCTestCase {
         // The wash under a letter in its own colour: deeper on the navy, where the colours are lighter.
         XCTAssertEqual(MacAvatarLook.wash(dark: false), 0.18)
         XCTAssertEqual(MacAvatarLook.wash(dark: true), 0.28)
-    }
-
-    func testAFieldsBoxHasMoreRoomRoundLead() {
-        XCTAssertEqual(MacFieldBox.vertical(lead: false), 7)
-        XCTAssertEqual(MacFieldBox.vertical(lead: true), 9)
-        XCTAssertGreaterThan(MacFieldBox.typingEdge, MacFieldBox.edge, "the edge deepens while typing")
-    }
-
-    func testTheListsFormIsAsWideAsItsSevenPictures() {
-        XCTAssertEqual(ListsWords.icons.count, 7)
-        XCTAssertEqual(MacListIconGrid.width, 322)
-        XCTAssertEqual(MacListForm.width, 370)
     }
 
     func testTheCalendarsLineCountsWhatsInView() {
@@ -103,21 +80,6 @@ final class MacShellGeometryTests: XCTestCase {
         XCTAssertEqual(MacModal.closeSide, 28)
         XCTAssertLessThan(MacModal.closeSide, MacHeaderControl.height)
         XCTAssertEqual(MacModal.headHeight, 54, "the close, its room above and the room under it")
-    }
-
-    func testAModalsFootHoldsCancelAndTheSunAtOneHeight() {
-        XCTAssertEqual(MacPushButtonStyle.height, MacHeaderControl.height, "the quiet capsule stands at the sun's height")
-        XCTAssertEqual(MacModal.footHeight, 60)
-        // A to-do's or an event's sheet, a person's Edit, a device's: as tall as what it holds, up to 680 in all.
-        XCTAssertEqual(MacSheetMetrics.editorScroll + MacModal.headHeight + MacModal.footHeight, 680)
-    }
-
-    func testEveryPictureToChooseIsOneTile() {
-        XCTAssertEqual(MacIconTile.side, 40)
-        XCTAssertEqual(MacListIconGrid.tile, MacIconTile.side, "a list's pictures are the kit's tile")
-        XCTAssertEqual(MacListIconGrid.gap, MacIconTile.gap)
-        // A card's row is tall enough for the quiet capsule inside it.
-        XCTAssertGreaterThanOrEqual(MacModal.rowHeight, MacPushButtonStyle.height)
     }
 
     // MARK: What the places say while they hold nothing

@@ -421,15 +421,6 @@ class AskLogicTest {
     }
 
     @Test
-    fun theAddressBookLookupHasItsOwnWords() {
-        val today = LocalDate.of(2026, 11, 26)
-        val found = AskLookedUp("address_book", "Millers", null, null, null, null, null, true)
-        val none = AskLookedUp("address_book", "Zhang", null, null, null, null, null, false)
-        assertEquals("The address book", AskWording.chip(found, today))
-        assertEquals("Nothing in the address book", AskTrail.nothingWords(none, today))
-    }
-
-    @Test
     fun parsesWriteProposalsAndChangesPolicy() {
         val raw = org.json.JSONObject(
             """

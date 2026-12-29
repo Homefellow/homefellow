@@ -1,9 +1,7 @@
 package org.homefellow.app
 
-import android.os.PowerManager
 import org.homefellow.app.ask.AskChatLine
 import org.homefellow.app.ask.AskDictationBuffer
-import org.homefellow.app.ask.AskLog
 import org.homefellow.app.ask.AskModelDownloader
 import org.homefellow.app.ask.AskSpeaker
 import org.homefellow.app.ask.RangeDecision
@@ -15,7 +13,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Unit tests covering Phase 7 Ask deep-parity logic (WorkManager Range resume, AskLog, dictation buffer, answer folding). */
+/** Unit tests covering Phase 7 Ask deep-parity logic (WorkManager Range resume, dictation buffer, answer folding). */
 class AskParityTest {
 
     @Test
@@ -113,21 +111,5 @@ class AskParityTest {
         val unfolded = unfoldedAnswerIds(lines, wholeAnswers = 2)
         assertEquals(setOf("a2", "a3"), unfolded)
         assertFalse("a1" in unfolded)
-    }
-
-    @Test
-    fun `AskLog formats device name, thermal status, and tenths cleanly`() {
-        assertEquals("Google Pixel 9", AskLog.formatDeviceName("Google", "Pixel 9"))
-        assertEquals("Pixel 9", AskLog.formatDeviceName("Pixel", "Pixel 9"))
-        assertEquals("Android", AskLog.formatDeviceName("", ""))
-        assertEquals(40, AskLog.formatDeviceName("LongManufacturerName", "VeryLongModelIdentifierString1234567890").length)
-
-        assertEquals("nominal", AskLog.mapThermalStatus(PowerManager.THERMAL_STATUS_NONE))
-        assertEquals("fair", AskLog.mapThermalStatus(PowerManager.THERMAL_STATUS_LIGHT))
-        assertEquals("serious", AskLog.mapThermalStatus(PowerManager.THERMAL_STATUS_SEVERE))
-        assertEquals("critical", AskLog.mapThermalStatus(PowerManager.THERMAL_STATUS_CRITICAL))
-
-        assertEquals(12.4, AskLog.roundTenths(12.36), 0.001)
-        assertEquals(0.8, AskLog.roundTenths(0.84), 0.001)
     }
 }

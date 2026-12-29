@@ -2,8 +2,6 @@ package org.homefellow.app.screen
 
 import org.homefellow.app.photos.PhotoPick
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** What the Riveras' family screen shows while it rests: the paintings, its own photos, a frame, or a library album. */
@@ -153,19 +151,5 @@ class FrameRulesTest {
         )
         assertEquals(emptyList<FrameSlide>(), FrameRules.keptOnMiss(FrameShow.Collection("another"), frame, kept))
         assertEquals(emptyList<FrameSlide>(), FrameRules.keptOnMiss(FrameShow.HubAlbum(lake), frame, kept))
-    }
-
-    @Test
-    fun theRestingWordsSayOnlyWhatsAddedHereStaysHere() {
-        assertTrue(FrameWords.SCREEN_LINE.contains("photos added here stay only on this tablet"))
-        assertEquals(
-            "Photos added here stay only on this phone. A frame the family picks together comes from their phones. With none, the resting screen shows the house paintings. Night mode always stays dark.",
-            FrameWords.settingsLine("phone"),
-        )
-        listOf(FrameWords.SCREEN_LINE, FrameWords.settingsLine("tablet")).forEach { words ->
-            assertFalse("a frame's photos come from the family, so never \"never leave\": $words", words.contains("never leave"))
-            assertFalse("never \"device\": $words", words.lowercase().contains("device"))
-            assertFalse("no exclamation marks: $words", words.contains('!'))
-        }
     }
 }

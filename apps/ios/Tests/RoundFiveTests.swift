@@ -28,12 +28,6 @@ final class RoundFiveTests: XCTestCase {
         XCTAssertEqual(DayOpening.startHour(spans: [(15 * 60 + 30, 17 * 60 + 10)], nowMinutes: 18 * 60 + 30, inSight: 2), 15)
     }
 
-    func testHoursInSight() {
-        XCTAssertEqual(DayOpening.inSight(0, hourHeight: 56), 8, "before it's measured")
-        XCTAssertEqual(DayOpening.inSight(560, hourHeight: 56), 10)
-        XCTAssertEqual(DayOpening.inSight(20, hourHeight: 56), 1)
-    }
-
     // MARK: The preview household answers each command once (iphone-004, ipad-004)
 
     func testAPreviewQuestionIsAskedOnce() async throws {

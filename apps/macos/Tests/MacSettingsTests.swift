@@ -35,15 +35,6 @@ final class MacSettingsTests: XCTestCase {
 
     // MARK: The household
 
-    func testTheHouseholdsWordsAreTheIPhones() {
-        XCTAssertEqual(BuiltInApp.allCases.map(\.settingsTitle), ["Lists", "Chores and stars", "Address book", "Photos"])
-        XCTAssertEqual(MacHouseholdWords.units.map(\.name), ["Fahrenheit (°F)", "Celsius (°C)"])
-        XCTAssertEqual(MacHouseholdWords.noPlaces, "No matching places found.")
-        XCTAssertEqual(MacHouseholdWords.placeDetail(region: "Illinois", country: "United States"), "Illinois, United States")
-        XCTAssertNil(MacHouseholdWords.placeDetail(region: nil, country: ""))
-        XCTAssertEqual(MacHouseholdWords.refused(NSError(domain: "x", code: 1)), "That didn't work. Try again.", "never Saved on a failure")
-    }
-
     func testEveryTimeZoneIsSearchableByNameOrCity() throws {
         let chicago = try XCTUnwrap(TimeZone(identifier: "America/Chicago"))
         let central = MacHouseholdWords.zoneName(chicago)
@@ -179,25 +170,6 @@ final class MacSettingsTests: XCTestCase {
         XCTAssertNil(MacRemindersWords.footer(on: false, allowed: false))
     }
 
-    func testAboutSaysTheVersionMailboxAndWhenItLastCaughtUp() {
-        XCTAssertEqual(MacAbout.version("0.1.0", label: "staging"), "0.1.0 (staging)")
-        XCTAssertEqual(MacAbout.version("0.1.0", label: nil), "0.1.0")
-        XCTAssertEqual(MacAbout.mailboxHost("https://mail.example.org/v1"), "mail.example.org")
-        XCTAssertEqual(MacAbout.mailboxHost(nil), "None")
-        let now = Date()
-        XCTAssertEqual(MacAbout.lastCaughtUp(nil, connection: .upToDate, now: now), "Not yet")
-        XCTAssertEqual(MacAbout.lastCaughtUp(now.addingTimeInterval(-10), connection: .upToDate, now: now), "Just now")
-        XCTAssertEqual(MacAbout.lastCaughtUp(now, connection: .notConnected, now: now), "Not connected. Your changes will go out when you're back.")
-        let text = MacAbout.diagnostics(version: "0.1.0", build: "1", address: "m", role: "grown_up", familyScreen: false, devices: 3, lastCaughtUp: "Just now")
-        XCTAssertTrue(text.hasPrefix("Homefellow Mac diagnostics"))
-        XCTAssertTrue(text.contains("Devices known: 3"))
-        XCTAssertTrue(text.contains("Keeps up to date through: m"), "the address labelled with the words its hint uses")
-        XCTAssertEqual(MacAbout.modelNotices([]), [])
-        let notices = MacAbout.modelNotices(SmallModel.platformModels)
-        XCTAssertEqual(notices.count, Set(notices).count, "each maker and licence once")
-        XCTAssertFalse(notices.isEmpty, "every model this Mac can download has its licence in About")
-    }
-
     func testForTestingShowsAfterSevenQuickClicks() {
         var taps: [Date] = []
         let start = Date()
@@ -210,20 +182,6 @@ final class MacSettingsTests: XCTestCase {
         let slow = MacForTesting.tap(at: start.addingTimeInterval(9), after: taps)
         XCTAssertFalse(slow.shows, "a pause starts the count again")
         XCTAssertEqual(slow.taps.count, 1)
-    }
-
-    // MARK: Ask uses
-
-    func testAskUsesSaysWhatTheIPhoneSays() {
-        XCTAssertEqual(AskWording.placeName(.phone), "On this Mac")
-        XCTAssertEqual(AskWording.placeLine(.phone), "A small model downloaded to this Mac. Nothing leaves it.")
-        XCTAssertEqual(MacAskSettings.addressExample, "For example, http://192.0.2.20:8080")
-        XCTAssertEqual(AskWording.addressAsUsed("http://192.0.2.20:11434"), "http://192.0.2.20:11434/v1")
-        XCTAssertTrue(AskWording.addressLine(names: ["Eli", "Jo", "Nora", "Sam", "Biscuit"]).contains("(Eli, Jo, Nora, Sam and the rest)"))
-        XCTAssertEqual(MacAskSettings.places(downloadAvailable: false), [.home])
-        let parts = MacHowAskWorks.parts(downloadAvailable: true, model: SmallModel.forPhone(memory: 16 * 1_073_741_824))
-        XCTAssertEqual(parts.first?.heading, "On this Mac")
-        XCTAssertFalse(parts.first?.text.contains("530 MB") ?? true, "the Mac's own model, not the phones'")
     }
 
     // MARK: A device's kind

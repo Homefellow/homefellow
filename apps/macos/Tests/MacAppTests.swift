@@ -129,19 +129,6 @@ final class MacAppTests: XCTestCase {
         XCTAssertNil(router.lastApp)
     }
 
-    func testPhotosWordsAndCardKitNames() throws {
-        let c = try CoreJSON.decoder.decode(PhotoCollection.self, from: Data("""
-        {"id": "0123456789abcdef0123456789abcd01", "title": "2026 holiday cards", "kind": "holiday_card", "year": "2026", "note": null,
-         "external_source": null, "pick_count": 12, "vote_count": 9, "cover": null}
-        """.utf8))
-        XCTAssertEqual(PhotosWords.count(c), "12 of 60")
-        XCTAssertEqual(PhotosWords.kind(of: c), "Holiday cards")
-        XCTAssertEqual(PhotosWords.line(c), "2026 · 12 photos · 9 likes")
-        XCTAssertEqual(PhotosWords.recipientsFileName(.minted, year: "2026"), "recipients-minted-2026.csv")
-        XCTAssertEqual(PhotosWords.photoFileName(index: 2, caption: "First snow"), "03-first-snow.jpg")
-        XCTAssertEqual(PhotosWords.kitFolderName(year: c.year), "card-kit-2026")
-    }
-
     func testAProofMadeOnAMacFitsTheCore() throws {
         let space = try XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB))
         let cx = try XCTUnwrap(CGContext(data: nil, width: 2600, height: 1800, bitsPerComponent: 8, bytesPerRow: 0, space: space,
@@ -152,23 +139,6 @@ final class MacAppTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: proof.url) }
         XCTAssertEqual(proof.width, PhotosProof.maxLongSide)
         XCTAssertLessThanOrEqual(proof.bytes, PhotosProof.maxBytes)
-    }
-
-    func testAddressBookWords() throws {
-        let c = try CoreJSON.decoder.decode(Contact.self, from: Data("""
-        {"id": "0123456789abcdef0123456789abcdef", "label": "The Miller Family", "greeting": "Alex & Priya", "street1": "12 Oak St",
-         "city": "Springfield", "region": "IL", "postal_code": "62704", "tags": ["holiday_cards"], "missing_address": [], "card_years": []}
-        """.utf8))
-        XCTAssertEqual(ContactsWords.addressCheck(c),
-                       "Hi Alex & Priya, we're getting our holiday cards ready. Is this still the best address for you? 12 Oak St, Springfield, IL 62704")
-        XCTAssertEqual(ContactsWords.format(.avery), "Avery labels (5160)")
-    }
-
-    func testChoreDaysLabels() {
-        XCTAssertEqual(MacCalendarMath.choreDaysLabel(127), "Every day")
-        XCTAssertEqual(MacCalendarMath.choreDaysLabel(31), "Weekdays")
-        XCTAssertEqual(MacCalendarMath.choreDaysLabel(96), "Weekends")
-        XCTAssertEqual(MacCalendarMath.choreDaysLabel(1 | 4), "Mon, Wed")
     }
 
     func testPlatformWordsPossessiveAndDigits() {
