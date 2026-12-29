@@ -334,7 +334,7 @@ class RequiredResults(unittest.TestCase):
         self.assertIn('"$PROFILE" --shard "$SHARD" --revision "$GITHUB_SHA" --output "receipts/$key.json"', ios)
         self.assertIn("path: receipts/${{ steps.tests.outputs.key }}.json", ios)
         build = workflow.split("\n  ios-build:\n")[1].split("\n  ios:\n")[0]
-        self.assertIn("sh build.sh --debug-only", build)
+        self.assertIn("sh scripts/build-ffi.sh aarch64-apple-ios-sim", build)
         self.assertIn("sh build.sh\n", build)
         self.assertIn("name: staging-ios-", build)
 

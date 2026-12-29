@@ -504,11 +504,12 @@ jobs:
           retention-days: ${{ github.event_name == 'pull_request' && 3 || 14 }}
           if-no-files-found: error
 
-      - name: Build simulator app and check Release outside PRs
+      - name: Prepare simulator inputs and check Release outside PRs
         working-directory: apps/ios
         run: |
           if [ "${{ github.event_name }}" = "pull_request" ]; then
-            sh build.sh --debug-only
+            # Each test job builds and checks its own app from these inputs.
+            sh scripts/build-ffi.sh aarch64-apple-ios-sim
           else
             sh build.sh
           fi

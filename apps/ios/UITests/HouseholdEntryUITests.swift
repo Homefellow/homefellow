@@ -14,7 +14,8 @@ final class HouseholdEntryUITests: XCTestCase {
             // The seeded household also has area buttons. Only interact once
             // the empty list refresh has reached the board.
             let intro = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Pick an area to start.'")).firstMatch
-            XCTAssertTrue(intro.waitForExistence(timeout: 12), "Empty household introduction did not appear")
+            // A first accessibility snapshot on a busy simulator can take over ten seconds.
+            XCTAssertTrue(intro.waitForExistence(timeout: 30), "Empty household introduction did not appear")
         }
         return app
     }

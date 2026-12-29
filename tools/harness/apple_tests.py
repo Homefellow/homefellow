@@ -285,6 +285,9 @@ def main():
             ], cwd=app, env=env, check=True)
             inventory = planned_tests(json.loads(plan.read_text()))
         app_dir = derived / "Build/Products" / ("Debug" if mac else "Debug-iphonesimulator") / "Homefellow.app"
+        if args.shard != "all":
+            # PRs share only the generated inputs, so check the app Xcode actually tested.
+            subprocess.run(["sh", str(app / "scripts/check-key-store.sh"), str(app_dir)], check=True)
         binary_dir = app_dir / "Contents/MacOS" if mac else app_dir
         builds = {f.name: hashlib.sha256(f.read_bytes()).hexdigest()
                   for f in binary_dir.glob("Homefellow*") if f.is_file()}

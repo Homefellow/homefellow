@@ -1683,6 +1683,7 @@ python3 tools/harness/ask_cards.py python3 tools/harness/apple_tests.py phone \
 
 Hosted CI builds the iOS simulator bindings, framework and assets once.
 Each test job verifies the archive digest and builds the app on its own Mac.
+On pull requests the key-store check runs on each tested app bundle.
 On pull requests, each screen size runs `HouseholdEntryUITests` on one simulator
 and the rest on another. The latter starts its loopback mailboxes before boot
 and enumerates the whole Xcode plan without filters. CI Status checks the

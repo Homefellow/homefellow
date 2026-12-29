@@ -40,16 +40,7 @@ xcodebuild -quiet \
     -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
     -derivedDataPath build build
 bin=build/Build/Products/Debug-iphonesimulator/Homefellow.app
-# The binary may be a stub with the code in a debug dylib beside it; look in every file of the app.
-if find "$bin" -type f -exec grep -l "FileKeyStore" {} + 2>/dev/null | head -1 | grep -q .; then
-    echo "the app holds the file key store" >&2
-    exit 1
-fi
-if ! find "$bin" -type f -exec grep -l "KeychainStore" {} + 2>/dev/null | head -1 | grep -q .; then
-    echo "the app lacks the Keychain store: the check is looking in the wrong place" >&2
-    exit 1
-fi
-echo "checked: the file key store is not in the app"
+sh scripts/check-key-store.sh "$bin"
 
 if [ "$debug_only" -eq 1 ]; then
     echo "built $app/$bin (debug only)"
