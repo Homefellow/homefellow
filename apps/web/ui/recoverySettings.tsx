@@ -134,27 +134,30 @@ export function Recovery() {
             browser data erases local copies.
           </small>
           <h3>Saved by hand</h3>
-          {d.home.pending ? (
-            <p>Saving changes in this browser…</p>
-          ) : copy ? (
-            <>
-              <h3>
-                {householdStamp(d, copy.at)} · {Math.ceil(copy.size / 1024)} KB
-              </h3>
-              {!copy.ready && <small>Some changes may be missing from this earlier backup.</small>}
-              <small>
-                {!copy.current
-                  ? 'Made with the previous key. Make a fresh backup.'
-                  : !copy.maker_belongs
-                    ? 'The device that made this backup was removed.'
-                    : copy.signed
-                      ? 'Signed by this household.'
-                      : 'Encrypted local copy.'}
-              </small>
-            </>
-          ) : (
-            <p>No local backup yet.</p>
-          )}
+          <div className="manualBackupStatus">
+            <p aria-hidden={!d.home.pending}>Saving changes in this browser…</p>
+            <div className="stack" aria-hidden={d.home.pending}>
+              {copy ? (
+                <>
+                  <h3>
+                    {householdStamp(d, copy.at)} · {Math.ceil(copy.size / 1024)} KB
+                  </h3>
+                  {!copy.ready && <small>Some changes may be missing from this earlier backup.</small>}
+                  <small>
+                    {!copy.current
+                      ? 'Made with the previous key. Make a fresh backup.'
+                      : !copy.maker_belongs
+                        ? 'The device that made this backup was removed.'
+                        : copy.signed
+                          ? 'Signed by this household.'
+                          : 'Encrypted local copy.'}
+                  </small>
+                </>
+              ) : (
+                <p>No local backup yet.</p>
+              )}
+            </div>
+          </div>
           <button
             type="button"
             className="soft"

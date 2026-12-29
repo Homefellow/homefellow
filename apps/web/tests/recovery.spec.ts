@@ -1,11 +1,33 @@
 import { readFile } from 'node:fs/promises'
 import { test, expect, view, btn, clean, start, device, dialog, openScenario } from './helpers'
-import type { Locator } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 
 async function settings(v: Locator) {
   await btn(v, 'Settings').click()
   await btn(v, /^Recovery code/).click()
   return dialog(v)
+}
+
+// Let the backup commit between pressing and releasing the next button.
+async function holdBackup(page: Page) {
+  return page.evaluateHandle(async () => {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open('homefellow-local-demo')
+      request.onsuccess = () => resolve(request.result)
+      request.onerror = () => reject(request.error)
+    })
+    const tx = db.transaction('heads')
+    const heads = tx.objectStore('heads')
+    let held = true
+    const wait = () => {
+      if (held) heads.count().onsuccess = wait
+    }
+    wait()
+    tx.onabort = tx.oncomplete = () => db.close()
+    return () => {
+      held = false
+    }
+  })
 }
 
 test('Cancel or defer a recovery exercise, save and print only the practice sheet', async ({
@@ -14,8 +36,18 @@ test('Cancel or defer a recovery exercise, save and print only the practice shee
   await start(p, 'phone')
   const v = view(p)
   const m = await settings(v)
-  await btn(m, 'Make a local backup').click()
-  await btn(m, 'Make a new recovery code').click()
+  const release = await holdBackup(p)
+  try {
+    await btn(m, 'Make a local backup').click()
+    await expect(m.getByText('Saving changes in this browser…')).toBeVisible()
+    await expect(m.getByText('Signed by this household.')).toBeHidden()
+    await btn(m, 'Make a new recovery code').hover()
+    await p.mouse.down()
+  } finally {
+    await release.evaluate((finish) => finish())
+  }
+  await expect(m.getByText('Signed by this household.')).toBeVisible()
+  await p.mouse.up()
   await btn(m, 'Cancel').click()
   await btn(m, 'Make a new recovery code').click()
   await btn(m, 'Replace code').click()
@@ -145,7 +177,7 @@ test('Automatic backups refresh on return after twenty hours and retain the sepa
   await expect(daily).toBeVisible()
   await expect(daily).toHaveText('Today · 12:58 pm · In this browser')
   await btn(m, 'Make a local backup').click()
-  await expect(m).toContainText('Signed by this household.')
+  await expect(m.getByText('Signed by this household.')).toBeVisible()
   await btn(m, 'Open automatic backup').click()
   await expect(m).toContainText('already here')
   async function resume(hours: number) {
@@ -163,14 +195,14 @@ test('Automatic backups refresh on return after twenty hours and retain the sepa
   await btn(m, 'Replace code').click()
   await btn(m, 'Unlock demo').click()
   await btn(m, 'I’ve kept them safe').click()
-  await expect(m).toContainText('Made with the previous key')
+  await expect(m.getByText('Made with the previous key')).toBeVisible()
   await expect(btn(m, 'Bring in this backup')).toBeDisabled()
   await expect(btn(m, 'Open automatic backup')).toBeEnabled()
   await expect(daily).toHaveText(updated!)
   // A time correction must not suppress the next backup for days.
   await resume(-1)
   await expect(daily).toHaveText('Today · 11:58 am · In this browser')
-  await expect(m).toContainText('Made with the previous key')
+  await expect(m.getByText('Made with the previous key')).toBeVisible()
   await clean(p)
 })
 
@@ -186,7 +218,7 @@ test('Save a signed file, reject a changed one and restore with another grown-up
   expect(copy.suggestedFilename()).toBe('Homefellow-Demo.hfbackup')
   const buffer = await readFile(await copy.path())
   expect(buffer.includes('Biscuit')).toBe(false)
-  await expect(m).toContainText('Signed by this household')
+  await expect(m.getByText('Signed by this household.')).toBeVisible()
   await p.reload()
   await p.getByLabel('Layout', { exact: true }).selectOption('phone')
   await device(p, 1)
@@ -230,7 +262,7 @@ test('Welcome uses an optional local backup and the numbered practice sheet befo
   const download = p.waitForEvent('download')
   await btn(m, 'Save a backup').click()
   const copy = await download
-  await expect(m).toContainText('Signed by this household')
+  await expect(m.getByText('Signed by this household.')).toBeVisible()
   await p.getByLabel('Household', { exact: true }).selectOption('welcome')
   await p.getByLabel('Layout', { exact: true }).selectOption('phone')
   await btn(v, 'Use a recovery code').click()
@@ -286,7 +318,7 @@ test('An offline download warns before handing off a separate file and keeps the
   const v = view(p)
   const m = await settings(v)
   await btn(m, 'Make a local backup').click()
-  await expect(m).toContainText('Signed by this household')
+  await expect(m.getByText('Signed by this household.')).toBeVisible()
   await btn(m, 'Close').click()
   await btn(p, 'Pause sync').click()
   await btn(v, 'Done').click()
@@ -305,7 +337,7 @@ test('An offline download warns before handing off a separate file and keeps the
   const prepared = p.waitForEvent('download')
   await btn(m, 'Download a separate copy').click()
   expect((await prepared).suggestedFilename()).toBe('Homefellow-Demo-Partial.hfbackup')
-  await expect(m).toContainText('Signed by this household')
+  await expect(m.getByText('Signed by this household.')).toBeVisible()
   await expect(m).not.toContainText('missing from this earlier backup')
   await btn(p, 'Resume sync').click()
   await clean(p)
