@@ -193,14 +193,9 @@ large_host() {
 }
 
 run_workspace() (
-    # All four history cases run concurrently. Give each four workers on
-    # larger hosts without changing the default for single-seed replays.
-    local parts=2
-    if large_host; then
-        parts=4
-    fi
+    local tests=(cargo test --locked --workspace --features homefellow-ffi/ask-agent --quiet)
+    local verification=(python3 -IB scripts/contracts/histories.py)
     if [ "$require_all" -eq 1 ]; then
-        export HF_HISTORY_PARTS=$parts
         if [ -z "${HF_HISTORY_RECEIPTS:-}" ]; then
             HF_HISTORY_RECEIPTS="$(mktemp -d)"
             trap 'rm -rf -- "$HF_HISTORY_RECEIPTS"' EXIT
@@ -210,12 +205,31 @@ run_workspace() (
         fi
         HF_HISTORY_RECEIPTS="$(cd "$HF_HISTORY_RECEIPTS" && pwd)"
         export HF_HISTORY_RECEIPTS
-    elif [ -z "${RUNS:-}" ] && [ -z "${HF_HISTORY_PARTS:-}" ]; then
-        export HF_HISTORY_PARTS=$parts
     fi
-    cargo test --locked --workspace --features homefellow-ffi/ask-agent --quiet
+
+    if [ "$require_all" -eq 0 ] && [[ -n "${RUNS:-}" || -n "${HF_HISTORY_PARTS:-}" ]]; then
+        # Respect explicit partition counts and single-seed replays.
+        "${tests[@]}"
+    elif large_host; then
+        # The four histories contend in one process. Start them separately and
+        # give the 300-seed mailbox case the largest share of 16 workers.
+        local job pid status=0 pids=() skip=()
+        for job in 4:review_q1::p10_ 3:review_q2::p_plain_ 3:review_q2::p_members_ 6:review_q2::p_a_misbehaving_; do
+            HF_HISTORY_PARTS="${job%%:*}" "${tests[@]}" --test all "${job#*:}" &
+            pids+=("$!")
+            skip+=(--skip "${job#*:}")
+        done
+        "${tests[@]}" -- "${skip[@]}" || status=$?
+        for pid in "${pids[@]}"; do
+            wait "$pid" || status=$?
+        done
+        if [ "$status" -ne 0 ]; then return "$status"; fi
+        verification+=(--balanced)
+    else
+        HF_HISTORY_PARTS=2 "${tests[@]}"
+    fi
     if [ "$require_all" -eq 1 ]; then
-        python3 -IB scripts/contracts/histories.py "$HF_HISTORY_RECEIPTS" --parts "$parts"
+        "${verification[@]}" "$HF_HISTORY_RECEIPTS"
     fi
 )
 

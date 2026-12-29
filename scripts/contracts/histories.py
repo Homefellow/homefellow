@@ -12,6 +12,14 @@ HISTORIES = {
     "review_q2::p_a_misbehaving_": (90000, 300, 5),
 }
 
+# The large-host runner assigns more workers to the longest history.
+LOCAL_WORKERS = {
+    "review_q1::p10_": 4,
+    "review_q2::p_plain_": 3,
+    "review_q2::p_members_": 3,
+    "review_q2::p_a_misbehaving_": 6,
+}
+
 
 def context():
     expected = dict(revision=os.getenv("GITHUB_SHA"), run=os.getenv("GITHUB_RUN_ID"),
@@ -21,12 +29,13 @@ def context():
     return expected
 
 
-def verify(root, expected, parts=2):
+def verify(root, expected, *, balanced=False):
     files = {test: root / (test.replace("::", "-") + ".json") for test in HISTORIES}
     if set(root.iterdir()) != set(files.values()):
         raise ValueError("Expected exactly four history receipts")
     for test, path in files.items():
         start, total, devices = HISTORIES[test]
+        parts = LOCAL_WORKERS[test] if balanced else 2
         doc = json.loads(path.read_text())
         required = dict(expected, test=test, steps=150, devices=devices)
         if any(doc[key] != value for key, value in required.items()):
@@ -46,6 +55,6 @@ def verify(root, expected, parts=2):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path)
-    parser.add_argument("--parts", type=int, choices=(2, 4), default=2)
+    parser.add_argument("--balanced", action="store_true", help="Check the large-host worker counts")
     args = parser.parse_args()
-    verify(args.root, context(), args.parts)
+    verify(args.root, context(), balanced=args.balanced)
