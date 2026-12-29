@@ -340,6 +340,10 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '24.18.0'
+      - name: Prepare disposable build tools
+        env:
+          HF_RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: bash scripts/ci-host.sh
 
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
