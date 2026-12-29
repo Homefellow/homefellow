@@ -275,6 +275,12 @@ final class HouseholdCatalogTests: XCTestCase {
         XCTAssertEqual(router.homePath, [.householdArea(.kitchen)])
         let maker = try XCTUnwrap(store.householdContent(.kitchen).saved.first { $0.name == "Coffee maker" })
         let other = try XCTUnwrap(store.householdContent(.systems).saved.first { $0.id == maker.id })
+        // Preview bookmarks persist across launches. Restore both areas even if the routing regresses.
+        let keys = [HouseholdArea.kitchen, .systems].map { $0.reviewKey(store.status) + ".choices" }
+        let previous = keys.map { UserDefaults.standard.data(forKey: $0) }
+        defer {
+            for (key, value) in zip(keys, previous) { UserDefaults.standard.set(value, forKey: key) }
+        }
         let original = HouseholdLater.groups(store.householdAreas).flatMap(\.saved)
         store.toggleBookmark(maker, in: .kitchen)
         XCTAssertTrue(store.householdContent(.systems).later.saved.contains(other))
@@ -396,7 +402,7 @@ final class HouseholdCatalogTests: XCTestCase {
         let store = HomeStore(runner: PreviewRunner(), preview: true)
         await store.refresh()
         let health = HouseholdSuggestion.coverage("health_insurance")
-        XCTAssertTrue(store.householdContent(.insurance).suggestions.contains(health))
+        XCTAssertTrue(HouseholdArea.insurance.suggestions(in: store.lists).contains(health))
         let router = Router()
         router.place = .home
         router.homePath = [.householdArea(.insurance)]
@@ -408,9 +414,8 @@ final class HouseholdCatalogTests: XCTestCase {
         await model.save(store: store, router: router)
         XCTAssertTrue(model.finished)
         XCTAssertEqual(router.homePath, [.householdArea(.insurance)])
-        let area = store.householdContent(.insurance)
-        XCTAssertFalse(area.suggestions.contains(health))
-        let company = try XCTUnwrap(area.saved.first { $0.name == "Aetna" })
+        XCTAssertFalse(HouseholdArea.insurance.suggestions(in: store.lists).contains(health))
+        let company = try XCTUnwrap(store.householdContent(.insurance).saved.first { $0.name == "Aetna" })
         XCTAssertEqual(company.providerFocus?.id, "health_insurance")
         let today = store.today
         let page = try await store.read { try await $0.entityPage(company.id, today: today) }
