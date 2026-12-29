@@ -207,15 +207,20 @@ final class TodayLayoutUITests: XCTestCase {
         XCUIDevice.shared.orientation = .landscapeLeft
         let app = launch("today", allApps: true)
         let apps = app.buttons["Apps"].firstMatch
-        XCTAssertTrue(apps.waitForExistence(timeout: 45), app.debugDescription)
+        XCTAssertTrue(apps.waitForExistence(timeout: 45), "Apps did not appear")
         func replace(_ old: String, with next: String) {
             apps.waitForTapTarget(in: app)
             apps.tap()
-            let shortcuts = app.buttons["Shortcuts"].firstMatch
+            // TabView keeps the other stacks alive. Wait for Apps to be selected
+            // and use the button in its navigation bar for the single tap.
+            XCTAssertTrue(apps.wait(for: \.isSelected, toEqual: true, timeout: 5))
+            let shortcuts = app.navigationBars["Apps"].buttons["Shortcuts"].firstMatch
             shortcuts.waitForTapTarget(in: app)
             shortcuts.tap()
             let edit = app.buttons["Edit shortcuts"].firstMatch
-            XCTAssertTrue(edit.waitForExistence(timeout: 10), app.debugDescription)
+            XCTAssertTrue(edit.waitForExistence(timeout: 10),
+                          "Edit shortcuts missing. Apps selected: \(apps.isSelected), "
+                          + "toolbar button visible: \(shortcuts.isHittable), close button: \(app.buttons["Close"].exists)")
             edit.tap()
             app.buttons["appPicker.\(next)"].firstMatch.tap()
             app.buttons["replaceShortcut.\(old)"].firstMatch.tap()

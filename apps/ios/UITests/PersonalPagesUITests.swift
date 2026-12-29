@@ -85,7 +85,13 @@ final class PersonalPagesUITests: XCTestCase {
             let timeout = max(0, deadline - 1 - ProcessInfo.processInfo.systemUptime)
             XCTAssertEqual(XCTWaiter.wait(for: [target], timeout: timeout), .completed, calendarSelectorDiagnostic(app))
         } else {
-            XCTAssertTrue(planner.wait(for: \.isHittable, toEqual: true, timeout: 24), calendarSelectorDiagnostic(app))
+            // The tab bar can respond to queries while Today is still loading.
+            // Customize becomes enabled when the first board appears.
+            let customize = app.buttons["Customize Today"].firstMatch
+            let ready = customize.wait(for: \.isEnabled, toEqual: true, timeout: 24)
+            XCTAssertTrue(ready, "Today did not load. " + calendarSelectorDiagnostic(app))
+            let timeout = max(0, deadline - 1 - ProcessInfo.processInfo.systemUptime)
+            XCTAssertTrue(planner.wait(for: \.isHittable, toEqual: true, timeout: timeout), calendarSelectorDiagnostic(app))
         }
         planner.tap()
         let modes = app.segmentedControls.firstMatch

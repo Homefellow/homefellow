@@ -39,6 +39,14 @@ case "$GITHUB_JOB" in
         echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
         cargo install cargo-deny --version '=0.20.2' --locked
         ;;
+    browser)
+        # A slow but responsive Azure mirror can use the entire Playwright job.
+        # Prefer the hosted image's existing Ubuntu archive and keep all fallbacks.
+        mirrors=/etc/apt/apt-mirrors.txt
+        if [[ -f "$mirrors" ]] && grep -Fqx $'https://archive.ubuntu.com/ubuntu/\tpriority:2' "$mirrors"; then
+            sudo sed -i -E 's|^(http://azure[.]archive[.]ubuntu[.]com/ubuntu/[[:space:]]+)priority:1$|\1priority:4|' "$mirrors"
+        fi
+        ;;
     browser-build)
         sudo apt-get update
         sudo apt-get install -y clang-18 llvm-18
