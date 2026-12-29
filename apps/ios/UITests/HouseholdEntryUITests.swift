@@ -1192,10 +1192,11 @@ final class HouseholdEntryUITests: XCTestCase {
         let toggle = app.switches["filter.remind"].firstMatch
         XCTAssertTrue(toggle.waitForExistence(timeout: 4))
         XCTAssertEqual(toggle.value as? String, "1")
-        // SwiftUI exposes the whole row as a switch. Tap the control inside it.
+        // SwiftUI exposes both the row and its control as switches. Wait for
+        // the control to settle after the menu closes, then tap its on thumb.
         let control = toggle.descendants(matching: .switch).firstMatch
-        XCTAssertTrue(control.wait(for: \.isHittable, toEqual: true, timeout: 4))
-        control.tap()
+        control.waitForTapTarget(in: app)
+        control.coordinate(withNormalizedOffset: CGVector(dx: 0.75, dy: 0.5)).tap()
         XCTAssertTrue(repeatMenu.waitForNonExistence(timeout: 4),
                       "Interval still visible. Switch on \(toggle.exists && toggle.value as? String == "1"), "
                           + "menu open \(other.exists), control hittable \(control.exists && control.isHittable)")
