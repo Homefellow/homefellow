@@ -69,7 +69,24 @@ final class PersonalPagesUITests: XCTestCase {
         let app = XCUIApplication.interactiveToday(allApps: true)
         let deadline = ProcessInfo.processInfo.systemUptime + 25
         let planner = (pad ? app.buttons["Planner"] : app.tabBars.buttons["Planner"]).firstMatch
-        XCTAssertTrue(planner.wait(for: \.isHittable, toEqual: true, timeout: 24), calendarSelectorDiagnostic(app))
+        if pad {
+            // After an unavailable check, require two tappable checks in a row
+            // before the only tap. Log the timing without exposing screen content.
+            let started = ProcessInfo.processInfo.systemUptime
+            var previouslyUnavailable = false
+            let ready = NSPredicate { _, _ in
+                let hittable = planner.isHittable
+                let elapsed = Int((ProcessInfo.processInfo.systemUptime - started) * 1_000)
+                print("calendar-selector dock-hittable=\(hittable) elapsed-ms=\(elapsed)")
+                defer { previouslyUnavailable = !hittable }
+                return hittable && !previouslyUnavailable
+            }
+            let target = XCTNSPredicateExpectation(predicate: ready, object: nil)
+            let timeout = max(0, deadline - 1 - ProcessInfo.processInfo.systemUptime)
+            XCTAssertEqual(XCTWaiter.wait(for: [target], timeout: timeout), .completed, calendarSelectorDiagnostic(app))
+        } else {
+            XCTAssertTrue(planner.wait(for: \.isHittable, toEqual: true, timeout: 24), calendarSelectorDiagnostic(app))
+        }
         planner.tap()
         let modes = app.segmentedControls.firstMatch
         let remaining = max(0, deadline - ProcessInfo.processInfo.systemUptime)
