@@ -97,9 +97,10 @@ final class HouseholdEntryUITests: XCTestCase {
         XCTAssertTrue(type.waitForExistence(timeout: 10))
         XCTAssertFalse(type.isSelected)
         type.tap()
-        XCTAssertTrue(type.isSelected)
+        // Allow the selected trait to update after each tap. Never repeat a gesture.
+        XCTAssertTrue(type.isSelected || type.wait(for: \.isSelected, toEqual: true, timeout: 5), "Microinverter was not selected")
         type.tap()
-        XCTAssertFalse(type.isSelected)
+        XCTAssertTrue(!type.isSelected || type.wait(for: \.isSelected, toEqual: false, timeout: 5), "Microinverter was not cleared")
         XCTAssertTrue(inverter.buttons["Add the inverter"].firstMatch.isEnabled)
     }
 
