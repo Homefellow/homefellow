@@ -171,8 +171,11 @@ final class HouseholdEntryUITests: XCTestCase {
         field.typeText("RIV-9971")
         app.buttons["Save"].firstMatch.tap()
         let masked = app.buttons.matching(NSPredicate(format: "label CONTAINS '••••9971'")).firstMatch
-        XCTAssertTrue(masked.waitForExistence(timeout: 6))
-        XCTAssertFalse(masked.label.contains("RIV"))
+        let saved = savedPage(in: app, showing: "Undo") { items in
+            items.contains { $0.elementType == .button && $0.label.contains("••••9971") }
+        }
+        let policy = try XCTUnwrap(saved.first { $0.elementType == .button && $0.label.contains("••••9971") })
+        XCTAssertFalse(policy.label.contains("RIV"))
         app.buttons["Undo"].firstMatch.tap()
         XCTAssertTrue(number.waitForExistence(timeout: 5))
         XCTAssertFalse(choose.exists)
@@ -270,7 +273,7 @@ final class HouseholdEntryUITests: XCTestCase {
     // to tap Undo. Read the page once when the expected button appears.
     // Undo can appear just before the page reloads, so callers can wait for the new value.
     private func savedPage(in app: XCUIApplication, showing button: String,
-                           file: StaticString = #filePath, line: UInt = #line,
+                           timeout: TimeInterval = 6, file: StaticString = #filePath, line: UInt = #line,
                            until reloaded: @escaping ([XCUIElementSnapshot]) -> Bool = { _ in true }) -> [XCUIElementSnapshot] {
         var saved: [XCUIElementSnapshot] = []
         var snapshotAvailable = false
@@ -288,7 +291,7 @@ final class HouseholdEntryUITests: XCTestCase {
             return true
         }
         // Check immediately. The first scheduled poll can cost a second.
-        let deadline = ProcessInfo.processInfo.systemUptime + 6
+        let deadline = ProcessInfo.processInfo.systemUptime + timeout
         if ready.evaluate(with: nil) { return saved }
         let page = XCTNSPredicateExpectation(predicate: ready, object: nil)
         let remaining = max(0, deadline - ProcessInfo.processInfo.systemUptime)
@@ -467,10 +470,10 @@ final class HouseholdEntryUITests: XCTestCase {
         year.tap()
         app.buttons["2020"].firstMatch.tap()
         app.buttons["Save"].firstMatch.tap()
-        let undo = app.buttons["Undo"].firstMatch
-        XCTAssertTrue(undo.waitForExistence(timeout: 6))
-        XCTAssertTrue(app.staticTexts["2020 Honda Pilot."].firstMatch.exists)
-        undo.tap()
+        _ = savedPage(in: app, showing: "Undo") { items in
+            items.contains { $0.elementType == .staticText && $0.label == "2020 Honda Pilot." }
+        }
+        app.buttons["Undo"].firstMatch.tap()
         XCTAssertTrue(year.waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Honda Pilot."].firstMatch.exists)
         oil.tap()
@@ -645,10 +648,10 @@ final class HouseholdEntryUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Find it in Kitchen and Home systems."].firstMatch.waitForExistence(timeout: 4))
         basement.tap()
         app.buttons["Save"].firstMatch.tap()
-        let undo = app.buttons["Undo"].firstMatch
-        XCTAssertTrue(undo.waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["In the basement."].firstMatch.exists)
-        undo.tap()
+        _ = savedPage(in: app, showing: "Undo", timeout: 5) { items in
+            items.contains { $0.elementType == .staticText && $0.label == "In the basement." }
+        }
+        app.buttons["Undo"].firstMatch.tap()
         XCTAssertTrue(location.waitForExistence(timeout: 5))
         app.navigationBars.buttons.firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Kitchen"].firstMatch.waitForExistence(timeout: 5))
@@ -797,8 +800,10 @@ final class HouseholdEntryUITests: XCTestCase {
         field.tap()
         field.typeText("001-A")
         app.buttons["Save"].firstMatch.tap()
-        XCTAssertTrue(app.staticTexts["LG, model 001-A."].firstMatch.waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["Add location"].firstMatch.exists)
+        let saved = savedPage(in: app, showing: "Undo", timeout: 5) { items in
+            items.contains { $0.elementType == .staticText && $0.label == "LG, model 001-A." }
+        }
+        XCTAssertTrue(saved.contains { $0.elementType == .button && $0.label == "Add location" })
         app.buttons["Undo"].firstMatch.tap()
         XCTAssertTrue(addModel.waitForExistence(timeout: 5))
         app.navigationBars.buttons.firstMatch.tap()

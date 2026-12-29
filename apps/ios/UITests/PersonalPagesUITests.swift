@@ -6,9 +6,8 @@ final class PersonalPagesUITests: XCTestCase {
 
     private var pad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
 
-    private func launch(_ place: String, voice: Bool = false, prepared: Bool = false) -> XCUIApplication {
+    private func launch(_ place: String, voice: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
-        if prepared { app.launchEnvironment["HFPreviewAtPlace"] = "1" }
         app.launchArguments = ["-HFPreview", "YES", "-HFPreviewAllApps", "YES", "-HFPlace", place]
         if voice { app.launchArguments += ["-HFVoiceStage", "YES"] }
         app.launch()
@@ -65,11 +64,16 @@ final class PersonalPagesUITests: XCTestCase {
     }
 
     func testCalendarModesAndRotation() throws {
-        // Mount Planner before testing its controls. TodayLayoutUITests covers
-        // reaching it from Today on both the phone and the tablet.
-        let app = launch("calendar-place", prepared: true)
+        // A direct preview launch can leave Today selected. Open Planner from
+        // the visible dock or tab bar within the same 25-second budget.
+        let app = XCUIApplication.interactiveToday(allApps: true)
+        let deadline = ProcessInfo.processInfo.systemUptime + 25
+        let planner = (pad ? app.buttons["Planner"] : app.tabBars.buttons["Planner"]).firstMatch
+        XCTAssertTrue(planner.wait(for: \.isHittable, toEqual: true, timeout: 24), calendarSelectorDiagnostic(app))
+        planner.tap()
         let modes = app.segmentedControls.firstMatch
-        XCTAssertTrue(modes.waitForExistence(timeout: 25), calendarSelectorDiagnostic(app))
+        let remaining = max(0, deadline - ProcessInfo.processInfo.systemUptime)
+        XCTAssertTrue(modes.waitForExistence(timeout: remaining), calendarSelectorDiagnostic(app))
         if pad { turn(app, to: .landscapeLeft) }
         for label in ["Week", "Month", "Agenda"] {
             let tab = modes.buttons[label]
