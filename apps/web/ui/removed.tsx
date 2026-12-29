@@ -9,7 +9,7 @@ import type { Entity } from './deviceContext'
 import { areas, records } from './household'
 import { dateWords, factWords, customFact, type Fact } from './factValues'
 import { forgetConversation } from './ask/controller'
-import type { FailedCopy, Household } from './store'
+import type { FailedCopy, Household, Slot } from './store'
 import { zone } from './riveras'
 
 export function OpenFailed({
@@ -20,7 +20,7 @@ export function OpenFailed({
 }: {
   failure: FailedCopy
   retry: () => void
-  close: () => void
+  close: (problem: string) => void
   cleared: () => void
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
@@ -38,7 +38,8 @@ export function OpenFailed({
   }, [confirm, working])
   const name = failure.slot === 'riveras' ? 'The Riveras' : 'My household'
   const device = failure.index === undefined ? '' : ' · device ' + (failure.index + 1)
-  const cancel = () => (confirm ? ask(false) : close())
+  const problem = failure.update ? 'Update Homefellow to open your home.' : failure.message
+  const cancel = () => (confirm ? ask(false) : close(problem))
   async function reset() {
     if (working) return
     busy(true)
@@ -66,13 +67,7 @@ export function OpenFailed({
           {name}
           {device}
         </small>
-        <h1 id="failedTitle">
-          {confirm
-            ? 'Reset this local copy?'
-            : failure.update
-              ? 'Update Homefellow to open your home.'
-              : failure.message}
-        </h1>
+        <h1 id="failedTitle">{confirm ? 'Reset this local copy?' : problem}</h1>
         {confirm ? (
           <>
             <p>
@@ -110,13 +105,60 @@ export function OpenFailed({
                 Start fresh
               </button>
             )}
-            <button type="button" onClick={close}>
+            <button type="button" onClick={cancel}>
               Dismiss
             </button>
           </>
         )}
       </div>
     </dialog>
+  )
+}
+
+export function TemporaryDemo() {
+  return <a href="/?scene=welcome&preview=1">Open temporary demo</a>
+}
+
+// No household is open. Wait here for a choice, without showing the old copy
+// or anything from a setup draft.
+export function OpenProblem({
+  slot,
+  erased,
+  temporary,
+  error,
+  unfinished,
+  retry,
+  leave,
+}: {
+  slot: Slot
+  erased?: boolean
+  temporary: boolean
+  error: string
+  unfinished: boolean
+  retry: () => void
+  leave: () => void
+}) {
+  const heading = useRef<HTMLHeadingElement>(null)
+  // A focused button could take a held Enter as the answer.
+  useLayoutEffect(() => heading.current?.focus(), [])
+  const sample = slot === 'riveras'
+  return (
+    <div className="removedBackdrop">
+      <section className="removed stack card" role="alert">
+        <h1 ref={heading} tabIndex={-1}>
+          {sample ? 'The Riveras' : 'My household'} couldn’t open
+        </h1>
+        {sample && erased && <p>The old copy was erased.</p>}
+        {error && <p>{error}</p>}
+        {temporary && <TemporaryDemo />}
+        <button type="button" className="solid" onClick={retry}>
+          Try again
+        </button>
+        <button type="button" onClick={leave}>
+          {unfinished ? 'Resume setup' : 'Return to welcome'}
+        </button>
+      </section>
+    </div>
   )
 }
 

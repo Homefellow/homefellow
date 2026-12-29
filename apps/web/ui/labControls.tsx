@@ -65,7 +65,7 @@ export function LabControls({
     resizeText,
     toggle,
   } = options
-  const { loading, home, sync, unsaved, local, leave, launch, hasNew, canReset, reset } = session
+  const { loading, home, held, sync, unsaved, local, leave, launch, hasNew, canReset, reset } = session
   const { labelsFor, chooseLayout, auto, chooseDevice, canSplit, room, secondary, isScreen, showSize } =
     display
   const selectDevice = (i: number, action: (i: number) => void, label: string) => (
@@ -171,7 +171,7 @@ export function LabControls({
               <select
                 aria-label="Household"
                 disabled={unsaved || local?.pending}
-                value={home?.slot || 'welcome'}
+                value={(home ?? held)?.slot || 'welcome'}
                 onChange={(e) => {
                   const slot = e.target.value
                   if (slot === 'welcome') leave()
@@ -180,7 +180,7 @@ export function LabControls({
               >
                 <option value="welcome">Welcome</option>
                 <option value="riveras">The Riveras</option>
-                {hasNew && <option value="new">My household</option>}
+                {(hasNew || (home ?? held)?.slot === 'new') && <option value="new">My household</option>}
               </select>
               {sections && (
                 <select

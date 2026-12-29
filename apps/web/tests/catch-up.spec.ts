@@ -215,6 +215,7 @@ for (const stale of ['round', 'devices'] as const) {
       await start(p)
       if (stale === 'devices') {
         await add(p, 'Previous household')
+        await expect(item(p, 'Previous household')).toHaveCount(1)
         await p.evaluate(async () => {
           const db = await new Promise<IDBDatabase>((resolve, reject) => {
             const request = indexedDB.open('homefellow-local-demo')
@@ -234,7 +235,12 @@ for (const stale of ['round', 'devices'] as const) {
         p.once('dialog', (dialog) => dialog.accept())
         await btn(p, 'Reset').click()
         await expect(item(p, 'Previous household')).toHaveCount(0)
+        // An empty pane has no old item either. Wait for the new family on Today.
+        await expect(p.getByLabel('Household', { exact: true })).toHaveValue('riveras')
+        await expect(view(p).getByText('Dentist').first()).toBeVisible({ timeout: 15000 })
+        await expect(p.getByLabel('Device', { exact: true })).toHaveValue('0')
         await saved(p)
+        await expect(item(p, 'Previous household')).toHaveCount(0)
       }
       await btn(p, 'Pause sync').click()
       await add(p, 'Golden pears')

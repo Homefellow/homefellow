@@ -1,5 +1,5 @@
 import { Joining, isJoining } from './join'
-import { RemovedCopy } from './removed'
+import { RemovedCopy, OpenProblem } from './removed'
 import { frameMetrics } from './frameDisplay'
 import React from 'react'
 import { params, scenario } from './browserMode'
@@ -36,6 +36,10 @@ export function LabPanes({
   } = options
   const {
     home,
+    held,
+    settingUpWeek,
+    error,
+    failed,
     draft,
     setDraft,
     hasNew,
@@ -91,7 +95,8 @@ export function LabPanes({
           ? preset.slice().reverse()
           : preset
     const scale = Math.min(1, width / w, height / h)
-    const focused = !hidden && i === (room && lastPane === secondary ? secondary : index)
+    // An inert pane still hears window shortcuts, including Undo.
+    const focused = !loading && !hidden && i === (room && lastPane === secondary ? secondary : index)
     return (
       <div
         key={home ? home.read(i, 'status').device : 'welcome'}
@@ -119,7 +124,20 @@ export function LabPanes({
             ...(kind === 'frame' && frameMetrics(w, h)),
           }}
         >
-          {!home ? (
+          {held ? (
+            !loading &&
+            !failed && (
+              <OpenProblem
+                slot={held.slot}
+                erased={held.erased}
+                temporary={session.temporary}
+                error={error}
+                unfinished={settingUpWeek}
+                retry={() => launch(held.slot, held.index)}
+                leave={leave}
+              />
+            )
+          ) : !home ? (
             <Setup
               layout={kind}
               android={androidLayout(kind)}

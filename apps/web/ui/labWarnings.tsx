@@ -1,5 +1,5 @@
-import { OpenFailed } from './removed'
-import { scenario, storageFull } from './store'
+import { OpenFailed, TemporaryDemo } from './removed'
+import { storageFull } from './store'
 import { blank } from './setupMembers'
 import type { LabSession } from './labSession'
 
@@ -11,8 +11,10 @@ export function LabWarnings({ session }: { session: LabSession }) {
     retrySave,
     fail,
     error,
+    held,
     home,
     retry,
+    temporary,
     launch,
     offerRetry,
     sync,
@@ -47,11 +49,12 @@ export function LabWarnings({ session }: { session: LabSession }) {
           </button>
         </div>
       ) : (
+        !held &&
         (error || home?.error) && (
           <div className="labError" role="alert">
             <span>{error || home?.error}</span>
             {retry && <button onClick={() => launch(retry.slot, retry.index)}>Try again</button>}
-            {!scenario && !home && !retry && <a href="/?scene=welcome&preview=1">Open temporary demo</a>}
+            {temporary && <TemporaryDemo />}
             {home?.error ? (
               <button onClick={() => location.reload()}>Reload</button>
             ) : (
@@ -77,7 +80,11 @@ export function LabWarnings({ session }: { session: LabSession }) {
         <OpenFailed
           failure={failed.copy}
           retry={() => launch(failed.copy.slot, failed.requested)}
-          close={() => showFailure(undefined)}
+          close={(problem) => {
+            showFailure(undefined)
+            // The notice behind this dialog still has to say why.
+            if (held) fail(problem)
+          }}
           cleared={() => {
             showFailure(undefined)
             if (failed.copy.count > 1) {
