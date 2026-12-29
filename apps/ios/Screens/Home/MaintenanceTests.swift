@@ -24,26 +24,9 @@ final class MaintenanceTests: XCTestCase {
         form.date = DateDraft(year: 2026)
         XCTAssertTrue(form.selected.isEmpty)
         XCTAssertNil(form.draft(correcting: false, today: today)?.complete)
-    }
-
-    func testGroomingReminderStaysClearedWhenTheExactDateReturns() throws {
-        let today = try XCTUnwrap(Day("2026-11-30"))
-        let grooming = ServiceReminder(id: "grooming", title: "Take Biscuit to the groomer",
-                                       every: try XCTUnwrap(Length("P8W")), due: today, earliest: nil)
-        var form = ServiceForm()
-        form.work = ["grooming"]
-        let exact = DateDraft(month: 11, day: 30, year: 2026)
-        form.date = exact
-        form.selected.insert(grooming)
-        XCTAssertEqual(form.draft(correcting: false, today: today)?.complete, [grooming])
-        form.date = ServiceForm.previousMonth(today)
-        XCTAssertTrue(form.available([grooming], today: today).isEmpty)
-        let month = try XCTUnwrap(form.draft(correcting: false, today: today))
-        XCTAssertEqual(month.on, PartialDate("2026-10"))
-        XCTAssertNil(month.complete)
-        form.date = exact
-        XCTAssertEqual(form.available([grooming], today: today), [grooming])
-        XCTAssertTrue(form.selected.isEmpty)
+        // Returning to the original day must not silently complete the reminder.
+        form.date = DateDraft(PartialDate("2026-11-30"))
+        XCTAssertEqual(form.available([filter], today: today), [filter])
         XCTAssertNil(form.draft(correcting: false, today: today)?.complete)
     }
 

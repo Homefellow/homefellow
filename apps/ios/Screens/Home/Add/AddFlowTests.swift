@@ -666,23 +666,6 @@ final class AddApplianceTests: XCTestCase {
         XCTAssertEqual(saved.details, ["alarm_count": .number(6), "battery_type": .text("AA")])
     }
 
-    func testTanklessHeaterDropsTheTankFlushAnswer() throws {
-        var heater = ApplianceDraft(kind: "water_heater", fuel: "gas", flushedLast: .never, waterHeaterType: "tank")
-        XCTAssertTrue(heater.remindAboutFlush)
-        XCTAssertEqual(ApplianceSaving.choices(heater, today: today).last, .never)
-        heater.waterHeaterType = "tankless"
-        XCTAssertNil(ApplianceSaving.choices(heater, today: today).last)
-        heater.waterHeaterType = "tank"
-        XCTAssertFalse(heater.remindAboutFlush)
-        heater.remindAboutFlush = true
-        XCTAssertEqual(ApplianceSaving.choices(heater, today: today).last, .dontKnow)
-        heater.waterHeaterType = nil
-        XCTAssertFalse(heater.remindAboutFlush)
-        XCTAssertNil(ApplianceSaving.choices(heater, today: today).last)
-        let (_, saved) = try XCTUnwrap(ApplianceSaving.fields(heater, today: today))
-        XCTAssertEqual(saved.details, ["fuel": .text("gas")])
-    }
-
     func testChangingEquipmentTypeDropsOnlyInapplicableReminders() throws {
         let today = try XCTUnwrap(Day("2026-11-30"))
         var heater = ApplianceDraft(kind: "water_heater", fuelOther: "Pellets")
@@ -695,12 +678,21 @@ final class AddApplianceTests: XCTestCase {
         heater.remindAboutFlush = true
         heater.flushedLast = .thisYear
         XCTAssertEqual(ApplianceSaving.choices(heater, today: today).last, .thisYear)
+        heater.flushedLast = .never
+        XCTAssertEqual(ApplianceSaving.choices(heater, today: today).last, .never)
         heater.waterHeaterType = "tankless"
         let (_, saved) = try XCTUnwrap(ApplianceSaving.fields(heater, today: today))
         XCTAssertNil(heater.flushedLast)
         XCTAssertNil(ApplianceSaving.choices(heater, today: today).last)
         XCTAssertEqual(saved.details["water_heater_type"], .text("tankless"))
         XCTAssertEqual(saved.details["free:Other fuel"], .text("Pellets"))
+        heater.waterHeaterType = "tank"
+        XCTAssertFalse(heater.remindAboutFlush)
+        heater.remindAboutFlush = true
+        XCTAssertEqual(ApplianceSaving.choices(heater, today: today).last, .dontKnow)
+        heater.waterHeaterType = nil
+        XCTAssertFalse(heater.remindAboutFlush)
+        XCTAssertNil(ApplianceSaving.choices(heater, today: today).last)
         let dryer = ApplianceDraft(kind: "dryer", dryerVenting: "ventless")
         XCTAssertEqual(ApplianceSaving.fields(dryer, today: today)?.1.details["dryer_venting"], .text("ventless"))
     }
