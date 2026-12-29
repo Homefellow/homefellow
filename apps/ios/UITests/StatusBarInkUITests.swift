@@ -8,7 +8,6 @@ final class StatusBarInkUITests: XCTestCase {
 
     override func setUp() {
         continueAfterFailure = false
-        look = XCUIDevice.shared.appearance
     }
 
     override func tearDown() {
@@ -48,27 +47,28 @@ final class StatusBarInkUITests: XCTestCase {
 
     func testTheClockIsDarkOnTodayAndLists() throws {
         try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, "the phone's tabs name the ink; a large screen keeps its own")
+        look = XCUIDevice.shared.appearance
         XCUIDevice.shared.appearance = .light
         let app = XCUIApplication()
         // The light paper on Today stays the same at every hour.
         for hour in ["18", "22"] {
             app.launchArguments = ["-HFPreview", "YES", "-HFPlace", "today", "-HFPreviewAllApps", "YES", "-HFHour", hour]
             app.launch()
-            XCTAssertTrue(app.buttons["Add"].firstMatch.waitForExistence(timeout: 60), app.debugDescription)
+            XCTAssertTrue(app.buttons["Add"].firstMatch.existsOrWait(timeout: 60), app.debugDescription)
             sleep(3)
             let over = clockInk()
             XCTAssertGreaterThan(over.dark, 150, "Expected dark clock ink over Today at \(hour):00")
         }
 
         let home = app.tabBars.buttons["Household"].firstMatch
-        XCTAssertTrue(home.waitForExistence(timeout: 10))
+        XCTAssertTrue(home.existsOrWait(timeout: 10))
         home.tap()
         sleep(2)
         XCTAssertGreaterThan(clockInk().dark, 150, "Expected dark clock ink on Home")
 
         // Lists: a cream page in the light look.
         let lists = app.tabBars.buttons["Apps"].firstMatch
-        XCTAssertTrue(lists.waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertTrue(lists.existsOrWait(timeout: 10), app.debugDescription)
         lists.tap()
         app.buttons["appLibrary.lists"].firstMatch.tap()
         sleep(2)

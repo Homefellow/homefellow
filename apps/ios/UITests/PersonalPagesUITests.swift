@@ -2,7 +2,9 @@ import XCTest
 
 final class PersonalPagesUITests: XCTestCase {
     override func setUp() { continueAfterFailure = false }
-    override func tearDown() { XCUIDevice.shared.orientation = .portrait }
+    override func tearDown() {
+        if pad { XCUIDevice.shared.orientation = .portrait }
+    }
 
     private var pad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
 
@@ -37,18 +39,18 @@ final class PersonalPagesUITests: XCTestCase {
         let app = launch("ask", voice: true)
         let back = app.buttons["ask:back-to-chat"].firstMatch
         XCTAssertTrue(back.waitForExistence(timeout: 25))
-        XCTAssertTrue(app.staticTexts["Tomorrow at 10 am, at Paws & Claws."].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Tomorrow at 10 am, at Paws & Claws."].existsOrWait(timeout: 5))
         try shot("voice")
         back.tap()
         XCTAssertTrue(back.waitForNonExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["Ask about the Riveras"].firstMatch.waitForExistence(timeout: 8))
+        XCTAssertTrue(app.staticTexts["Ask about the Riveras"].firstMatch.existsOrWait(timeout: 8))
         try shot("ask")
     }
 
     func testTodayForecast() throws {
         let app = XCUIApplication.interactiveToday(allApps: true, weather: "day")
         let forecast = app.buttons["today.weather"].firstMatch
-        XCTAssertTrue(forecast.waitForExistence(timeout: 15))
+        XCTAssertTrue(forecast.existsOrWait(timeout: 15))
         if pad {
             turn(app, to: .landscapeLeft)
             turn(app, to: .portrait)
@@ -161,7 +163,7 @@ final class PersonalPagesUITests: XCTestCase {
             XCTAssertTrue(option.waitForNonExistence(timeout: 8), app.debugDescription)
             // The two-pane address book puts the title in its list column.
             let title = file == "contacts" ? app.staticTexts[name] : app.navigationBars[name]
-            XCTAssertTrue(title.firstMatch.waitForExistence(timeout: 8), app.debugDescription)
+            XCTAssertTrue(title.firstMatch.existsOrWait(timeout: 8), app.debugDescription)
             XCTAssertTrue(apps.wait(for: \.isHittable, toEqual: true, timeout: 8))
             XCTAssertLessThan(apps.frame.midX, app.frame.width * 0.2, "Apps should stay in the leading rail in \(name)")
             try shot("wide-\(file)")

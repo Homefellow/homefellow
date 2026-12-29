@@ -9,7 +9,7 @@ final class FormSheetKeyboardUITests: XCTestCase {
     }
 
     override func tearDown() {
-        XCUIDevice.shared.orientation = .portrait
+        if UIDevice.current.userInterfaceIdiom == .pad { XCUIDevice.shared.orientation = .portrait }
     }
 
     private func check(_ orientation: UIDeviceOrientation) throws {
@@ -21,7 +21,7 @@ final class FormSheetKeyboardUITests: XCTestCase {
         // Tear down the keyboard and sheet before tearDown restores portrait.
         defer { app.terminate() }
         let menu = app.buttons["Add"].firstMatch
-        XCTAssertTrue(menu.waitForExistence(timeout: 60))
+        XCTAssertTrue(menu.existsOrWait(timeout: 60))
         menu.waitForTapTarget(in: app)
         menu.tap()
         let newEvent = app.buttons["New event"].firstMatch

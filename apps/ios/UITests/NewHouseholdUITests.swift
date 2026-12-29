@@ -14,9 +14,11 @@ final class NewHouseholdUITests: XCTestCase {
         try XCUIScreen.main.screenshot().pngRepresentation.write(to: file)
     }
 
-    private func tap(_ title: String, file: StaticString = #filePath, line: UInt = #line) {
+    private func tap(_ title: String, onCurrentPage: Bool = false, file: StaticString = #filePath, line: UInt = #line) {
         let button = app.buttons[title].firstMatch
-        XCTAssertTrue(button.waitForExistence(timeout: 10), "Expected \(title)", file: file, line: line)
+        // Keep the normal wait during page transitions and while text input settles.
+        let found = onCurrentPage ? button.existsOrWait(timeout: 10) : button.waitForExistence(timeout: 10)
+        XCTAssertTrue(found, "Expected \(title)", file: file, line: line)
         if !button.isHittable { app.swipeUp() }
         button.tap()
     }
@@ -45,7 +47,7 @@ final class NewHouseholdUITests: XCTestCase {
         name.typeText("Sam")
         try shot("name")
         tap("Add")
-        if app.buttons["Cancel"].firstMatch.isHittable { tap("Cancel") }
+        if app.buttons["Cancel"].firstMatch.isHittable { tap("Cancel", onCurrentPage: true) }
         tap("Back")
         XCTAssertEqual(title.value as? String, "The Riveras")
         tap("Start a household")
@@ -53,24 +55,24 @@ final class NewHouseholdUITests: XCTestCase {
         let family = env["HF_SETUP_FAMILY"] == "1"
         if family {
             for (action, value) in [("Add a grown-up", "Jo"), ("Add a child", "Eli"), ("Add a pet", "Biscuit")] {
-                tap(action)
+                tap(action, onCurrentPage: true)
                 let field = app.textFields[action].firstMatch
                 XCTAssertTrue(field.waitForExistence(timeout: 5))
                 field.typeText(value)
                 tap("Add")
-                if app.buttons["Cancel"].firstMatch.isHittable { tap("Cancel") }
+                if app.buttons["Cancel"].firstMatch.isHittable { tap("Cancel", onCurrentPage: true) }
             }
         }
         try shot("family")
         tap(family ? "That's everyone" : "It's just me")
         XCTAssertTrue(app.buttons["Not now"].firstMatch.waitForExistence(timeout: 30))
         try shot("week")
-        tap("Not now")
-        if family { XCTAssertTrue(app.staticTexts["Invite Jo"].firstMatch.waitForExistence(timeout: 10)) }
+        tap("Not now", onCurrentPage: true)
+        if family { XCTAssertTrue(app.staticTexts["Invite Jo"].firstMatch.existsOrWait(timeout: 10)) }
         try shot("bring")
         tap("Go to Today")
         XCTAssertTrue(app.buttons["Apps"].firstMatch.waitForExistence(timeout: 25))
-        XCTAssertTrue(app.buttons["Add an event"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Add an event"].firstMatch.existsOrWait(timeout: 5))
         XCTAssertTrue(app.buttons["Add a to-do"].firstMatch.isHittable)
         try shot("today")
         #endif

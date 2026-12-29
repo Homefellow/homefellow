@@ -15,6 +15,12 @@ extension XCUIApplication {
 }
 
 extension XCUIElement {
+    /// For persistent content, check now before XCTest's first polling delay.
+    /// Keep separate waits for transitions and for a target to be ready to tap.
+    func existsOrWait(timeout: TimeInterval) -> Bool {
+        exists || waitForExistence(timeout: timeout)
+    }
+
     /// On failure record the presentation state without dumping household content.
     func expectSheetContent(in app: XCUIApplication, after sender: XCUIElement,
                             file: StaticString = #filePath, line: UInt = #line) {

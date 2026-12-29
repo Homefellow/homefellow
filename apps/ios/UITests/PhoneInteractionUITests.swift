@@ -14,7 +14,7 @@ final class PhoneInteractionUITests: XCTestCase {
         app.launchEnvironment["HFPreviewAtPlace"] = "1"
         app.launchArguments = ["-HFPreview", "YES", "-HFPreviewAllApps", "YES", "-HFPlace", "groceries"]
         app.launch()
-        XCTAssertTrue(app.buttons["Milk"].firstMatch.waitForExistence(timeout: 15), app.debugDescription)
+        XCTAssertTrue(app.buttons["Milk"].firstMatch.existsOrWait(timeout: 15), app.debugDescription)
         return app
     }
 
@@ -35,7 +35,7 @@ final class PhoneInteractionUITests: XCTestCase {
         app.tabBars.buttons["Apps"].firstMatch.tap()
         XCTAssertTrue(app.buttons["Milk"].firstMatch.waitForExistence(timeout: 4))
         app.tabBars.buttons["Apps"].firstMatch.tap()
-        XCTAssertTrue(app.navigationBars["Apps"].firstMatch.waitForExistence(timeout: 4))
+        XCTAssertTrue(app.navigationBars["Apps"].firstMatch.existsOrWait(timeout: 4))
     }
 
     func testTapAnywhereChecksOffAndRestores() throws {
@@ -70,7 +70,7 @@ final class PhoneInteractionUITests: XCTestCase {
         XCTAssertLessThanOrEqual(undo.frame.maxY, drawer.frame.minY)
         try shot("drawer-undo")
         undo.tap()
-        XCTAssertTrue(eggs.waitForExistence(timeout: 5))
+        XCTAssertTrue(eggs.existsOrWait(timeout: 5))
     }
 
     func testCenterAskAndApps() throws {
@@ -89,7 +89,7 @@ final class PhoneInteractionUITests: XCTestCase {
         XCTAssertTrue(app.buttons["appLibrary.photos"].firstMatch.exists)
         try shot("apps")
         app.buttons["appLibrary.lists"].firstMatch.tap()
-        XCTAssertTrue(app.navigationBars["Lists"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Lists"].firstMatch.existsOrWait(timeout: 5))
     }
 
     func testDiscoverHouseholdApps() throws {
@@ -97,7 +97,7 @@ final class PhoneInteractionUITests: XCTestCase {
         continueAfterFailure = false
         let app = XCUIApplication.interactiveToday(allApps: false)
         let tab = app.tabBars.buttons["Apps"].firstMatch
-        XCTAssertTrue(tab.waitForExistence(timeout: 15))
+        XCTAssertTrue(tab.existsOrWait(timeout: 15))
         tab.waitForTapTarget(in: app)
         tab.tap()
         let contacts = app.buttons["appSetup.contacts"].firstMatch
@@ -132,7 +132,7 @@ final class PhoneInteractionUITests: XCTestCase {
         result.tap()
         XCTAssertTrue(app.buttons["Milk"].firstMatch.waitForExistence(timeout: 5))
         app.navigationBars.buttons.firstMatch.tap()
-        XCTAssertTrue(app.navigationBars["Lists"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Lists"].firstMatch.existsOrWait(timeout: 5))
     }
 
     func testActiveListShortcutAndContactSearch() throws {
@@ -156,7 +156,7 @@ final class PhoneInteractionUITests: XCTestCase {
         XCTAssertTrue(contacts.waitForExistence(timeout: 4))
         XCTAssertFalse(app.buttons["appLibrary.lists"].firstMatch.exists)
         contacts.tap()
-        XCTAssertTrue(app.navigationBars["Address book"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Address book"].firstMatch.existsOrWait(timeout: 5))
     }
 
     func testInlineEditPersistsAfterSaving() throws {
@@ -172,7 +172,7 @@ final class PhoneInteractionUITests: XCTestCase {
         field.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5)).tap()
         field.typeText(" powder")
         app.buttons["Save"].firstMatch.tap()
-        XCTAssertTrue(app.buttons["Milk powder"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Milk powder"].firstMatch.existsOrWait(timeout: 5))
     }
 
     func testChangingOnlyTheDayAsksBeforeDiscardingAnEvent() throws {
