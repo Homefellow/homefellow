@@ -354,3 +354,13 @@
 .zoneRow[aria-pressed='true'] {
   font-weight: 600;
 }
+/* Keep the controls below the backup still as a save finishes, even at large text sizes. */
+.manualBackupStatus {
+  display: grid;
+}
+.manualBackupStatus > * {
+  grid-area: 1 / 1;
+}
+.manualBackupStatus > [aria-hidden='true'] {
+  visibility: hidden;
+}
