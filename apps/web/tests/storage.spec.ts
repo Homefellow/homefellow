@@ -284,8 +284,10 @@ test('An immediate reload and upgrading a saved v1 database retain the last type
 test('Two tabs cannot overwrite an edit or bring back a reset household', async ({
   page: p,
   context,
+  audit,
 }) => {
   const other = await context.newPage()
+  audit(other)
   await start(p)
   await other.clock.setFixedTime(new Date('2026-12-14T18:58:00Z'))
   await other.goto('/')
@@ -297,10 +299,19 @@ test('Two tabs cannot overwrite an edit or bring back a reset household', async 
   await btn(other, 'Reload').click()
   await expect(item(other, 'Golden pears')).toBeVisible()
   await expect(item(other, 'Stale addition')).toHaveCount(0)
-  p.once('dialog', (dialog) => dialog.accept())
+  let prompt = ''
+  p.once('dialog', (dialog) => {
+    prompt = dialog.message()
+    return dialog.accept()
+  })
   await btn(p, 'Reset').click()
+  expect(prompt).toContain('Reset the Riveras')
   await expect(item(p, 'Golden pears')).toHaveCount(0)
+  // Erasing the old family and preparing a new one are separate operations.
+  // Check both so that a blank screen cannot count as a successful reset.
+  await expect(view(p).getByText('Dentist').first()).toBeVisible({ timeout: 15000 })
   await saved(p)
+  await expect(item(p, 'Golden pears')).toHaveCount(0)
   await add(other, 'Stale after reset')
   await expect(other.getByRole('alert')).toContainText('Another tab changed this demo')
   await other.reload()
@@ -371,7 +382,11 @@ test('Temporary client remains usable with IndexedDB denied and explains data lo
   await p.setViewportSize({ width: 375, height: 667 })
   await p.goto('/')
   await expect(p.getByRole('alert')).toContainText('Can’t open local demo storage')
-  await p.getByRole('link', { name: 'Open temporary demo' }).click()
+  const temporary = p.getByRole('link', { name: 'Open temporary demo' })
+  await expect(temporary).toBeVisible()
+  await p.goto('/?scene=tryAsk')
+  await expect(p.getByRole('alert')).toContainText('The Riveras couldn’t open')
+  await temporary.click()
   await expect(p).toHaveURL(/scene=welcome/)
   await expect(p.getByText(/Reloading or closing/)).toBeVisible()
   await explore(p)

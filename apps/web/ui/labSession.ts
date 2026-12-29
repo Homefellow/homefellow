@@ -29,6 +29,9 @@ import {
 } from './labOpening'
 import type { LabOptions } from './labOptions'
 
+// These steps reopen a household this browser already started.
+const atWeek = (draft: Draft) => ['week', 'invite', 'calendars', 'review'].includes(draft.step)
+
 // One local WASI household at a time, including interrupted setup and failed opens.
 // Loading a different copy must retire the current delivery and Ask work first.
 export function useLabSession({
@@ -60,6 +63,12 @@ export function useLabSession({
   const [retry, offerRetry] = useState<{ slot: Slot; index: number }>()
   const [failed, showFailure] = useState<{ copy: FailedCopy; requested: number }>()
   const opening = useRef(false)
+  // The first open, and any after an erased sample, owns the pane until it
+  // succeeds or the visitor leaves. Setup stays closed until then because
+  // mounting a saved step can open another household.
+  const [held, hold] = useState<{ slot: Slot; index: number; erased?: boolean } | undefined>(
+    first ? { slot: first, index } : undefined,
+  )
   const [revision, render] = useState(0)
   const setDraft = (v: Draft) => {
     save('draft', v)
@@ -74,6 +83,7 @@ export function useLabSession({
       }),
     [local],
   )
+  const sampleLink = !!deviceScene && jump.number === 0
   function select(h: Household, i = 0, showCleared = false) {
     if (!showCleared && !disconnected && h.read(i, 'status').state !== 'member')
       i =
@@ -82,11 +92,14 @@ export function useLabSession({
         ) ?? 0
     setMounted([i])
     setHome(h)
+    hold(undefined)
     switchTo(i)
     pair(false)
     second(i === Math.min(h.count - 1, 2) ? 0 : Math.min(h.count - 1, 2))
-    // A link into the sample family must not displace a personal household.
-    const linked = !home && deviceScene && h.slot === 'riveras' && jump.number === 0
+    // A link into the sample family must not displace a personal household,
+    // even when a reset replaces the sample.
+    const linked =
+      (!home || (home.slot === 'riveras' && !showCleared)) && sampleLink && h.slot === 'riveras'
     if (!linked) clearEntry()
     if (
       !linked ||
@@ -104,6 +117,7 @@ export function useLabSession({
     opening.current = true
     showFailure(undefined)
     offerRetry(undefined)
+    hold((h) => h && { ...h, slot, index: i })
     home?.cancelDelivery()
     leaveHousehold(home)
     busy(openingMessage(slot))
@@ -148,8 +162,21 @@ export function useLabSession({
     clearEntry()
     home?.cancelDelivery()
     leaveHousehold(home)
-    save('active', null)
+    // Closing a failed sample link leaves the saved personal choice alone.
+    if (!sampleLink || held?.slot !== 'riveras' || load<Slot | null>('active', null) !== 'new')
+      save('active', null)
     setHome(undefined)
+    if (held) {
+      hold(undefined)
+      offerRetry(undefined)
+      fail('')
+      // Another tab may have finished or erased this setup since it was read.
+      // Save Welcome over any step that would open or prepare a household
+      // nobody chose, now or after a reload. Names already entered stay.
+      const saved = scenario ? draft : startDraft()
+      if (atWeek(saved) || saved.step === 'welcome') set(saved)
+      else setDraft({ ...saved, step: 'welcome' })
+    }
     switchTo(0)
     pair(false)
     size('auto')
@@ -176,7 +203,7 @@ export function useLabSession({
   useEffect(() => {
     // A foreground launch already checks storage. A second open can queue
     // behind a blocked upgrade and run it after the owner saw a refusal.
-    if (scenario || home || opening.current || draft.step !== 'welcome') return
+    if (scenario || home || held || opening.current || draft.step !== 'welcome') return
     let watching = true
     const check = () =>
       hasSavedHousehold()
@@ -199,10 +226,11 @@ export function useLabSession({
       watching = false
       removeEventListener('storage', changed)
     }
-  }, [home, draft.step, hasNew])
-  const settingUpWeek = !home && ['week', 'invite', 'calendars', 'review'].includes(draft.step)
+  }, [home, held, draft.step, hasNew])
+  const settingUpWeek = !home && atWeek(draft)
   const canReset =
     !unsaved &&
+    !held &&
     (home || settingUpWeek
       ? !!(home || draftStore)
       : !!(draft.name || draft.members.length || draft.step !== 'welcome'))
@@ -216,12 +244,19 @@ export function useLabSession({
           : draftStore
             ? 'Erase the household you just started, its devices and the setup draft? The Riveras will stay here.'
             : 'Clear this setup draft? Saved households will stay here.'
-    if (!canReset || !confirm(what + ' This can’t be undone.')) return
+    if (!canReset || opening.current || !confirm(what + ' This can’t be undone.')) return
     try {
       if (target) {
+        opening.current = true
+        busy('Resetting…')
+        fail('')
         leaveHousehold(target)
         await target.erase()
         if (target.slot === 'riveras') {
+          // Detach only once the erase is saved. A refused one keeps the family.
+          hold({ slot: 'riveras', index: 0, erased: true })
+          setHome(undefined)
+          opening.current = false
           await launch('riveras')
           return
         }
@@ -231,6 +266,9 @@ export function useLabSession({
       leave()
     } catch (e) {
       fail((e as Error).message)
+    } finally {
+      opening.current = false
+      busy('')
     }
   }
   async function resetLocal(i: number, id: string, only: boolean) {
@@ -271,6 +309,8 @@ export function useLabSession({
 
   return {
     home,
+    held,
+    settingUpWeek,
     unsaved,
     retrySave,
     draft,
@@ -285,6 +325,7 @@ export function useLabSession({
     warn,
     loading,
     retry,
+    temporary: !scenario && !home && !retry,
     offerRetry,
     failed,
     showFailure,
