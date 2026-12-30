@@ -986,17 +986,19 @@ final class HouseholdEntryUITests: XCTestCase {
         XCTAssertTrue(other.exists)
         four.tap()
         XCTAssertTrue(other.waitForNonExistence(timeout: 4))
-        XCTAssertTrue(repeatMenu.waitForExistence(timeout: 4))
+        XCTAssertTrue(repeatMenu.existsOrWait(timeout: 4))
         let selected = NSPredicate(format: "label CONTAINS %@", "Every 4 months")
         let interval = XCTNSPredicateExpectation(predicate: selected, object: repeatMenu)
         XCTAssertEqual(XCTWaiter.wait(for: [interval], timeout: 4), .completed, "Four months was not selected")
-        XCTAssertTrue(toggle.waitForExistence(timeout: 4))
+        XCTAssertTrue(toggle.existsOrWait(timeout: 4))
         XCTAssertEqual(toggle.value as? String, "1")
-        // SwiftUI exposes both the row and its control as switches. Wait for
-        // the control to settle after the menu closes, then tap its on thumb.
+        // SwiftUI exposes both the row and its control as switches. Drag the
+        // inner thumb to off once. A tap can leave it on even after the menu closes.
         let control = toggle.descendants(matching: .switch).firstMatch
         control.waitForTapTarget(in: app)
-        control.coordinate(withNormalizedOffset: CGVector(dx: 0.75, dy: 0.5)).tap()
+        let on = control.coordinate(withNormalizedOffset: CGVector(dx: 0.75, dy: 0.5))
+        let off = control.coordinate(withNormalizedOffset: CGVector(dx: 0.25, dy: 0.5))
+        on.press(forDuration: 0.1, thenDragTo: off, withVelocity: .slow, thenHoldForDuration: 0.1)
         XCTAssertTrue(repeatMenu.waitForNonExistence(timeout: 4),
                       "Interval still visible. Switch on \(toggle.exists && toggle.value as? String == "1"), "
                           + "menu open \(other.exists), control hittable \(control.exists && control.isHittable)")
