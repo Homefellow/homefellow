@@ -346,6 +346,29 @@ final class HouseholdCatalogTests: XCTestCase {
         XCTAssertEqual(provider, clinic.id)
         XCTAssertEqual(entities, ["Biscuit"])
         XCTAssertEqual(job, "vet")
+        draft.toggle(.entity("Biscuit"))
+        XCTAssertNil(HelperSaving.call(draft.helper, lists: lists))
+    }
+
+    func testUnlistedPediatricianSavesOnlyTheSelectedPatient() throws {
+        var lists = HomeLists.empty
+        lists.people = [record("Eli", "child"), record("Jo", "adult")]
+        lists.animals = [record("Biscuit", "dog")]
+        lists.vehicles = [record("The Honda", "car")]
+        var draft = AddDraft(root: .search)
+        draft.start(.profile(job: "doctor", focus: "pediatrician", company: nil), direct: true)
+        draft.typed("River Pediatrics")
+        XCTAssertEqual(draft.current, .helperFor)
+        XCTAssertTrue(draft.canSave)
+        let links = ProviderLinks(draft.helper, lists: lists)
+        XCTAssertEqual(Set(links.faces.map(\.id)), Set(lists.people.map(\.id)))
+        XCTAssertTrue(links.pending.isEmpty)
+        draft.toggle(.entity("Eli"))
+        guard case .add(let provider, let details) = HelperSaving.call(draft.helper, lists: lists) else {
+            return XCTFail("Expected a new practice")
+        }
+        XCTAssertEqual(provider.name, "River Pediatrics")
+        XCTAssertEqual(details.looksAfter, [NewUse(entity: "Eli", job: "doctor")])
     }
 
     func testChoosingASavedPracticeFromGeneralAddLinksNobodyByDefault() throws {
@@ -604,6 +627,13 @@ final class HouseholdCatalogTests: XCTestCase {
         let with = try XCTUnwrap(ApplianceSaving.fields(d.appliance, today: day)).1
         XCTAssertEqual(with.details, ["panel_count": .number(24), "system_size": .text("7,25")])
         XCTAssertTrue(with.todos.isEmpty)
+        d.go(to: .applianceBrand)
+        d.chooseBrand("JA Solar")
+        XCTAssertEqual(d.appliance.brand, "JA Solar")
+        XCTAssertEqual(ApplianceSaving.fields(d.appliance, today: day)?.1.details, with.details)
+        d.appliance.energy[.power] = ""
+        XCTAssertTrue(d.canSave)
+        XCTAssertEqual(ApplianceSaving.fields(d.appliance, today: day)?.1.details, ["panel_count": .number(24)])
         d.go(to: .applianceKind)
         d.chooseApplianceKind("inverter")
         d.chooseBrand("")

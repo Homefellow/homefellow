@@ -16,9 +16,12 @@ case "$1" in
             } | shasum -a 256 | cut -d' ' -f1
         )
         echo "key=cargo-$GITHUB_JOB-$digest" >> "$GITHUB_OUTPUT"
-        case "${GITHUB_EVENT_NAME:-}/$GITHUB_JOB" in
-            pull_request/android|pull_request/android-test-apks|pull_request/ios-build)
-                python3 -IB scripts/contracts/native_cache.py key "$digest" >> "$GITHUB_OUTPUT"
+        case "$GITHUB_JOB" in
+            android|android-arm32|android-test-apks|ios-build|macos)
+                if [[ $GITHUB_EVENT_NAME == pull_request ||
+                      ( $GITHUB_EVENT_NAME == push && ${GITHUB_REF:-} == refs/heads/main ) ]]; then
+                    python3 -IB scripts/contracts/native_cache.py key "$digest" >> "$GITHUB_OUTPUT"
+                fi
                 ;;
         esac
         ;;

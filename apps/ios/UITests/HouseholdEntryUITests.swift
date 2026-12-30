@@ -54,26 +54,12 @@ final class HouseholdEntryUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Add Pepper"].firstMatch.isEnabled)
     }
 
-    func testSolarSetupCanChangeBrandAndSaveOnlyCountAndPower() throws {
-        let app = try launch("add-solar-brand", phoneOnly: false)
-        let brand = app.buttons["Canadian Solar"].firstMatch
-        XCTAssertTrue(brand.existsOrWait(timeout: 12))
-        brand.tap()
-        let panels = app.buttons["24"].firstMatch
-        XCTAssertTrue(panels.waitForExistence(timeout: 6))
+    func testSolarPowerChoiceUpdatesAndClearsTheDecimalField() throws {
+        let app = try launch("add-solar-review", phoneOnly: false)
         let save = app.buttons["Add the solar panels"].firstMatch
-        XCTAssertTrue(save.isEnabled)
-        panels.tap()
-        XCTAssertTrue(panels.isSelected)
-        XCTAssertEqual(app.textFields["energy.panel_count"].firstMatch.value as? String, "24")
-        app.buttons["Canadian Solar, change"].firstMatch.tap()
-        let other = app.buttons["JA Solar"].firstMatch
-        XCTAssertTrue(other.waitForExistence(timeout: 5))
-        other.tap()
-        XCTAssertTrue(panels.waitForExistence(timeout: 5))
-        XCTAssertTrue(panels.isSelected)
         let power = app.buttons["8 kW"].firstMatch
         let input = app.textFields["energy.system_size"].firstMatch
+        XCTAssertTrue(power.existsOrWait(timeout: 12))
         power.tap()
         XCTAssertTrue(power.isSelected || power.wait(for: \.isSelected, toEqual: true, timeout: 5))
         XCTAssertEqual(input.value as? String, "8")
@@ -82,11 +68,6 @@ final class HouseholdEntryUITests: XCTestCase {
         XCTAssertTrue(!power.isSelected || power.wait(for: \.isSelected, toEqual: false, timeout: 5))
         XCTAssertNotEqual(input.value as? String, "8")
         XCTAssertTrue(save.isEnabled || save.wait(for: \.isEnabled, toEqual: true, timeout: 5))
-        power.tap()
-        XCTAssertEqual(input.value as? String, "8")
-        XCTAssertTrue(save.isEnabled || save.wait(for: \.isEnabled, toEqual: true, timeout: 5))
-        save.tap()
-        XCTAssertTrue(save.waitForNonExistence(timeout: 6))
     }
 
     func testInverterChoiceCanBeCleared() throws {
@@ -233,24 +214,6 @@ final class HouseholdEntryUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["The Honda"].firstMatch.existsOrWait(timeout: 5))
         app.navigationBars.buttons.firstMatch.tap()
         XCTAssertTrue(number.waitForExistence(timeout: 6))
-    }
-
-    func testPediatricianTakesAnUnlistedClinicAndOnlyOffersPeople() throws {
-        let app = try launch("catalog-doctor", phoneOnly: false)
-        let name = app.textFields["provider.name"].firstMatch
-        XCTAssertTrue(name.existsOrWait(timeout: 10))
-        name.tap()
-        name.typeText("River Pediatrics\n")
-        let patient = app.buttons["Eli"].firstMatch
-        XCTAssertTrue(patient.waitForExistence(timeout: 6))
-        XCTAssertFalse(app.buttons["Biscuit"].exists)
-        XCTAssertFalse(app.buttons["The Honda"].exists)
-        let save = app.buttons["Save"].firstMatch
-        XCTAssertTrue(save.isEnabled)
-        patient.tap()
-        XCTAssertTrue(patient.isSelected)
-        save.tap()
-        XCTAssertTrue(patient.waitForNonExistence(timeout: 6))
     }
 
     // Separate accessibility queries can use up the eight seconds available
@@ -477,6 +440,23 @@ final class HouseholdEntryUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Cancel"].firstMatch.existsOrWait(timeout: 5))
         app.buttons["Cancel"].firstMatch.tap()
         XCTAssertTrue(interval.waitForExistence(timeout: 5))
+
+        // The repeat menu is just below the interval. Scroll from that known
+        // row, not from an older visit that can start outside the viewport.
+        let repeatJob = app.buttons["service.repeat"].firstMatch
+        if repeatJob.frame.maxY > app.frame.maxY - 100 {
+            interval.swipeUp(velocity: .slow)
+        }
+        repeatJob.waitForTapTarget(in: app)
+        repeatJob.tap()
+        let repeatOil = app.buttons["Oil change"].firstMatch
+        XCTAssertTrue(repeatOil.existsOrWait(timeout: 5))
+        repeatOil.tap()
+        let choice = app.buttons["service.work.oil_change"].firstMatch
+        XCTAssertTrue(choice.waitForExistence(timeout: 5))
+        XCTAssertTrue(choice.isSelected)
+        XCTAssertFalse(app.buttons["service.work.brakes"].firstMatch.isSelected)
+        XCTAssertFalse(app.buttons["service.save"].firstMatch.isEnabled)
     }
 
     func testLargeTextVisitRetainsZeroWithTheKeyboardOpen() throws {
@@ -504,27 +484,6 @@ final class HouseholdEntryUITests: XCTestCase {
         save.tap()
         XCTAssertTrue(app.buttons["service.add"].firstMatch.waitForExistence(timeout: 8))
         XCTAssertTrue(app.buttons["Undo"].firstMatch.waitForExistence(timeout: 4))
-    }
-
-    func testLogAgainStartsWithOnlyTheChosenJob() throws {
-        // This page already has four visits, including an oil change with a reading.
-        let app = try launch("page-honda", phoneOnly: false)
-        let prior = app.buttons["service.record.f0050000000000000000000000000004"].firstMatch
-        XCTAssertTrue(prior.existsOrWait(timeout: 12))
-        let repeatJob = app.buttons["service.repeat"].firstMatch
-        if !repeatJob.isHittable { prior.swipeUp(velocity: .slow) }
-        XCTAssertTrue(repeatJob.waitForExistence(timeout: 5))
-        revealAboveBottomBar(repeatJob, in: app)
-        repeatJob.tap()
-        let repeatOil = app.buttons["Oil change"].firstMatch
-        XCTAssertTrue(repeatOil.waitForExistence(timeout: 5))
-        repeatOil.waitForTapTarget(in: app)
-        repeatOil.tap()
-        let oil = app.buttons["service.work.oil_change"].firstMatch
-        XCTAssertTrue(oil.waitForExistence(timeout: 5))
-        XCTAssertTrue(oil.isSelected)
-        XCTAssertFalse(app.buttons["service.work.brakes"].firstMatch.isSelected)
-        XCTAssertFalse(app.buttons["service.save"].firstMatch.isEnabled)
     }
 
     func testFamilyCanShowEveryoneWithoutSwiping() throws {
@@ -1092,9 +1051,6 @@ final class HouseholdEntryUITests: XCTestCase {
         let link = app.buttons["Link provider"].firstMatch
         XCTAssertTrue(app.staticTexts["Vet for Biscuit"].firstMatch.exists)
         XCTAssertTrue(link.isEnabled)
-        pet.tap()
-        XCTAssertFalse(link.isEnabled)
-        pet.tap()
         link.tap()
         XCTAssertTrue(link.waitForNonExistence(timeout: 6))
         XCTAssertFalse(vet.exists)

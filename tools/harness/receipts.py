@@ -11,6 +11,7 @@ NATIVE = {
     "ios": ("phone", "tablet"),
     "macos": ("mac",),
 }
+IOS_SHARDS = {f"{profile}-{shard}" for profile in NATIVE["ios"] for shard in apple_tests.SHARDS}
 APKS = {"debug/app-debug.apk", "androidTest/debug/app-debug-androidTest.apk"}
 
 
@@ -21,9 +22,9 @@ def read(path, revision, context):
     return receipt
 
 
-def installed(profile, record):
-    if record["profile"] != profile:
-        raise ValueError(f"Wrong profile for {profile}")
+def installed(profile, record, shard=None):
+    if record["profile"] != profile or record.get("shard") != shard:
+        raise ValueError(f"Wrong profile or shard for {profile}")
     files = record["builds"]
     if not files or not all(re.fullmatch("[0-9a-f]{64}", digest) for digest in files.values()):
         raise ValueError(f"Missing app digest for {profile}")
@@ -48,15 +49,34 @@ def installed(profile, record):
               or not record["model"].startswith("iPad " if profile == "tablet" else "iPhone ")
               or not re.fullmatch(r"platform=iOS Simulator,id=[\w-]+", dest)):
             raise ValueError(f"Wrong simulator for {profile}")
-        apple_tests.validate(profile, tests, False, record.get("inventory"))
+        if shard:
+            apple_tests.validate_shard(shard, tests)
+        else:
+            apple_tests.validate(profile, tests, False, record.get("inventory"))
 
 
-def native(area, records):
-    expected = NATIVE[area]
-    if set(records) != set(expected):
+def ios_profiles(records):
+    """Check each job's provenance before auditing the union against Xcode."""
+    if any(record["builds"] != records["phone-rest"]["builds"] for record in records.values()):
+        raise ValueError("The iOS jobs tested different app binaries")
+    profiles = {}
+    for profile in NATIVE["ios"]:
+        shards = {key: records[f"{profile}-{key}"] for key in apple_tests.SHARDS}
+        for key, record in shards.items():
+            installed(profile, record, key)
+        tests = [case for record in shards.values() for case in record["tests"]]
+        apple_tests.validate(profile, tests, False, shards["rest"]["inventory"])
+        profiles[profile] = dict(tests)
+    return profiles
+
+
+def native(area, records, split_ios=False):
+    expected = IOS_SHARDS if area == "ios" and split_ios else set(NATIVE[area])
+    if set(records) != expected:
         raise ValueError(f"Missing or unexpected device receipts for {area}")
-    for profile in expected:
-        installed(profile, records[profile])
+    if area != "ios" or not split_ios:
+        for profile in expected:
+            installed(profile, records[profile])
     if len({r["destination"] for r in records.values()}) != len(expected):
         raise ValueError(f"Duplicate destination for {area}")
     if area == "android" and records["android-phone"]["builds"] != records["android-tablet"]["builds"]:
@@ -64,21 +84,24 @@ def native(area, records):
     if area == "ios":
         # These are the same suites. A phone-only or tablet-only case must
         # actually run on the other destination.
-        small, large = (dict(records[key]["tests"]) for key in expected)
+        profiles = ios_profiles(records) if split_ios else {key: dict(r["tests"]) for key, r in records.items()}
+        small, large = profiles["phone"], profiles["tablet"]
         if small.keys() != large.keys() or any("Passed" not in (small[k], large[k]) for k in small):
             raise ValueError("Incomplete complementary iOS test coverage")
 
 
-def verify(folder, selected, revision, context, full=False, *, shared_ios_build=False):
+def verify(folder, selected, revision, context, full=False, split_ios=False):
     if not context:
         raise ValueError("Missing CI run context")
     groups = {area: set(profiles) for area, profiles in NATIVE.items() if area in selected}
+    if split_ios and "ios" in groups:
+        groups["ios"] = IOS_SHARDS
     if "browser" in selected:
         groups.update({"browser-" + key: {key} for key in browser_receipts.suites(full)})
     prefix = "receipt-" + context["attempt"] + "-"
 
     def receipt(area, key):
-        # Each mobile Apple job owns one artifact. Validate the pair together below.
+        # Each mobile Apple job owns one artifact. Check both sizes together below.
         group = f"ios-{key}" if area == "ios" else area
         return f"{prefix}{group}/{key}.json"
 
@@ -90,9 +113,7 @@ def verify(folder, selected, revision, context, full=False, *, shared_ios_build=
     for area, keys in groups.items():
         records = {name: read(folder / receipt(area, name), revision, context) for name in keys}
         if area in NATIVE:
-            native(area, records)
-            if area == "ios" and shared_ios_build and records["phone"]["builds"] != records["tablet"]["builds"]:
-                raise ValueError("The iOS jobs tested different app binaries")
+            native(area, records, split_ios)
         else:
             browser.update(records)
     if "browser" in selected:

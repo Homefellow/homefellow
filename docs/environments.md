@@ -140,32 +140,45 @@ record their platform skips. Check the workflow conclusion, expected jobs
 and run identity before using the record. Full qualification uses separate
 `verified-jobs-<attempt>` records and the candidate artifacts.
 
-The [iPhone and iPad suites](clients.md#installed-checks) run on separate
-hosted Macs. PR workers share one Debug build and must pass on both sizes.
-Each test Mac boots one simulator and runs the complete plan. The PR
-Debug simulator build uses Rust optimization level 1 for the FFI build.
-The simulator build job checks Release outside PRs and verifies staging on
+On PRs the [iPhone and iPad suites](clients.md#installed-checks) share
+one Debug build. Each size uses two hosted Macs, one for household entry
+and one for the rest of the tests. Each worker boots one fresh simulator.
+CI Status compares the combined results for each size with Xcode’s full
+test plan. Other events run the whole suite on one worker per size.
+The build job checks Release outside PRs and verifies staging on
 scheduled and manual runs. Up to three browser groups can run concurrently.
 
-Rust workspace tests run alongside Clippy, feature checks and standalone
-services. CI Status requires both jobs when Rust is selected. Same-repository
-PRs can reuse Cargo dependencies and the UniFFI generator. Keys distinguish
-jobs, runner images, toolchains, native build inputs and locked dependencies.
+The Rust workspace and Clippy jobs run alongside two history workers.
+One runs the 300-seed mailbox test and the other runs the remaining 320
+seeds. CI Status checks both groups, their run identity and every seed.
+Same-repository PRs can reuse Cargo dependencies and the UniFFI generator.
+Keys distinguish jobs, runner images, toolchains and locked dependencies.
 On a miss, the job cleans workspace outputs from each profile and target
 before saving. A PR can populate its own merge ref. Only a push to main
-seeds the shared dependency cache. Forks, merge groups, pushes and release
-rehearsals never restore it.
+seeds shared entries. Forks, merge groups, pushes and release rehearsals
+never restore these caches.
 
-Within a same-repository PR, the iOS simulator, Android ARM and Android
-emulator jobs can each reuse their own native libraries and matching
-UniFFI bindings. The simulator entry also holds its test mailbox executable.
-The keys include the tracked tree except for Swift, Kotlin and selected
+Clean builds on main also seed the native library caches for same-repository
+PRs. Each Android ABI has a separate entry. ARM64 supplies the Kotlin
+bindings for both ARM architectures. The iOS simulator and Mac entries
+include their Swift bindings and test mailbox. On a simulator cache miss,
+PRs can use the fully optimized library from main. If both lookups miss,
+the PR compiles with optimization level 1 under a separate key. The Mac
+PR job builds its Debug app once with the disposable test identity and
+checks the key store in that tested bundle.
+
+Native keys include all tracked files except Swift, Kotlin and selected
 display resources, plus build settings, tools and runner image. Before
-saving, CI checks Cargo's dependency files for references to excluded
+saving, CI checks Cargo’s dependency files for references to excluded
 paths. On an exact hit, CI verifies the expected file list and digests
 before installing anything. Missing or damaged entries trigger a build.
 App assets, app packages, test bundles and results are built or collected
 again on every run.
+
+Android ARM64 and ARMv7 compile in parallel. The JVM, lint and unsigned
+Release jobs each check both artifacts against the revision, run, attempt,
+NDK, Rust toolchain and build job digests before using them. Release APK
+verification and the isolated staging check stay with Release assembly.
 
 Android emulator builds and installed tests use separate disposable Linux runners. The install
 job checks both APKs against the build job’s manifest for that attempt.

@@ -27,7 +27,7 @@ esac
 python3 -c 'import tomllib, hashlib; assert hasattr(hashlib, "file_digest")'
 # The hosted image provides ANDROID_HOME without adding its tools to PATH.
 case "$GITHUB_JOB" in
-    android|android-test-apks|android-installed)
+    android|android-arm32|android-gradle|android-test-apks|android-installed)
         export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
         command -v sdkmanager
         ;;
@@ -52,7 +52,7 @@ case "$GITHUB_JOB" in
         sudo apt-get install -y clang-18 llvm-18
         cargo install wasm-bindgen-cli --version '=0.2.130' --locked
         ;;
-    android|android-test-apks)
+    android|android-arm32|android-gradle|android-test-apks)
         sdkmanager "platforms;android-37.2" "build-tools;36.0.0" "build-tools;36.1.0" "ndk;$ANDROID_NDK_VERSION"
         ;;
     android-installed)

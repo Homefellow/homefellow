@@ -8,11 +8,13 @@ import subprocess
 import sys
 
 ANDROID = {
-    "android": {"arm64-v8a": "aarch64-linux-android", "armeabi-v7a": "armv7-linux-androideabi"},
+    "android": {"arm64-v8a": "aarch64-linux-android"},
+    "android-arm32": {"armeabi-v7a": "armv7-linux-androideabi"},
     "android-test-apks": {"x86_64": "x86_64-linux-android"},
 }
 IOS = "ios-build"
-SIMULATOR = "aarch64-apple-ios-sim"
+MAC = "macos"
+APPLE = {IOS: "aarch64-apple-ios-sim", MAC: "aarch64-apple-darwin"}
 
 
 def inputs(job, cargo_digest):
@@ -40,11 +42,17 @@ def inputs(job, cargo_digest):
         "IPHONEOS_DEPLOYMENT_TARGET", "MACOSX_DEPLOYMENT_TARGET", "HOMEFELLOW_ANDROID_ABIS",
     )) or k in ("AR", "LD", "CARGO_HOME")}
     commands = [["cargo", "-Vv"]]
-    if job == IOS:
+    if job in APPLE:
         if (env["RUNNER_OS"], env["RUNNER_ARCH"]) != ("macOS", "ARM64"):
             return None
-        commands += [["xcrun", "--sdk", "iphonesimulator", "--show-sdk-build-version"],
+        sdk = "iphonesimulator" if job == IOS else "macosx"
+        commands += [["xcrun", "--sdk", sdk, "--show-sdk-build-version"],
                      ["xcrun", "clang", "--version"]]
+        if job == MAC:
+            if not env.get("OPENSSL_ROOT_DIR"):
+                return None
+            flags["openssl"] = str(Path(env["OPENSSL_ROOT_DIR"]).resolve())
+            commands.append([Path(env["OPENSSL_ROOT_DIR"]) / "bin/openssl", "version", "-a"])
     else:
         if ((env["RUNNER_OS"], env["RUNNER_ARCH"]) != ("Linux", "X64")
                 or env.get("HOMEFELLOW_ANDROID_ABIS") != " ".join(ANDROID[job])):
@@ -64,16 +72,17 @@ def inputs(job, cargo_digest):
 
 
 def outputs(job):
-    if job == IOS:
-        generated = Path("apps/ios/Generated")
+    if job in APPLE:
+        app = Path("apps/ios" if job == IOS else "apps/macos")
+        generated = app / "Generated"
         framework = generated / "HomefellowFFI.xcframework"
-        library = framework / "ios-arm64-simulator"
-        return [generated / "voice.yml", generated / "homefellow_ffi.swift",
+        library = framework / ("ios-arm64-simulator" if job == IOS else "macos-arm64")
+        return [generated / "homefellow_ffi.swift",
                 framework / "Info.plist", library / "libhomefellow_ffi.a",
                 library / "Headers/homefellow_ffiFFI.h", library / "Headers/module.modulemap",
-                Path("apps/ios/build/homefellow-mailbox")]
+                app / "build/homefellow-mailbox"] + ([generated / "voice.yml"] if job == IOS else [])
     app = Path("apps/android/app")
-    files = [app / "build/generated/uniffi/uniffi/homefellow_ffi/homefellow_ffi.kt"]
+    files = [] if job == "android-arm32" else [app / "build/generated/uniffi/uniffi/homefellow_ffi/homefellow_ffi.kt"]
     for abi in ANDROID[job]:
         folder = app / "src/main/jniLibs" / abi
         files.append(folder / "libhomefellow_ffi.so")
@@ -85,9 +94,9 @@ def outputs(job):
 def independent_of_ui(job, target):
     # Don't publish if a future Rust include crosses into an excluded UI
     # directory. Cargo's dep-info includes transitive inputs of each binary.
-    targets = [SIMULATOR] if job == IOS else ANDROID[job].values()
+    targets = [APPLE[job]] if job in APPLE else ANDROID[job].values()
     deps = [target / triple / "release/libhomefellow_ffi.d" for triple in targets]
-    if job == IOS:
+    if job in APPLE:
         deps.append(target / "debug/homefellow-mailbox.d")
     for path in deps:
         data = path.read_bytes() if path.is_file() else b""
@@ -137,18 +146,26 @@ def stage(cache, key, files):
 def main(action, value):
     job = os.environ["GITHUB_JOB"]
     temp = Path(os.environ["RUNNER_TEMP"]).resolve()
-    if (os.environ["GITHUB_EVENT_NAME"] != "pull_request"
+    event = os.environ["GITHUB_EVENT_NAME"]
+    seed = event == "push" and os.environ.get("GITHUB_REF") == "refs/heads/main"
+    if ((event != "pull_request" and not (seed and action in ("key", "stage")))
             or Path(os.environ["CARGO_TARGET_DIR"]).resolve() != temp / "target"):
-        sys.exit("Expected the disposable PR target")
+        sys.exit("Expected a disposable PR build or main cache producer")
     cache = temp / "native"
     files = outputs(job)
     if action == "key":
-        folders = (("apps/ios/Generated", "apps/ios/build") if job == IOS else
+        app = "apps/ios" if job == IOS else "apps/macos"
+        folders = ((app + "/Generated", app + "/build") if job in APPLE else
                    ("apps/android/app/src/main/jniLibs", "apps/android/app/build/generated/uniffi"))
         if any(os.path.lexists(path) for path in folders):
             sys.exit("Expected a clean checkout before the native build")
         key = inputs(job, value)
         if key:
+            # Main builds the standard optimized simulator library. On a
+            # cold PR we use opt-level 1, so keep the two identities distinct.
+            if job == IOS and not seed:
+                print("optimized=" + key)
+                key = "opt1-" + key
             print("native=" + key)
         else:
             print("Unknown native inputs. Building without native reuse.", file=sys.stderr)

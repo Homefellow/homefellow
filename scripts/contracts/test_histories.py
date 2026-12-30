@@ -31,6 +31,34 @@ class Coverage(unittest.TestCase):
         with self.assertRaises(ValueError):
             histories.verify(self.root, self.run)
 
+    def test_join_keeps_the_two_workers_and_the_attempt_distinct(self):
+        parts = self.root / "parts"
+        ordinary = parts / "history-part-2-ordinary"
+        mailbox = parts / "history-part-2-mailbox"
+        ordinary.mkdir(parents=True)
+        mailbox.mkdir()
+        for path in self.receipts:
+            path.rename((mailbox if "misbehaving" in path.name else ordinary) / path.name)
+        with self.assertRaises(ValueError):
+            histories.collect(parts, self.root / "stale", "1")
+        duplicate = ordinary / next(mailbox.iterdir()).name
+        duplicate.write_text("wrong worker")
+        with self.assertRaises(ValueError):
+            histories.collect(parts, self.root / "duplicate", "2")
+        duplicate.unlink()
+        histories.collect(parts, self.root / "complete", "2")
+        histories.verify(self.root / "complete", self.run)
+        with self.assertRaises(ValueError):
+            histories.verify(self.root / "complete", self.run, pr=True)
+        path = self.root / "complete" / duplicate.name
+        receipt = json.loads(path.read_text())
+        receipt["parts"] = [dict(passed=part["passed"][start:start+75], failed=[], elapsed_ms=1)
+                            for part in receipt["parts"] for start in (0, 75)]
+        path.write_text(json.dumps(receipt))
+        histories.verify(self.root / "complete", self.run, pr=True)
+        with self.assertRaises(ValueError):
+            histories.verify(self.root / "complete", self.run)
+
     def test_balanced_run_must_still_cover_every_seed(self):
         for path, receipt in self.receipts.items():
             seeds = [seed for part in receipt["parts"] for seed in part["passed"]]

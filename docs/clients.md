@@ -1686,11 +1686,11 @@ On PRs, one hosted Mac runs `build-for-testing` and shares the products and
 mailbox executable for that attempt. Each test worker verifies the archive
 digest, sets its own fixture ports in the Xcode test plan and runs
 `test-without-building`. The key-store check runs on each tested app bundle.
-Each screen size gets its own hosted Mac and one fresh simulator. The worker
-runs the complete suite, including household entry, with the same simulator
-and app it uses to enumerate the unfiltered Xcode plan. CI Status checks
-the revision, attempt and matching app digests, then compares the results
-with each full plan. Any skipped test must pass on the other screen size.
+Each screen size gets two hosted Macs. One runs household entry and the
+other runs the remaining tests and enumerates the unfiltered Xcode plan.
+CI Status checks that all four workers used matching binaries and distinct
+simulators in this attempt. It requires each result exactly once per size
+and each skipped test to pass on the other screen size.
 Other events run the whole plan on one simulator per size. A failed job
 leaves the other jobs running.
 

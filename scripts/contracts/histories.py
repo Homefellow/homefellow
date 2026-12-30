@@ -29,13 +29,33 @@ def context():
     return expected
 
 
-def verify(root, expected, *, balanced=False):
+def collect(groups, root, attempt):
+    # Keep the groups separate until their exact contents are checked. A
+    # duplicate from another worker must never overwrite a missing result.
+    assigned = {groups / f"history-part-{attempt}-{group}": set()
+                for group in ("ordinary", "mailbox")}
+    for test in HISTORIES:
+        group = "mailbox" if test == "review_q2::p_a_misbehaving_" else "ordinary"
+        assigned[groups / f"history-part-{attempt}-{group}"].add(test.replace("::", "-") + ".json")
+    if set(groups.iterdir()) != set(assigned):
+        raise ValueError("Expected both history groups from this attempt")
+    root.mkdir()
+    for folder, names in assigned.items():
+        if {p.name for p in folder.iterdir()} != names:
+            raise ValueError(f"Wrong histories in {folder.name}")
+        for name in names:
+            (folder / name).rename(root / name)
+
+
+def verify(root, expected, *, balanced=False, pr=False):
     files = {test: root / (test.replace("::", "-") + ".json") for test in HISTORIES}
     if set(root.iterdir()) != set(files.values()):
         raise ValueError("Expected exactly four history receipts")
     for test, path in files.items():
         start, total, devices = HISTORIES[test]
         parts = LOCAL_WORKERS[test] if balanced else 2
+        if pr and test == "review_q2::p_a_misbehaving_":
+            parts = 4
         doc = json.loads(path.read_text())
         required = dict(expected, test=test, steps=150, devices=devices)
         if any(doc[key] != value for key, value in required.items()):
@@ -55,6 +75,11 @@ def verify(root, expected, *, balanced=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path)
+    parser.add_argument("--collect", type=Path, help="Assemble this attempt's separate CI jobs")
     parser.add_argument("--balanced", action="store_true", help="Check the large-host worker counts")
     args = parser.parse_args()
-    verify(args.root, context(), balanced=args.balanced)
+    run = context()
+    if args.collect:
+        collect(args.collect, args.root, run["attempt"])
+    verify(args.root, run, balanced=args.balanced,
+           pr=args.collect is not None and os.getenv("GITHUB_EVENT_NAME") == "pull_request")

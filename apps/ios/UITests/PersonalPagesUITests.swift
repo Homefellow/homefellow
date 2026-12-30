@@ -3,7 +3,7 @@ import XCTest
 final class PersonalPagesUITests: XCTestCase {
     override func setUp() { continueAfterFailure = false }
     override func tearDown() {
-        if pad { XCUIDevice.shared.orientation = .portrait }
+        if pad && XCUIDevice.shared.orientation != .portrait { XCUIDevice.shared.orientation = .portrait }
     }
 
     private var pad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
@@ -100,7 +100,9 @@ final class PersonalPagesUITests: XCTestCase {
         let remaining = max(0, deadline - ProcessInfo.processInfo.systemUptime)
         XCTAssertTrue(modes.waitForExistence(timeout: remaining), calendarSelectorDiagnostic(app))
         if pad { turn(app, to: .landscapeLeft) }
-        for label in ["Week", "Month", "Agenda"] {
+        // Check all modes before rotating back. XCTest can spend a minute
+        // waiting for each subsequent tap to settle after iPad rotation.
+        for label in (pad ? ["Week", "Agenda", "Month"] : ["Week", "Month", "Agenda"]) {
             let tab = modes.buttons[label]
             tab.tap()
             XCTAssertTrue(tab.wait(for: \.isSelected, toEqual: true, timeout: 5))

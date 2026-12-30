@@ -77,14 +77,19 @@ final class MaintenanceTests: XCTestCase {
         XCTAssertEqual(history.repeatable().map(\.work).sorted(), ["oil_change", "tire_rotation"])
     }
 
-    func testRepeatOnlyCarriesAvailableWork() {
+    func testRepeatOnlyCarriesAvailableWork() throws {
         let retired = ServiceRecord(id: "old", work: "water_filter", on: nil, odometer: nil, unit: nil, note: nil)
-        let prior = ServiceRecord(id: "prior", work: "service", on: nil, odometer: 5000, unit: "km", note: "Old visit")
-        let history = ServiceHistory(options: [Choice(id: "service", label: "Routine service")], records: [retired, prior, prior])
-        XCTAssertEqual(history.repeatable().map(\.id), ["prior"])
-        let edit = ServiceEdit(repeatWork: prior.work)
+        let prior = ServiceRecord(id: "prior", work: "oil_change", on: PartialDate("2026-03"), odometer: 5000, unit: "km", note: "Old visit")
+        let brakes = ServiceRecord(id: "other", work: "brakes", on: nil, odometer: nil, unit: nil, note: nil)
+        let history = ServiceHistory(options: [Choice(id: "oil_change", label: "Oil change"), Choice(id: "brakes", label: "Brakes")],
+                                     records: [retired, brakes, prior, prior])
+        let menu = history.repeatable()
+        XCTAssertEqual(menu.map(\.id), ["other", "prior"])
+        let oil = try XCTUnwrap(menu.first { history.label($0.work) == "Oil change" })
+        let edit = ServiceEdit(repeatWork: oil.work)
         XCTAssertNil(edit.record)
-        XCTAssertEqual(edit.form.work, ["service"])
+        XCTAssertEqual(edit.form.work, ["oil_change"])
+        XCTAssertNil(edit.form.draft(correcting: false, today: try XCTUnwrap(Day("2026-11-30"))))
         XCTAssertTrue(edit.form.note.isEmpty)
         XCTAssertTrue(edit.form.reading.isEmpty)
         XCTAssertNil(edit.form.date.date(.partial))

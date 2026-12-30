@@ -123,6 +123,13 @@ for abi in $abis; do
     [ -n "$first" ] || first="$so"
 done
 
+# The isolated ARMv7 worker contributes only its library. The application
+# always uses the bindings generated from the ARM64 library.
+if [ "${1:-}" = --library-only ]; then
+    [ "$abis" = armeabi-v7a ] || { echo "Expected only the ARMv7 target" >&2; exit 64; }
+    exit 0
+fi
+
 step "kotlin bindings"
 rm -rf "$gen"
 sh "$root/crates/ffi/generate-bindings.sh" --library "$first" --language kotlin --out-dir "$gen" \
