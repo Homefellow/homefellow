@@ -153,6 +153,10 @@ One runs the 300-seed mailbox test and the other runs the remaining 320
 seeds. CI Status checks both groups, their run identity and every seed.
 Same-repository PRs can reuse Cargo dependencies and the UniFFI generator.
 Keys distinguish jobs, runner images, toolchains and locked dependencies.
+Both Cargo and native keys include the job's build scripts, workflow
+settings, shared steps and host setup. They omit independent jobs and
+the separate Android emulator setup. Changes to the installed Android
+test matrix, for example, leave the iOS simulator build key intact.
 On a miss, the job cleans workspace outputs from each profile and target
 before saving. A PR can populate its own merge ref. Only a push to main
 seeds shared entries. Forks, merge groups, pushes and release rehearsals
@@ -167,10 +171,11 @@ the PR compiles with optimization level 1 under a separate key. The Mac
 PR job builds its Debug app once with the disposable test identity and
 checks the key store in that tested bundle.
 
-Native keys include all tracked files except Swift, Kotlin and selected
-display resources, plus build settings, tools and runner image. Before
-saving, CI checks Cargo’s dependency files for references to excluded
-paths. On an exact hit, CI verifies the expected file list and digests
+Native keys also cover build settings and tracked files by default,
+including embedded data. Exceptions include Swift, Kotlin, selected
+display resources, reviewed guides and test-only code. Before saving,
+CI checks Cargo’s dependency files for references to excluded paths.
+On an exact hit, CI verifies the expected file list and digests
 before installing anything. Missing or damaged entries trigger a build.
 App assets, app packages, test bundles and results are built or collected
 again on every run.

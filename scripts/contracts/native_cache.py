@@ -3,6 +3,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -16,6 +17,86 @@ IOS = "ios-build"
 MAC = "macos"
 APPLE = {IOS: "aarch64-apple-ios-sim", MAC: "aarch64-apple-darwin"}
 
+# Keep unknown files, including Rust documentation and embedded data. These
+# reviewed guides and test consumers are independent of the native products.
+NON_BUILD = (
+    "docs/clients.md", "docs/environments.md", "docs/releases.md", "docs/qualification.md",
+    "scripts/contracts/test_*.py", "tools/harness/receipts.py", "apps/android/scripts/test-installed.sh",
+    "crates/*/tests/*.rs",
+    "apps/ios/*.swift", "apps/apple/*.swift", "apps/macos/*.swift",
+    "apps/android/app/src/*.kt", "apps/android/app/src/main/res/*.xml", "assets/brand/rendered/*.png",
+)
+BUILD_SCRIPTS = {
+    "apps/ios/scripts/build-ffi.sh": {IOS},
+    "apps/macos/scripts/build-ffi.sh": {MAC},
+    "apps/android/scripts/build-core.sh": set(ANDROID),
+    # This runner builds the cached mailbox on Mac. The iOS build job
+    # produces its mailbox directly, before the simulator tests start.
+    "tools/harness/apple_tests.py": {MAC},
+}
+WORKFLOW = ".github/workflows/ci.yml"
+HOST = "scripts/ci-host.sh"
+INDEPENDENT_JOBS = {
+    "android-installed", "android-gradle", "android-test-apks", "android-arm32",
+    "ios", IOS, MAC, "browser", "ci-status",
+}
+
+
+def recipe(job, path, data):
+    # Remove only known, independent job bodies in our block layout. Retain
+    # globals, the active job, unknown syntax and shared YAML anchor definitions.
+    if path == WORKFLOW:
+        prefix, jobs, body = data.partition(b"\njobs:\n")
+        if not jobs or re.search(rb"(?m)^[^\s#]", body):
+            return data
+
+        def retain(match):
+            name = match[1].decode()
+            if name == job or name not in INDEPENDENT_JOBS or re.search(rb"&[^\s&]", match[0]):
+                return match[0]
+            return b""
+
+        return prefix + jobs + re.sub(rb"(?m)^  ([a-z0-9-]+):\n(?:(?:    [^\n]*)?\n)+", retain, body)
+    # The last case installs the emulator image only on the installed-test
+    # worker. If its label, terminator or surrounding structure changes, keep it.
+    if path == HOST and job != "android-installed":
+        prefix, switch, cases = data.rpartition(b'\ncase "$GITHUB_JOB" in\n')
+        previous, branch, commands = cases.rpartition(b"\n    android-installed)\n")
+        if (switch and branch and previous.endswith(b"\n        ;;")
+                and commands.count(b";;") == 1 and b";&" not in commands
+                and re.fullmatch(rb"(?:        [^\n]*\n)+        ;;\nesac\n", commands)):
+            return prefix + switch + previous + b"\nesac\n"
+    return data
+
+
+def tracked(job, *, native):
+    paths = ["."] if native else [
+        "Cargo.lock", "rust-toolchain.toml", "*/Cargo.lock", "Cargo.toml", "*/Cargo.toml",
+        ".cargo", "vendor", HOST, WORKFLOW, "scripts/ci-cargo-cache.sh", "scripts/build_paths.py",
+        "scripts/contracts/native_cache.py", "crates/ffi/generate-bindings.sh",
+        "crates/ffi/src/bin/uniffi-bindgen.rs", "apps/*/scripts/build-*.sh",
+    ]
+    excluded = [name for name, jobs in BUILD_SCRIPTS.items() if job not in jobs]
+    if native:
+        excluded.extend(NON_BUILD)
+    entries = subprocess.check_output([
+        "git", "ls-files", "--stage", "-z", "--", *paths, *(":(exclude)" + name for name in excluded),
+    ])
+    digest = hashlib.sha256()
+    for entry in entries.split(b"\0"):
+        if not entry:
+            continue
+        metadata, path = entry.split(b"\t", 1)
+        if native and not metadata.startswith((b"100644 ", b"100755 ")):
+            return None
+        if path in (WORKFLOW.encode(), HOST.encode()):
+            name = path.decode()
+            contents = subprocess.check_output(["git", "show", ":" + name])
+            blob = hashlib.sha256(recipe(job, name, contents)).hexdigest().encode()
+            metadata = metadata.split(b" ", 1)[0] + b" " + blob
+        digest.update(metadata + b"\t" + path + b"\0")
+    return digest.hexdigest() if entries else None
+
 
 def inputs(job, cargo_digest):
     # Start with the existing rustc, Xcode, image, lockfile, tool and workflow
@@ -26,13 +107,8 @@ def inputs(job, cargo_digest):
         return None
     if subprocess.check_output(["git", "status", "--porcelain", "-z"]):
         return None
-    tree = subprocess.check_output([
-        "git", "ls-files", "--stage", "-z", "--", ".",
-        ":(exclude)apps/ios/*.swift", ":(exclude)apps/apple/*.swift", ":(exclude)apps/macos/*.swift",
-        ":(exclude)apps/android/app/src/*.kt", ":(exclude)apps/android/app/src/main/res/*.xml",
-        ":(exclude)assets/brand/rendered/*.png",
-    ])
-    if not tree or any(not e.startswith((b"100644 ", b"100755 ")) for e in tree.split(b"\0") if e):
+    tree = tracked(job, native=True)
+    if not tree:
         return None
     flags = {k: v for k, v in env.items() if k.startswith((
         "CARGO_BUILD_", "CARGO_PROFILE_", "CARGO_TARGET_", "CARGO_ENCODED_RUSTFLAGS",
@@ -66,7 +142,7 @@ def inputs(job, cargo_digest):
     versions = [subprocess.check_output(cmd, text=True).strip() for cmd in commands]
     if not all(versions):
         return None
-    digest = hashlib.sha256(tree)
+    digest = hashlib.sha256(tree.encode())
     digest.update(json.dumps([cargo_digest, flags, versions], sort_keys=True).encode())
     return f"native-{job}-{digest.hexdigest()}"
 
@@ -91,16 +167,17 @@ def outputs(job):
     return files
 
 
-def independent_of_ui(job, target):
-    # Don't publish if a future Rust include crosses into an excluded UI
-    # directory. Cargo's dep-info includes transitive inputs of each binary.
+def verified_dependencies(job, target):
+    # Never publish when a Rust include crosses into any excluded area.
+    # Cargo's dep-info includes transitive inputs of each binary.
     targets = [APPLE[job]] if job in APPLE else ANDROID[job].values()
     deps = [target / triple / "release/libhomefellow_ffi.d" for triple in targets]
     if job in APPLE:
         deps.append(target / "debug/homefellow-mailbox.d")
     for path in deps:
         data = path.read_bytes() if path.is_file() else b""
-        if b": " not in data or b"/crates/" not in data or b"/apps/" in data or b"/assets/brand/" in data:
+        if (b": " not in data or b"/crates/" not in data
+                or re.search(rb"[/ ](?:apps|assets/brand|tests|docs|scripts|tools/harness|\.github/workflows)/", data)):
             return False
     return True
 
@@ -176,7 +253,7 @@ def main(action, value):
         else:
             print("Invalid native cache. Rebuilding from the checkout.")
     elif action == "stage":
-        if independent_of_ui(job, temp / "target"):
+        if verified_dependencies(job, temp / "target"):
             stage(cache, value, files)
             with open(os.environ["GITHUB_OUTPUT"], "a") as out:
                 print("ready=true", file=out)
@@ -187,4 +264,10 @@ def main(action, value):
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:])
+    if sys.argv[1:] == ["cargo"]:
+        key = tracked(os.environ["GITHUB_JOB"], native=False)
+        if not key:
+            sys.exit("Expected tracked Cargo inputs")
+        print(key)
+    else:
+        main(*sys.argv[1:])

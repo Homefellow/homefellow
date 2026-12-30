@@ -10,9 +10,7 @@ case "$1" in
                 rustc -Vv
                 printf '%s\n' "$RUNNER_OS" "$RUNNER_ARCH" "${ImageVersion:-}" "${ANDROID_NDK_VERSION:-}"
                 if [[ "$RUNNER_OS" == macOS ]]; then xcodebuild -version; fi
-                git ls-files -s -- Cargo.lock rust-toolchain.toml '*/Cargo.lock' Cargo.toml '*/Cargo.toml' \
-                    .cargo vendor scripts/ci-host.sh scripts/ci-cargo-cache.sh scripts/build_paths.py crates/ffi/generate-bindings.sh \
-                    crates/ffi/src/bin/uniffi-bindgen.rs .github/workflows/ci.yml 'apps/*/scripts/build-*.sh'
+                python3 -IB scripts/contracts/native_cache.py cargo
             } | shasum -a 256 | cut -d' ' -f1
         )
         echo "key=cargo-$GITHUB_JOB-$digest" >> "$GITHUB_OUTPUT"

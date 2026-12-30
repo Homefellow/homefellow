@@ -391,6 +391,56 @@ echo "$@" >> commands
 
 
 class NativeCache(unittest.TestCase):
+    def test_job_inputs_follow_the_build_and_shared_steps(self):
+        workflow = Path(native_cache.WORKFLOW).read_bytes()
+        host = Path(native_cache.HOST).read_bytes()
+        with tempfile.TemporaryDirectory() as tmp, chdir(tmp):
+            subprocess.run(["git", "init", "-q"], check=True)
+
+            def stage(name, content=b"updated"):
+                path = Path(name)
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(content)
+                subprocess.run(["git", "add", name], check=True)
+
+            def keys(job):
+                return [native_cache.tracked(job, native=flag) for flag in (False, True)]
+
+            stage(native_cache.WORKFLOW, workflow)
+            stage(native_cache.HOST, host)
+            ios = keys("ios-build")
+            android = keys("android")
+            mac = keys("macos")
+            def edit(path, source, marker, addition):
+                self.assertIn(marker, source)
+                stage(path, source.replace(marker, marker + addition))
+
+            edit(native_cache.HOST, host, b"\n    android-installed)\n", b"        sdkmanager --list\n")
+            edit(native_cache.WORKFLOW, workflow, b"\n  android-installed:\n", b"    # split the workers\n")
+            self.assertEqual(keys("android"), android)
+            stage("tools/harness/apple_tests.py")
+            self.assertNotEqual(keys("macos")[1], mac[1])
+            stage("apps/android/scripts/build-core.sh")
+            self.assertEqual(keys("ios-build"), ios)
+            for after, before in zip(keys("android"), android):
+                self.assertNotEqual(after, before)
+            for path, original, marker, addition in (
+                (native_cache.HOST, host, b"brew install", b" cmake"),
+                (native_cache.HOST, host, b"\n    android-installed)", b" # changed layout"),
+                (native_cache.WORKFLOW, workflow, b"\n  ios-build:\n", b"    # active job\n"),
+                (native_cache.WORKFLOW, workflow, b"\n  android-installed:\n", b"    name: &shared test\n"),
+                (native_cache.WORKFLOW, workflow, b"\n      - &native-verify\n", b"        # shared step\n"),
+                (native_cache.WORKFLOW, workflow, b"\n      - &cargo-key\n", b"        # shared step\n"),
+                (native_cache.WORKFLOW, workflow, b"\nenv:\n", b"  RUSTFLAGS: changed\n"),
+            ):
+                edit(path, original, marker, addition)
+                for after, before in zip(keys("ios-build"), ios):
+                    self.assertNotEqual(after, before, marker)
+                stage(path, original)
+            stage("apps/ios/scripts/build-ffi.sh")
+            for after, before in zip(keys("ios-build"), ios):
+                self.assertNotEqual(after, before)
+
     def test_exact_keys_follow_the_build_and_embedded_inputs(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp, "repo")
@@ -439,12 +489,15 @@ class NativeCache(unittest.TestCase):
             before = key()
             self.assertTrue(before.startswith("native-android-"))
             change("apps/apple/Sources/Shared.swift", "apps/ios/Screens/A.swift",
-                   "apps/android/app/src/main/java/Screen.kt", "assets/brand/rendered/icon.png")
+                   "apps/android/app/src/main/java/Screen.kt", "assets/brand/rendered/icon.png",
+                   "docs/environments.md", "docs/clients.md", "apps/android/scripts/test-installed.sh",
+                   "scripts/contracts/test_ci.py", "tools/harness/receipts.py",
+                   "crates/sim/tests/all/home.rs", "crates/core/src/tests/home.rs")
             self.assertEqual(key(), before)
             for name in ("crates/core/src/lib.rs", "crates/core/src/ask/guidance.txt",
                          "assets/lists/vehicles.json", "crates/protocol/README.md", "vendor/new", "Cargo.toml",
                          ".cargo/config.toml", "Cargo.lock", "apps/android/scripts/build-core.sh",
-                         ".github/workflows/ci.yml", "unexpected/input"):
+                         ".github/workflows/ci.yml", "docs/new.md", "unexpected/input"):
                 change(name)
                 current = key()
                 self.assertTrue(current)
@@ -492,14 +545,17 @@ class NativeCache(unittest.TestCase):
                 if job in ("ios-build", "macos"):
                     paths.append(target / "debug/homefellow-mailbox.d")
                 for path in paths:
-                    self.assertFalse(native_cache.independent_of_ui(job, target))
+                    self.assertFalse(native_cache.verified_dependencies(job, target))
                     path.parent.mkdir(parents=True)
                     path.write_text("lib: /repo/crates/ffi/src/lib.rs /repo/assets/lists/models.json")
-                self.assertTrue(native_cache.independent_of_ui(job, target))
+                self.assertTrue(native_cache.verified_dependencies(job, target))
                 paths[-1].write_text("unrecognized dep-info")
-                self.assertFalse(native_cache.independent_of_ui(job, target))
-                paths[-1].write_text("lib: /repo/crates/ffi/src/../../../apps/ios/App.swift")
-                self.assertFalse(native_cache.independent_of_ui(job, target))
+                self.assertFalse(native_cache.verified_dependencies(job, target))
+                for excluded in ("apps/ios/App.swift", "docs/environments.md", "scripts/contracts/test_ci.py",
+                                 "tools/harness/receipts.py", "crates/core/src/tests/home.rs",
+                                 ".github/workflows/ci.yml", "scripts/ci-host.sh"):
+                    paths[-1].write_text(f"lib: /repo/crates/ffi/src/../../../{excluded}")
+                    self.assertFalse(native_cache.verified_dependencies(job, target), excluded)
                 files = native_cache.outputs(job)
                 for name in files:
                     name.parent.mkdir(parents=True, exist_ok=True)
