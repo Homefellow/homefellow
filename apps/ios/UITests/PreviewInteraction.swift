@@ -12,6 +12,20 @@ extension XCUIApplication {
         app.launch()
         return app
     }
+
+    func turn(to orientation: UIDeviceOrientation, file: StaticString = #filePath, line: UInt = #line) {
+        if XCUIDevice.shared.orientation != orientation {
+            XCUIDevice.shared.orientation = orientation
+        }
+        // Window rotation can trail the simulated device, particularly on a cold launch.
+        let rotated = NSPredicate { _, _ in
+            let frame = self.windows.firstMatch.frame
+            return !frame.isEmpty && (frame.width > frame.height) == orientation.isLandscape
+        }
+        let ready = XCTNSPredicateExpectation(predicate: rotated, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 10), .completed,
+                       "The app window did not rotate to \(orientation)", file: file, line: line)
+    }
 }
 
 extension XCUIElement {

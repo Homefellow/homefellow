@@ -16,17 +16,6 @@ final class PersonalPagesUITests: XCTestCase {
         return app
     }
 
-    private func turn(_ app: XCUIApplication, to orientation: UIDeviceOrientation) {
-        XCUIDevice.shared.orientation = orientation
-        // Window rotation can trail the simulated device, particularly on a cold launch.
-        let rotated = NSPredicate { _, _ in
-            let frame = app.windows.firstMatch.frame
-            return !frame.isEmpty && (frame.width > frame.height) == orientation.isLandscape
-        }
-        let ready = XCTNSPredicateExpectation(predicate: rotated, object: nil)
-        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 10), .completed)
-    }
-
     private func shot(_ name: String) throws {
         guard let folder = ProcessInfo.processInfo.environment["HF_SHOTS"], !folder.isEmpty else { return }
         try FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
@@ -52,8 +41,8 @@ final class PersonalPagesUITests: XCTestCase {
         let forecast = app.buttons["today.weather"].firstMatch
         XCTAssertTrue(forecast.existsOrWait(timeout: 15))
         if pad {
-            turn(app, to: .landscapeLeft)
-            turn(app, to: .portrait)
+            app.turn(to: .landscapeLeft)
+            app.turn(to: .portrait)
             XCTAssertFalse(app.tabBars.firstMatch.isHittable, "The dock is the only tablet navigation bar")
         }
         try shot("today")
@@ -99,7 +88,7 @@ final class PersonalPagesUITests: XCTestCase {
         let modes = app.segmentedControls.firstMatch
         let remaining = max(0, deadline - ProcessInfo.processInfo.systemUptime)
         XCTAssertTrue(modes.waitForExistence(timeout: remaining), calendarSelectorDiagnostic(app))
-        if pad { turn(app, to: .landscapeLeft) }
+        if pad { app.turn(to: .landscapeLeft) }
         // Check all modes before rotating back. XCTest can spend a minute
         // waiting for each subsequent tap to settle after iPad rotation.
         for label in (pad ? ["Week", "Agenda", "Month"] : ["Week", "Month", "Agenda"]) {
@@ -108,7 +97,7 @@ final class PersonalPagesUITests: XCTestCase {
             XCTAssertTrue(tab.wait(for: \.isSelected, toEqual: true, timeout: 5))
             try shot("calendar-\(label.lowercased())")
             if pad && label == "Month" {
-                turn(app, to: .portrait)
+                app.turn(to: .portrait)
                 XCTAssertTrue(tab.wait(for: \.isSelected, toEqual: true, timeout: 5))
                 try shot("month-upright")
             }
@@ -152,7 +141,7 @@ final class PersonalPagesUITests: XCTestCase {
         let app = launch("home")
         let apps = app.buttons["Apps"].firstMatch
         XCTAssertTrue(apps.waitForExistence(timeout: 25))
-        turn(app, to: .landscapeLeft)
+        app.turn(to: .landscapeLeft)
         XCTAssertLessThan(apps.frame.midX, app.frame.width * 0.2, "Apps should be in the leading rail")
         try shot("wide-home")
         for (name, file) in [("Lists", "lists"), ("Chores", "chores"), ("Address book", "contacts"), ("Photos", "photos")] {

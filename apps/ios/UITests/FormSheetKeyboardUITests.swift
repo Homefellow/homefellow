@@ -9,19 +9,21 @@ final class FormSheetKeyboardUITests: XCTestCase {
     }
 
     override func tearDown() {
-        if UIDevice.current.userInterfaceIdiom == .pad { XCUIDevice.shared.orientation = .portrait }
+        if UIDevice.current.userInterfaceIdiom == .pad && XCUIDevice.shared.orientation != .portrait {
+            XCUIDevice.shared.orientation = .portrait
+        }
     }
 
     private func check(_ orientation: UIDeviceOrientation) throws {
         try XCTSkipIf(UIDevice.current.userInterfaceIdiom != .pad, "an iPad's form sheet")
-        XCUIDevice.shared.orientation = orientation
-        // Let the board finish launching before the form requests keyboard focus.
-        // Present the same new-event sheet from the menu a person would use.
+        // A freshly booted iPad can delay rotation until after XCTest times out.
+        // Launch Today and wait for its controls before turning the device.
         let app = XCUIApplication.interactiveToday(allApps: false)
         // Tear down the keyboard and sheet before tearDown restores portrait.
         defer { app.terminate() }
         let menu = app.buttons["Add"].firstMatch
         XCTAssertTrue(menu.existsOrWait(timeout: 60))
+        app.turn(to: orientation)
         menu.waitForTapTarget(in: app)
         menu.tap()
         let newEvent = app.buttons["New event"].firstMatch
