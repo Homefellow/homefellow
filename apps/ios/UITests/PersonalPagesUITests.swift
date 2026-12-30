@@ -64,7 +64,14 @@ final class PersonalPagesUITests: XCTestCase {
         // the visible dock or tab bar within the same 25-second budget.
         let app = XCUIApplication.interactiveToday(allApps: true)
         let deadline = ProcessInfo.processInfo.systemUptime + 25
+        // Both the dock and tab bar can appear while Today is still loading.
+        // TodayBoard enables Customize when the first board is available.
+        let customize = app.buttons["Customize Today"].firstMatch
+        let loaded = customize.wait(for: \.isEnabled, toEqual: true, timeout: 24)
+        XCTAssertTrue(loaded, "Today did not load. " + calendarSelectorDiagnostic(app))
+
         let planner = (pad ? app.buttons["Planner"] : app.tabBars.buttons["Planner"]).firstMatch
+        let timeout = max(0, deadline - 1 - ProcessInfo.processInfo.systemUptime)
         if pad {
             // After an unavailable check, require two tappable checks in a row
             // before the only tap. Log the timing without exposing screen content.
@@ -78,15 +85,8 @@ final class PersonalPagesUITests: XCTestCase {
                 return hittable && !previouslyUnavailable
             }
             let target = XCTNSPredicateExpectation(predicate: ready, object: nil)
-            let timeout = max(0, deadline - 1 - ProcessInfo.processInfo.systemUptime)
             XCTAssertEqual(XCTWaiter.wait(for: [target], timeout: timeout), .completed, calendarSelectorDiagnostic(app))
         } else {
-            // The tab bar can respond to queries while Today is still loading.
-            // Customize becomes enabled when the first board appears.
-            let customize = app.buttons["Customize Today"].firstMatch
-            let ready = customize.wait(for: \.isEnabled, toEqual: true, timeout: 24)
-            XCTAssertTrue(ready, "Today did not load. " + calendarSelectorDiagnostic(app))
-            let timeout = max(0, deadline - 1 - ProcessInfo.processInfo.systemUptime)
             XCTAssertTrue(planner.wait(for: \.isHittable, toEqual: true, timeout: timeout), calendarSelectorDiagnostic(app))
         }
         planner.tap()
@@ -125,9 +125,12 @@ final class PersonalPagesUITests: XCTestCase {
         }
         let destinations = ["Today": "today", "Planner": "planner", "Ask": "ask", "Household": "household", "Apps": "apps"]
         var tabs = Set<String>(), selected = Set<String>()
+        var planners = 0, enabledOnScreen = 0
+        var keyboard = false
         var segmented = false
         var selectedMode = "none"
         func visit(_ element: XCUIElementSnapshot) {
+            if element.elementType == .keyboard { keyboard = true }
             if element.elementType == .segmentedControl {
                 segmented = true
                 for button in element.children where button.isSelected {
@@ -137,6 +140,10 @@ final class PersonalPagesUITests: XCTestCase {
             if element.elementType == .button, let tab = destinations[element.label] {
                 tabs.insert(tab)
                 if element.isSelected { selected.insert(tab) }
+                if tab == "planner" {
+                    planners += 1
+                    if element.isEnabled && root.frame.intersects(element.frame) { enabledOnScreen += 1 }
+                }
             }
             element.children.forEach(visit)
         }
@@ -152,7 +159,8 @@ final class PersonalPagesUITests: XCTestCase {
         } else {
             navigation = "destination=unknown shell=unknown"
         }
-        return "calendar-selector snapshot=answered \(navigation) segmented=\(segmented ? "yes" : "no") mode=\(selectedMode)"
+        return "calendar-selector snapshot=answered \(navigation) segmented=\(segmented ? "yes" : "no") mode=\(selectedMode) "
+            + "planner-enabled-in-frame=\(enabledOnScreen)/\(planners) keyboard=\(keyboard)"
     }
 
     func testTheTabletRailStaysAvailableAcrossApps() throws {
