@@ -107,8 +107,7 @@ final class TodayLayoutUITests: XCTestCase {
         back.tap()
         XCTAssertTrue(app.staticTexts["Today’s schedule"].firstMatch.waitForExistence(timeout: 10))
         XCTAssertTrue(eli.isSelected, "Back should restore the same filter")
-        app.tabBars.buttons["Apps"].firstMatch.tap()
-        app.tabBars.buttons["Today"].firstMatch.tap()
+        checkAppsRoundTrip(in: app)
         XCTAssertTrue(eli.isSelected)
     }
 
@@ -159,15 +158,16 @@ final class TodayLayoutUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Next 3 days"].firstMatch.existsOrWait(timeout: 10), app.debugDescription)
     }
 
-    func testDismissingAppsKeepsThePage() {
-        let app = launch("today", allApps: true)
-        let apps = app.buttons["Apps"].firstMatch
-        XCTAssertTrue(apps.waitForExistence(timeout: 45))
-        let today = app.buttons["Today"].firstMatch
+    // Exercise the actual tab controls on both devices. WindowTransitionTests
+    // also checks the value and identity of a restored editor in both layouts.
+    private func checkAppsRoundTrip(in app: XCUIApplication) {
+        let tabs = isPad ? app.buttons : app.tabBars.buttons
+        let apps = tabs["Apps"].firstMatch
+        let today = tabs["Today"].firstMatch
         XCTAssertTrue(today.isSelected)
         apps.tap()
         XCTAssertTrue(apps.isSelected)
-        XCTAssertTrue(app.navigationBars["Apps"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Apps"].existsOrWait(timeout: 5))
         XCTAssertFalse(app.sheets.firstMatch.exists)
         today.tap()
         XCTAssertTrue(today.isSelected, app.debugDescription)
@@ -177,10 +177,12 @@ final class TodayLayoutUITests: XCTestCase {
     func testAppsOpensAnUnpinnedPlace() {
         let app = launch("today", allApps: true)
         let apps = app.buttons["Apps"].firstMatch
-        XCTAssertTrue(apps.waitForExistence(timeout: 45), app.debugDescription)
+        XCTAssertTrue(apps.existsOrWait(timeout: 45), app.debugDescription)
+        XCTAssertTrue(app.buttons["Today"].firstMatch.isSelected)
+        if isPad { checkAppsRoundTrip(in: app) }
         apps.tap()
         let photos = app.buttons["appLibrary.photos"].firstMatch
-        XCTAssertTrue(photos.waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertTrue(photos.existsOrWait(timeout: 10), app.debugDescription)
         shot("apps")
         photos.tap()
         XCTAssertTrue(photos.waitForNonExistence(timeout: 10))
@@ -195,11 +197,11 @@ final class TodayLayoutUITests: XCTestCase {
         if !isPad {
             XCTAssertTrue(apps.isSelected)
             app.navigationBars.buttons.firstMatch.tap()
-            XCTAssertTrue(photos.waitForExistence(timeout: 5))
+            XCTAssertTrue(photos.existsOrWait(timeout: 5))
             app.buttons["appLibrary.chores"].firstMatch.tap()
-            XCTAssertTrue(app.navigationBars["Chores"].waitForExistence(timeout: 5))
+            XCTAssertTrue(app.navigationBars["Chores"].existsOrWait(timeout: 5))
             apps.tap()
-            XCTAssertTrue(photos.waitForExistence(timeout: 5))
+            XCTAssertTrue(photos.existsOrWait(timeout: 5))
             app.buttons["appLibrary.lists"].firstMatch.tap()
             XCTAssertTrue(app.tabBars.buttons["Apps"].firstMatch.isSelected)
             XCTAssertTrue(app.navigationBars["Lists"].firstMatch.existsOrWait(timeout: 5))
@@ -362,17 +364,17 @@ final class TodayLayoutUITests: XCTestCase {
         listsTile.tap()
         if !isPad {
             let row = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Groceries'")).firstMatch
-            XCTAssertTrue(row.waitForExistence(timeout: 10), app.debugDescription)
+            XCTAssertTrue(row.existsOrWait(timeout: 10), app.debugDescription)
             row.tap()
         }
         let add = app.textFields.matching(NSPredicate(format: "placeholderValue == 'Add to Groceries'")).firstMatch
-        XCTAssertTrue(add.waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertTrue(add.existsOrWait(timeout: 10), app.debugDescription)
         shot("groceries")
         app.buttons["Household"].firstMatch.tap()
-        XCTAssertTrue(app.buttons["Add to Household"].firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Add to Household"].firstMatch.existsOrWait(timeout: 10))
         shot("home")
         lists.tap()
-        XCTAssertTrue(add.waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertTrue(add.existsOrWait(timeout: 10), app.debugDescription)
         XCTAssertTrue(lists.isSelected)
         shot("groceries-back")
         if !isPad {

@@ -35,6 +35,24 @@ extension XCUIElement {
         exists || waitForExistence(timeout: timeout)
     }
 
+    /// Only for a previously visible element, followed by a check of the new UI.
+    /// Confirm absence across two snapshots and back off during slow transitions.
+    func waitForDismissal(timeout: TimeInterval) -> Bool {
+        let deadline = ProcessInfo.processInfo.systemUptime + timeout
+        var delay = 0.2
+        var wasAbsent = false
+        while true {
+            let absent = !exists
+            if absent && wasAbsent { return true }
+            wasAbsent = absent
+            let remaining = deadline - ProcessInfo.processInfo.systemUptime
+            guard remaining > 0 else { return false }
+            if absent { delay = 0.2 }
+            RunLoop.current.run(until: Date(timeIntervalSinceNow: min(delay, remaining)))
+            delay = min(delay * 2, 1)
+        }
+    }
+
     /// On failure record the presentation state without dumping household content.
     func expectSheetContent(in app: XCUIApplication, after sender: XCUIElement,
                             file: StaticString = #filePath, line: UInt = #line) {

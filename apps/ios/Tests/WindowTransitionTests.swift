@@ -8,6 +8,14 @@ import XCTest
 @MainActor
 final class WindowTransitionTests: XCTestCase {
     func testTheSameGroceryDraftStaysVisibleAcrossSplitWidths() async throws {
+        try await checkGroceryDraft(switchTabs: false)
+    }
+
+    func testReturningToAppsRestoresTheGroceryDraft() async throws {
+        try await checkGroceryDraft(switchTabs: true)
+    }
+
+    private func checkGroceryDraft(switchTabs: Bool) async throws {
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap {
             $0 as? UIWindowScene
         }.first { $0.activationState == .foregroundActive })
@@ -79,11 +87,37 @@ final class WindowTransitionTests: XCTestCase {
             }
             XCTAssertTrue(visibleDraft(shell.view), "Draft field missing at \(width)", line: line)
         }
+        // Drive the same selections as the phone bar and tablet dock. Wait for
+        // the old editor to leave the screen before testing its restoration.
+        func visitHousehold(compact: Bool) async throws {
+            func select(_ place: Place) {
+                if compact { router.tapTab(place) }
+                else { router.choose(.place(place)) }
+            }
+            select(.home)
+            for _ in 0..<80 {
+                try await Task.sleep(for: .milliseconds(100))
+                if !visibleDraft(shell.view) { break }
+            }
+            XCTAssertEqual(router.place, .home)
+            XCTAssertFalse(visibleDraft(shell.view), "Groceries is still visible on Household")
+            select(.apps)
+        }
+
         resize(width: 820, compact: false)
         window.isHidden = false
         try await check(820, compact: false)
+        if switchTabs {
+            try await visitHousehold(compact: false)
+            try await check(820, compact: false)
+        }
         try await check(390, compact: true)
-        try await check(650, compact: false)
-        try await check(820, compact: false)
+        if switchTabs {
+            try await visitHousehold(compact: true)
+            try await check(390, compact: true)
+        } else {
+            try await check(650, compact: false)
+            try await check(820, compact: false)
+        }
     }
 }
