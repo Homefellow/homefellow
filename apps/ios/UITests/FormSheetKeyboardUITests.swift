@@ -32,23 +32,47 @@ final class FormSheetKeyboardUITests: XCTestCase {
         let add = app.buttons["Add to today"].firstMatch
         XCTAssertTrue(add.waitForExistence(timeout: 60), app.debugDescription)
         let keyboard = app.keyboards.firstMatch
+
+        // The docked keyboard can remain in the tree below the window. The pinned
+        // Add button follows the sheet as it resizes, even when Place is off screen.
+        let window = app.frame
+        func waitForKeyboard(visible: Bool, line: UInt = #line) {
+            var previous: CGRect?
+            let settled = NSPredicate { _, _ in
+                let onScreen = keyboard.exists && !keyboard.frame.intersection(window).isEmpty
+                guard onScreen == visible else {
+                    previous = nil
+                    return false
+                }
+                let frame = add.frame
+                defer { previous = frame }
+                return !frame.isEmpty && frame == previous
+            }
+            let ready = XCTNSPredicateExpectation(predicate: settled, object: nil)
+            XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 5), .completed,
+                           "Expected a settled form with keyboard visible: \(visible). "
+                           + "Alerts: \(app.alerts.count), orientation: \(XCUIDevice.shared.orientation.rawValue)", line: line)
+        }
+
+        // Tap the last field with the keys down, then check it above the keys.
         XCTAssertTrue(keyboard.waitForExistence(timeout: 5),
                       "New event must open with the software keyboard. Alerts: \(app.alerts.count), orientation: \(XCUIDevice.shared.orientation.rawValue)")
-
-        // The form's last field, tapped low in the sheet with the keys down: when they come up it stands above them.
-        // A docked keyboard can still be in the accessibility tree after it moves below
-        // the window, especially after a rotation. Only tap a visible dismiss key.
         let hide = keyboard.buttons["Hide keyboard"].firstMatch
-        if hide.isHittable { hide.tap() }
-        // The window's middle is the sheet's, either way up.
-        app.swipeUp(velocity: .slow)
-        app.swipeUp(velocity: .slow)
+        if hide.isHittable {
+            hide.tap()
+            waitForKeyboard(visible: false)
+        }
         let place = app.textFields["Place"].firstMatch
-        XCTAssertTrue(place.waitForExistence(timeout: 5), app.debugDescription)
+        for _ in 0..<2 {
+            if place.exists && place.isHittable && place.frame.maxY <= add.frame.minY { break }
+            app.swipeUp(velocity: .slow)
+        }
+        XCTAssertTrue(place.wait(for: \.isHittable, toEqual: true, timeout: 5))
         place.tap()
+        // iPadOS can keep a zero-height keyboard until text input begins.
         XCTAssertTrue(keyboard.waitForExistence(timeout: 5), app.debugDescription)
         place.typeText("Riverside Clinic")
-        sleep(1)
+        waitForKeyboard(visible: true)
         XCTAssertTrue(keyboard.frame.intersects(app.frame), "The keyboard must actually be on screen")
         XCTAssertLessThanOrEqual(place.frame.maxY, keyboard.frame.minY, "the field typed into is behind the keyboard")
         XCTAssertTrue(add.isHittable, "Add is hidden")

@@ -93,7 +93,11 @@ final class PersonalPagesUITests: XCTestCase {
         let modes = app.segmentedControls.firstMatch
         let remaining = max(0, deadline - ProcessInfo.processInfo.systemUptime)
         XCTAssertTrue(modes.waitForExistence(timeout: remaining), calendarSelectorDiagnostic(app))
-        if pad { app.turn(to: .landscapeLeft) }
+        if pad {
+            // The window can already be wide while the selector is still moving.
+            app.turn(to: .landscapeLeft)
+            modes.buttons["Week"].waitForTapTarget(in: app)
+        }
         // Check all modes before rotating back. XCTest can spend a minute
         // waiting for each subsequent tap to settle after iPad rotation.
         for label in (pad ? ["Week", "Agenda", "Month"] : ["Week", "Month", "Agenda"]) {
@@ -102,6 +106,8 @@ final class PersonalPagesUITests: XCTestCase {
             XCTAssertTrue(tab.wait(for: \.isSelected, toEqual: true, timeout: 5))
             try shot("calendar-\(label.lowercased())")
             if pad && label == "Month" {
+                // Let the mode change finish before starting another rotation.
+                tab.waitForTapTarget(in: app)
                 app.turn(to: .portrait)
                 XCTAssertTrue(tab.wait(for: \.isSelected, toEqual: true, timeout: 5))
                 try shot("month-upright")

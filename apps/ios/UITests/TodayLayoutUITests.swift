@@ -9,7 +9,11 @@ final class TodayLayoutUITests: XCTestCase {
     }
 
     override func tearDown() {
-        if isPad { XCUIDevice.shared.orientation = .portrait }
+        guard isPad && XCUIDevice.shared.orientation != .portrait else { return }
+        // Resetting the device with the finished scene still open can leave
+        // XCTest waiting a full minute for its rotation animation to end.
+        XCUIApplication().terminate()
+        XCUIDevice.shared.orientation = .portrait
     }
 
     private func launch(_ place: String, allApps: Bool = false) -> XCUIApplication {
@@ -57,8 +61,8 @@ final class TodayLayoutUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Today’s schedule"].firstMatch.existsOrWait(timeout: 10), app.debugDescription)
         shot("today", after: 1)
         if isPad {
-            XCUIDevice.shared.orientation = .landscapeLeft
-            sleep(2)
+            app.turn(to: .landscapeLeft)
+            edit.waitForTapTarget(in: app)
             shot("today-wide")
         } else {
             app.swipeUp()
@@ -136,11 +140,12 @@ final class TodayLayoutUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Today’s schedule"].firstMatch.waitForExistence(timeout: 40), app.debugDescription)
         XCTAssertFalse(app.buttons["Ask"].exists)
         shot("wall", after: 1)
-        XCUIDevice.shared.orientation = .landscapeLeft
-        sleep(2)
+        app.turn(to: .landscapeLeft)
+        let edit = app.buttons["Customize Today"].firstMatch
+        edit.waitForTapTarget(in: app)
         shot("wall-wide")
 
-        app.buttons["Customize Today"].firstMatch.tap()
+        edit.tap()
         let code = app.secureTextFields["Grown-up code"].firstMatch
         XCTAssertTrue(code.waitForExistence(timeout: 10), app.debugDescription)
         let save = app.buttons["Save"].firstMatch
@@ -182,7 +187,7 @@ final class TodayLayoutUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Photos"].existsOrWait(timeout: 10), app.debugDescription)
         if isPad {
             XCTAssertTrue(apps.isSelected)
-            XCUIDevice.shared.orientation = .landscapeLeft
+            app.turn(to: .landscapeLeft)
             XCTAssertTrue(apps.isSelected)
             XCTAssertTrue(app.navigationBars["Photos"].exists)
         }
@@ -231,7 +236,7 @@ final class TodayLayoutUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Photos"].firstMatch.waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["Lists"].firstMatch.exists)
         shot("photos-pinned")
-        XCUIDevice.shared.orientation = .portrait
+        app.turn(to: .portrait)
         XCTAssertTrue(app.buttons["Photos"].firstMatch.waitForExistence(timeout: 10))
         replace("photos", with: "chores")
     }
@@ -265,7 +270,7 @@ final class TodayLayoutUITests: XCTestCase {
     func testTypingOnTodayKeepsTheGroceryField() {
         let app = launch("today", allApps: true)
         XCTAssertTrue(app.buttons["Apps"].firstMatch.waitForExistence(timeout: 45))
-        if isPad { XCUIDevice.shared.orientation = .landscapeLeft }
+        if isPad { app.turn(to: .landscapeLeft) }
         let field = app.textFields["today.groceries.add"].firstMatch
         for _ in 0..<4 {
             if field.waitForExistence(timeout: 2) && field.isHittable { break }
@@ -391,7 +396,7 @@ final class TodayLayoutUITests: XCTestCase {
         let close = app.buttons["Close"].firstMatch
         XCTAssertTrue(close.waitForExistence(timeout: 10), app.debugDescription)
         shot("landscape-event")
-        XCUIDevice.shared.orientation = .portrait
+        app.turn(to: .portrait)
         XCTAssertTrue(close.waitForExistence(timeout: 10))
         XCTAssertTrue(calendar.isSelected)
         XCTAssertGreaterThan(calendar.frame.minY, app.windows.firstMatch.frame.height * 0.75)
@@ -407,6 +412,8 @@ final class TodayLayoutUITests: XCTestCase {
         let app = launch("event-own", allApps: true)
         let edit = app.buttons["Edit"].firstMatch
         XCTAssertTrue(edit.waitForExistence(timeout: 45), app.debugDescription)
+        // The inspector exposes Edit while it is still sliding into place.
+        edit.waitForTapTarget(in: app)
         edit.tap()
         let field = app.textFields["Title"].firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 10), app.debugDescription)
@@ -414,7 +421,7 @@ final class TodayLayoutUITests: XCTestCase {
         field.typeText(" visit")
         let draft = try XCTUnwrap(field.value as? String)
         XCTAssertTrue(draft.contains("visit"))
-        XCUIDevice.shared.orientation = .portrait
+        app.turn(to: .portrait)
         XCTAssertTrue(field.waitForExistence(timeout: 10))
         XCTAssertEqual(field.value as? String, draft)
         XCTAssertTrue(app.buttons["Save"].firstMatch.isHittable)
@@ -423,7 +430,7 @@ final class TodayLayoutUITests: XCTestCase {
     /// Open in each orientation so both layouts reflow as the inspector slides in.
     /// The landscape test also checks the column after closing this same inspector.
     private func checkInspector(_ orientation: UIDeviceOrientation) throws -> XCUIApplication {
-        XCUIDevice.shared.orientation = orientation
+        if XCUIDevice.shared.orientation != orientation { XCUIDevice.shared.orientation = orientation }
         let app = launch("todo", allApps: true)
         let done = app.buttons["Done"].firstMatch
         XCTAssertTrue(done.waitForExistence(timeout: 60), app.debugDescription)
