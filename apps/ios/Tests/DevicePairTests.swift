@@ -282,10 +282,16 @@ final class DevicePairTests: XCTestCase {
             throw XCTSkip("Use the installed test driver for a held mailbox reply.")
         }
         let mailbox = try loopbackMailbox(address)
-        func signal(_ action: String) async throws {
-            var request = try URLRequest(url: XCTUnwrap(URL(string: mailbox + "/" + action)), timeoutInterval: 15)
+        // The fixture listens on IPv4 loopback. Keep its control requests on
+        // that interface and separate from the app's shared session.
+        let port = try XCTUnwrap(URL(string: mailbox)?.port)
+        let control = URLSession(configuration: .ephemeral)
+        defer { control.invalidateAndCancel() }
+        func signal(_ action: String, timeout: TimeInterval = 15) async throws {
+            let url = try XCTUnwrap(URL(string: "http://127.0.0.1:\(port)/\(action)"))
+            var request = URLRequest(url: url, timeoutInterval: timeout)
             request.httpMethod = "POST"
-            let (_, response) = try await URLSession.shared.data(for: request)
+            let (_, response) = try await control.data(for: request)
             XCTAssertEqual((response as? HTTPURLResponse)?.statusCode, 200, action)
         }
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
@@ -293,7 +299,9 @@ final class DevicePairTests: XCTestCase {
         let (sam, jo, _) = try await makePair(in: root, heldMailbox: mailbox)
         var delivery = TodoDelivery()
         _ = try await delivery.request(NewTodo(title: "Pears")).save(sam)
-        try await signal("arm")
+        // Allow a cold simulator to start networking before the timed send.
+        // The fixture still expires a held reply after ten seconds.
+        try await signal("arm", timeout: 45)
         let sending = Task { try await sam.sync() }
         try await signal("held")
         let request = delivery.request(NewTodo(title: "Bread"))
