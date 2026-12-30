@@ -277,9 +277,9 @@ final class TodayLayoutUITests: XCTestCase {
         field.typeText(item)
         shot("grocery-typing")
         var typed = field.value as? String
-        // On iPad, typeText can return while UIKit is still delivering the last keys.
+        // On either screen size, typeText can return before UIKit delivers the last key.
         // Wait only for a nonempty prefix. Fail on any other mismatch as observed.
-        if isPad, let first = typed, !first.isEmpty, first != item, item.hasPrefix(first) {
+        if let first = typed, !first.isEmpty, first != item, item.hasPrefix(first) {
             print("Grocery field received \(first.count) of \(item.count) letters before the first read")
             let entered = NSPredicate(format: "value == %@", item)
             let typing = XCTNSPredicateExpectation(predicate: entered, object: field)

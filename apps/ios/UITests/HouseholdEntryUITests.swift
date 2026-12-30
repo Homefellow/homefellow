@@ -989,7 +989,12 @@ final class HouseholdEntryUITests: XCTestCase {
     func testFridgeCanChangeIntervalAndRemoveTheReminder() throws {
         let app = try launch("add-fridge-remind", phoneOnly: false)
         let repeatMenu = app.buttons["filter.interval"].firstMatch
-        XCTAssertTrue(repeatMenu.waitForExistence(timeout: 10))
+        let toggle = app.switches["filter.remind"].firstMatch
+        let code = app.textFields["Filter code (optional)"].firstMatch
+        // The first accessibility snapshot can consume most of a ten-second wait.
+        // Allow for sheet startup only. Menu and switch changes still have four seconds.
+        XCTAssertTrue(repeatMenu.existsOrWait(timeout: 30),
+                      "Missing initial interval. Filter code visible: \(code.exists), reminder present: \(toggle.exists)")
         revealAboveBottomBar(repeatMenu, in: app)
         repeatMenu.tap()
         let four = app.buttons["Every 4 months"].firstMatch
@@ -1003,7 +1008,6 @@ final class HouseholdEntryUITests: XCTestCase {
         let selected = NSPredicate(format: "label CONTAINS %@", "Every 4 months")
         let interval = XCTNSPredicateExpectation(predicate: selected, object: repeatMenu)
         XCTAssertEqual(XCTWaiter.wait(for: [interval], timeout: 4), .completed, "Four months was not selected")
-        let toggle = app.switches["filter.remind"].firstMatch
         XCTAssertTrue(toggle.waitForExistence(timeout: 4))
         XCTAssertEqual(toggle.value as? String, "1")
         // SwiftUI exposes both the row and its control as switches. Wait for
@@ -1015,9 +1019,9 @@ final class HouseholdEntryUITests: XCTestCase {
                       "Interval still visible. Switch on \(toggle.exists && toggle.value as? String == "1"), "
                           + "menu open \(other.exists), control hittable \(control.exists && control.isHittable)")
         XCTAssertEqual(toggle.value as? String, "0")
-        XCTAssertTrue(app.textFields["Filter code (optional)"].firstMatch.exists)
+        XCTAssertTrue(code.exists)
         app.buttons["No"].firstMatch.tap()
-        XCTAssertFalse(app.textFields["Filter code (optional)"].firstMatch.exists)
+        XCTAssertFalse(code.exists)
         app.buttons["Yes"].firstMatch.tap()
         XCTAssertTrue(toggle.waitForExistence(timeout: 4))
         XCTAssertEqual(toggle.value as? String, "0")
