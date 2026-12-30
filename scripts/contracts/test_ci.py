@@ -362,7 +362,7 @@ echo "$@" >> commands
     def test_workflow_wiring(self):
         workflow = Path(".github/workflows/ci.yml").read_text().split("\njobs:\n")[1]
         jobs = set(re.findall(r"^  ([\w-]+):$", workflow, re.M))
-        self.assertEqual(jobs, set(self.needs(ci.ALL)) | {"ci-status", "native-pr"})
+        self.assertEqual(jobs, set(self.needs(ci.ALL)) | {"ci-status", "private-pr"})
         final = workflow.split("\n  ci-status:\n")[1]
         self.assertEqual(set(re.search(r"needs: \[(.+)\]", final)[1].split(", ")), jobs - {"ci-status"})
         self.assertIn("if: always()", final)

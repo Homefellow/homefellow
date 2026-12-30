@@ -45,31 +45,33 @@ jobs:
 
   # The private controller only makes outbound requests. This workflow cannot
   # submit commands to it. Missing capacity leaves the hosted jobs selected.
-  native-pr:
-    name: Native PR verification
+  private-pr:
+    name: Private PR verification
     needs: changes
     if: >-
       github.event_name == 'pull_request' && github.run_attempt == 1 &&
       github.repository_id == '1511930208' &&
       github.event.pull_request.head.repo.id == github.event.repository.id &&
       github.base_ref == 'main' &&
-      (needs.changes.outputs.ios == 'true' || needs.changes.outputs.macos == 'true' || needs.changes.outputs.android == 'true')
+      (needs.changes.outputs.ios == 'true' || needs.changes.outputs.macos == 'true' ||
+       needs.changes.outputs.android == 'true' || needs.changes.outputs.rust == 'true' ||
+       needs.changes.outputs.browser == 'true')
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     permissions:
       contents: read
       statuses: read
     outputs:
-      proof: ${{ steps.native.outputs.proof }}
+      proof: ${{ steps.verify.outputs.proof }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-      - id: native
+      - id: verify
         env:
           PLAN: ${{ toJSON(needs.changes.outputs) }}
           GH_TOKEN: ${{ github.token }}
-        run: python3 -IB scripts/contracts/native_pr.py
+        run: python3 -IB scripts/contracts/private_pr.py
 
   submissions:
     uses: ./.github/workflows/bench-submissions.yml
@@ -138,8 +140,8 @@ jobs:
 
   rust-core-and-matrix:
     name: Rust Core & Feature Matrix
-    needs: changes
-    if: needs.changes.outputs.rust == 'true'
+    needs: [changes, private-pr]
+    if: needs.changes.outputs.rust == 'true' && !cancelled() && !failure() && !needs.private-pr.outputs.proof
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     steps:
@@ -227,8 +229,8 @@ jobs:
 
   rust-histories:
     name: Rust simulation histories (${{ matrix.group }})
-    needs: changes
-    if: needs.changes.outputs.rust == 'true'
+    needs: [changes, private-pr]
+    if: needs.changes.outputs.rust == 'true' && !cancelled() && !failure() && !needs.private-pr.outputs.proof
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     strategy:
@@ -265,8 +267,8 @@ jobs:
 
   rust-checks:
     name: Rust Clippy, feature checks and services
-    needs: changes
-    if: needs.changes.outputs.rust == 'true'
+    needs: [changes, private-pr]
+    if: needs.changes.outputs.rust == 'true' && !cancelled() && !failure() && !needs.private-pr.outputs.proof
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
@@ -316,8 +318,8 @@ jobs:
 
   browser-build:
     name: Browser build, WASI tests and case inventory
-    needs: changes
-    if: needs.changes.outputs.browser == 'true'
+    needs: [changes, private-pr]
+    if: needs.changes.outputs.browser == 'true' && !cancelled() && !failure() && !needs.private-pr.outputs.proof
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     outputs:
@@ -378,7 +380,7 @@ jobs:
   browser:
     name: Browser client (${{ matrix.suite }})
     needs: [changes, browser-build]
-    if: needs.changes.outputs.browser == 'true'
+    if: needs.changes.outputs.browser == 'true' && !cancelled() && needs.browser-build.result == 'success'
     runs-on: ubuntu-24.04
     # PRs and pushes exercise both engines. Manual release checks include the full ordinary suite.
     strategy:
@@ -440,8 +442,8 @@ jobs:
 
   android:
     name: Android ARM64 and Kotlin bindings
-    needs: changes
-    if: needs.changes.outputs.android == 'true'
+    needs: [changes, private-pr]
+    if: needs.changes.outputs.android == 'true' && !cancelled() && !failure() && !needs.private-pr.outputs.proof
     runs-on: ubuntu-24.04
     timeout-minutes: 150
     env:
@@ -524,8 +526,8 @@ jobs:
 
   android-arm32:
     name: Android ARMv7
-    needs: changes
-    if: needs.changes.outputs.android == 'true'
+    needs: [changes, private-pr]
+    if: needs.changes.outputs.android == 'true' && !cancelled() && !failure() && !needs.private-pr.outputs.proof
     runs-on: ubuntu-24.04
     timeout-minutes: 150
     env:
@@ -539,7 +541,7 @@ jobs:
   android-gradle:
     name: Android (${{ matrix.task }})
     needs: [changes, android, android-arm32]
-    if: needs.changes.outputs.android == 'true'
+    if: needs.changes.outputs.android == 'true' && !cancelled() && needs.android.result == 'success' && needs.android-arm32.result == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     strategy:
@@ -590,8 +592,8 @@ jobs:
 
   android-test-apks:
     name: Android emulator APKs
-    needs: [changes, native-pr]
-    if: needs.changes.outputs.android == 'true' && !cancelled() && !failure() && !needs.native-pr.outputs.proof
+    needs: [changes, private-pr]
+    if: needs.changes.outputs.android == 'true' && !cancelled() && !failure() && !needs.private-pr.outputs.proof
     runs-on: ubuntu-24.04
     outputs:
       manifest: ${{ steps.apks.outputs.manifest }}
@@ -699,8 +701,8 @@ jobs:
 
   ios-build:
     name: iOS simulator build
-    needs: [changes, native-pr]
-    if: needs.changes.outputs.ios == 'true' && !cancelled() && !failure() && !needs.native-pr.outputs.proof
+    needs: [changes, private-pr]
+    if: needs.changes.outputs.ios == 'true' && !cancelled() && !failure() && !needs.private-pr.outputs.proof
     runs-on: macos-26
     timeout-minutes: 180
     outputs:
@@ -852,8 +854,8 @@ jobs:
 
   macos:
     name: macOS (Build & Tests)
-    needs: [changes, native-pr]
-    if: needs.changes.outputs.macos == 'true' && !cancelled() && !failure() && !needs.native-pr.outputs.proof
+    needs: [changes, private-pr]
+    if: needs.changes.outputs.macos == 'true' && !cancelled() && !failure() && !needs.private-pr.outputs.proof
     runs-on: macos-26
     timeout-minutes: 120
     steps:
@@ -947,7 +949,7 @@ jobs:
     permissions:
       contents: read
       statuses: read
-    needs: [changes, native-pr, submissions, fast-gate, rust-core-and-matrix, rust-histories, rust-checks, browser-build, browser, android, android-arm32, android-gradle, android-test-apks, android-installed, ios-build, ios, macos]
+    needs: [changes, private-pr, submissions, fast-gate, rust-core-and-matrix, rust-histories, rust-checks, browser-build, browser, android, android-arm32, android-gradle, android-test-apks, android-installed, ios-build, ios, macos]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -963,9 +965,9 @@ jobs:
         run: mkdir receipts staging
       - name: Collect test receipts from this attempt
         if: >-
-          needs.changes.outputs.browser == 'true' ||
-          (!needs.native-pr.outputs.proof && (needs.changes.outputs.ios == 'true' ||
-          needs.changes.outputs.macos == 'true' || needs.changes.outputs.android == 'true'))
+          needs.private-pr.outputs.proof == '' && (needs.changes.outputs.browser == 'true' ||
+          needs.changes.outputs.ios == 'true' || needs.changes.outputs.macos == 'true' ||
+          needs.changes.outputs.android == 'true')
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           pattern: receipt-${{ github.run_attempt }}-*
@@ -973,17 +975,17 @@ jobs:
           merge-multiple: false
 
       - name: Collect both history groups from this attempt
-        if: needs.changes.outputs.rust == 'true'
+        if: needs.changes.outputs.rust == 'true' && needs.private-pr.outputs.proof == ''
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           pattern: history-part-${{ github.run_attempt }}-*
           path: ${{ runner.temp }}/history-parts
           merge-multiple: false
       - name: Verify every history and all 620 seeds
-        if: needs.changes.outputs.rust == 'true'
+        if: needs.changes.outputs.rust == 'true' && needs.private-pr.outputs.proof == ''
         run: python3 -IB scripts/contracts/histories.py "$RUNNER_TEMP/histories" --collect "$RUNNER_TEMP/history-parts"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        if: needs.changes.outputs.rust == 'true'
+        if: needs.changes.outputs.rust == 'true' && needs.private-pr.outputs.proof == ''
         with:
           name: histories-${{ github.run_attempt }}
           path: ${{ runner.temp }}/histories

@@ -143,10 +143,10 @@ and run identity before using the record. Full qualification uses separate
 ### Private workers for trusted PRs
 
 Push normally. All Actions jobs, including CI Status, stay on GitHub-hosted
-runners. For the first attempt on a same-repository PR into main, **Native
+runners. For the first attempt on a same-repository PR into main, **Private
 PR verification** can accept results from a separately installed controller.
 It makes outbound requests only. No public workflow can send it commands.
-Keep [the controller policy](../scripts/contracts/native_pr.py) and the
+Keep [the controller policy](../scripts/contracts/private_pr.py) and the
 installed copy under separate review. Changes to the workflow or verification
 interfaces use hosted workers until the operator reviews and pins them locally.
 
@@ -161,18 +161,34 @@ hosted path. If no worker claims the job in 45 seconds, CI runs the complete
 hosted plan. Once accepted, failure or a lost result blocks the attempt.
 Use **Re-run all jobs** to get a fresh hosted run.
 
-The Mac uses one incremental simulator build, six disposable clones of
-blank devices and a separate macOS test build. The Linux worker builds
-one pair of Android emulator APKs and checks them on fresh phone and tablet
-emulators in parallel. The controller verifies the full device inventories,
-allowed skips, app digests and distinct destinations locally. It retains
-the raw receipts privately and publishes their SHA-256 digest as a
+The controller takes the whole selected platform plan or leaves it to
+GitHub. It starts Apple checks immediately. Linux work shares a CPU budget
+and waits for enough available memory, shared memory and disk space.
+If Cargo cannot resolve the locked dependencies for the offline jobs
+before acceptance, the plan stays hosted. Each worker reuses build outputs
+but produces fresh results for this attempt.
+
+- The Mac uses one incremental simulator build, six disposable clones of
+  blank devices and a separate macOS test build.
+- Android builds one APK pair for fresh phone and tablet emulators. A
+  separate checkout builds both ARM libraries and the Kotlin bindings,
+  runs JVM tests and lint, and verifies the unsigned release APK. Gradle
+  can reuse lint analysis when its inputs match. Each run regenerates the
+  report and checks the results.
+- Rust runs the workspace, feature matrix, service and household checks.
+  The controller checks each command log and all 620 simulation seeds.
+- The browser worker runs the WASI checks, lists the cases and tests
+  the same bundle in Chromium and WebKit, including invitation links.
+
+The controller checks the device inventories, allowed skips, build digests,
+destinations and [Linux results](../scripts/contracts/private_results.py).
+It retains the raw receipts privately and posts their SHA-256 digest as a
 [commit status](https://docs.github.com/en/rest/commits/statuses) on the
-tested merge. The status context includes the run, attempt and selected
-platforms. CI Status independently checks the publisher, context, merge
-and digest before accepting the local verdict. It does not download the
-private receipts. Rust, browser, Android ARM and Gradle checks stay hosted.
-Private results never qualify a build for release.
+tested merge. The context binds the run, attempt and exact worker set.
+CI Status independently checks the publisher, context, merge, push history,
+worker count and digest. It trusts the controller to verify the private
+receipts. Change detection, Fast Gate, submission checks and CI Status
+always run on GitHub. Private results never qualify a build for release.
 
 ### Hosted platform jobs
 

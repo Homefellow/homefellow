@@ -1,4 +1,4 @@
-"""Read the trusted native verifier's result for this exact PR merge and attempt."""
+"""Read the trusted PR verifier's result for this exact PR merge and attempt."""
 import json
 import os
 from pathlib import Path
@@ -13,8 +13,24 @@ REPOSITORY_ID = 1511930208
 # copy of this list and never imports policy from a PR.
 REPORTER = 41305919
 TRUSTED = frozenset({REPORTER})
-NATIVE = {"android", "ios", "macos"}
-JOBS = {"android-test-apks", "android-installed", "ios-build", "ios", "macos"}
+# Cover only these reviewed job groups. A new platform or new job
+# must have a worker and corresponding validation before it can move.
+WORKERS = {
+    "android": ("android", "arm"),
+    "browser": ("browser",),
+    "ios": ("ios",),
+    "macos": ("macos",),
+    "rust": ("rust",),
+}
+JOBS = frozenset({
+    "android", "android-arm32", "android-gradle", "android-test-apks", "android-installed",
+    "browser-build", "browser", "ios-build", "ios", "macos",
+    "rust-core-and-matrix", "rust-histories", "rust-checks",
+})
+
+
+def worker_names(areas):
+    return {worker for area in areas for worker in WORKERS[area]}
 
 
 def eligible(event, env):
@@ -47,7 +63,7 @@ def trusted_pushes(events, branch, head):
 
 
 def context(run_id, attempt, areas):
-    return f"native-pr/v1/{run_id}/{attempt}/" + ",".join(sorted(areas))
+    return f"private-pr/v2/{run_id}/{attempt}/" + ",".join(sorted(worker_names(areas)))
 
 
 def status(rows, key, sha):
@@ -56,15 +72,17 @@ def status(rows, key, sha):
     for row in rows:
         if row["context"] == key and (row.get("creator") or {}).get("id") == REPORTER:
             if row["url"] != f"https://api.github.com/repos/{REPOSITORY}/statuses/{sha}":
-                raise ValueError("Unexpected native result URL")
+                raise ValueError("Unexpected private result URL")
             if row["state"] == "pending":
                 return "pending"
             report = row["description"] or ""
             if row["state"] == "success" and re.fullmatch(
-                    r"Verified [0-9a-f]{64} [1-9][0-9]* passed, [0-9]+ skipped in [0-9]+s", report):
+                    r"Verified [0-9a-f]{64} [1-9][0-9]* workers? in [0-9]+s", report):
+                if int(report.split()[2]) != len(key.split("/")[-1].split(",")):
+                    raise ValueError("Wrong worker count")
                 print(report)
                 return report.split()[1]
-            raise ValueError("Native verification failed or returned an invalid result")
+            raise ValueError("Private verification failed or returned an invalid result")
     return None
 
 
@@ -95,37 +113,37 @@ def wait(areas, lookup=read, clock=time.monotonic, sleep=time.sleep):
         if not claimed and clock() - start >= 45:
             return None
         if clock() - start >= 30 * 60:
-            raise TimeoutError("Native result missing after acceptance. Re-run all jobs on hosted runners.")
+            raise TimeoutError("Private result missing after acceptance. Re-run all jobs on hosted runners.")
         sleep(10 if claimed else 4)
 
 
 def verified(needs, selected):
     """Consume the bridge separately so protected integration evidence stays unchanged."""
-    gate = needs.pop("native-pr")
-    areas = selected & NATIVE
+    gate = needs.pop("private-pr")
     proof = gate.get("outputs", {}).get("proof")
     if gate["result"] not in ("success", "skipped"):
-        raise ValueError("Native PR verification did not complete")
+        raise ValueError("Private PR verification did not complete")
     if not proof:
         return set()
     event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
-    if (gate["result"] != "success" or not areas or not eligible(event, os.environ)
-            or not re.fullmatch(r"[0-9a-f]{64}", proof) or read(areas) != proof):
-        raise ValueError("Missing or inconsistent native PR evidence")
+    if (gate["result"] != "success" or not selected or not selected <= WORKERS.keys()
+            or not eligible(event, os.environ) or not re.fullmatch(r"[0-9a-f]{64}", proof)
+            or read(selected) != proof):
+        raise ValueError("Missing or inconsistent private PR evidence")
     head = event["pull_request"]["head"]
     history = query("activity?" + urlencode(dict(ref="refs/heads/" + head["ref"], per_page=100)))
     if not trusted_pushes(history, head["ref"], head["sha"]):
         raise ValueError("Untrusted or superseded PR branch")
-    print("Verified native receipt digest", proof, "for", sorted(areas))
-    return areas
+    print("Verified private receipt digest", proof, "for", sorted(selected))
+    return selected
 
 
 if __name__ == "__main__":
-    areas = {k for k, value in json.loads(os.environ["PLAN"]).items() if k in NATIVE and value == "true"}
-    if areas and eligible(json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text()), os.environ):
+    areas = {k for k, value in json.loads(os.environ["PLAN"]).items() if value == "true"}
+    if areas and areas <= WORKERS.keys() and eligible(json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text()), os.environ):
         proof = wait(areas)
         if proof:
-            print("Controller verified the native receipts. SHA-256", proof)
+            print("Controller verified the private receipts. SHA-256", proof)
             with open(os.environ["GITHUB_OUTPUT"], "a") as out:
                 print("proof=" + proof, file=out)
         else:

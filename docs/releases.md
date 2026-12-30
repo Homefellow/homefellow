@@ -369,14 +369,18 @@ pinning an earlier client and the separation between inspection and delivery.
 A move counts as a deletion and an addition. Apple edits build both native targets.
 An empty diff or an unfamiliar input selects all jobs. The final check independently
 computes the selection, requires the planner and fast checks, and accepts a skipped platform job only when
-excluded or covered by [verified private PR work](environments.md#private-workers-for-trusted-prs). A new PR update cancels the previous run on that PR.
+excluded or covered by [verified private PR work](environments.md#private-workers-for-trusted-prs).
+On a trusted first attempt, the private controller can cover all selected
+platforms together. The hosted gate verifies the report for the current
+merge and exact worker set. This path cannot produce release evidence.
+A new PR update cancels the previous run on that PR.
 Pushes, scheduled checks and manual candidates each have a separate group.
 A guide-only result cannot establish that previous code passed or qualify
 a promotion. Use full manual CI on the exact candidate for release review.
 Rehearse the decision
 locally with `python3 -I -m unittest discover -s scripts/contracts -p test_ci.py`.
 The browser build records the locked inputs, exact Node version, WASI
-and output digests and independently enumerates the cases. Each selected
+and output digests and independently enumerates the cases. Each hosted browser
 job downloads the same attempt’s bundle, checks its manifest against
 the build job, and verifies the bundle again after testing. Selected PR, queue and push jobs
 run both engines on the smoke list. Manual and scheduled full client runs also split the ordinary

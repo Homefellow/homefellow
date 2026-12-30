@@ -183,7 +183,10 @@ def outputs(selected):
 
 def verify(needs, selected, *, external_jobs=frozenset()):
     expected = {"changes": "success", "fast-gate": "success", "submissions": "success"}
-    expected.update({job: "success" if area in selected and job not in external_jobs else "skipped" for job, area in JOBS.items()})
+    expected.update({
+        job: "success" if area in selected and job not in external_jobs else "skipped"
+        for job, area in JOBS.items()
+    })
     if set(needs) != set(expected):
         raise ValueError(f"unexpected or missing jobs: {set(needs) ^ set(expected)}")
     for job, wanted in expected.items():
@@ -222,10 +225,10 @@ def main():
                 print(f"{area}={value}", file=output)
     else:
         sys.path.insert(0, str(Path(__file__).resolve().parent))
-        import native_pr
+        import private_pr
         needs = json.loads(os.environ["CI_NEEDS"])
-        external = native_pr.verified(needs, selected)
-        jobs = verified_jobs(needs, selected, external_jobs=native_pr.JOBS if external else set())
+        external = private_pr.verified(needs, selected)
+        jobs = verified_jobs(needs, selected, external_jobs=private_pr.JOBS if external else set())
         sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools/harness"))
         from fixtures import ci_run
         from receipts import verify as verify_receipts
