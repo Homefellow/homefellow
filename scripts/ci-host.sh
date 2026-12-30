@@ -56,7 +56,18 @@ case "$GITHUB_JOB" in
         sdkmanager "platforms;android-37.2" "build-tools;36.0.0" "build-tools;36.1.0" "ndk;$ANDROID_NDK_VERSION"
         ;;
     android-installed)
-        sdkmanager "platform-tools" "emulator" "system-images;android-36;google_apis;x86_64"
+        sdkmanager "platform-tools" "emulator"
+        # A truncated image ZIP can fail during extraction. sdkmanager checks
+        # the previous download against the package checksum before reusing it.
+        image="system-images;android-36;google_apis;x86_64"
+        for attempt in 1 2 3; do
+            if sdkmanager "$image" && [[ -s "$ANDROID_HOME/${image//;/\/}/system.img" ]]; then
+                break
+            fi
+            echo "Android system image installation failed (attempt $attempt of 3)" >&2
+            if [[ $attempt == 3 ]]; then exit 1; fi
+            sleep "$((5 * attempt))"
+        done
         sudo chown "$(id -u)" /dev/kvm
         ;;
 esac
