@@ -43,6 +43,34 @@ jobs:
           PR_HEAD: ${{ github.event.pull_request.head.sha }}
         run: python3 -I scripts/contracts/ci.py plan
 
+  # The private controller only makes outbound requests. This workflow cannot
+  # submit commands to it. Missing capacity leaves the hosted jobs selected.
+  native-pr:
+    name: Native PR verification
+    needs: changes
+    if: >-
+      github.event_name == 'pull_request' && github.run_attempt == 1 &&
+      github.repository_id == '1511930208' &&
+      github.event.pull_request.head.repo.id == github.event.repository.id &&
+      github.base_ref == 'main' &&
+      (needs.changes.outputs.ios == 'true' || needs.changes.outputs.macos == 'true' || needs.changes.outputs.android == 'true')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    permissions:
+      contents: read
+      statuses: read
+    outputs:
+      proof: ${{ steps.native.outputs.proof }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - id: native
+        env:
+          PLAN: ${{ toJSON(needs.changes.outputs) }}
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -IB scripts/contracts/native_pr.py
+
   submissions:
     uses: ./.github/workflows/bench-submissions.yml
 
@@ -562,8 +590,8 @@ jobs:
 
   android-test-apks:
     name: Android emulator APKs
-    needs: changes
-    if: needs.changes.outputs.android == 'true'
+    needs: [changes, native-pr]
+    if: needs.changes.outputs.android == 'true' && !cancelled() && !failure() && !needs.native-pr.outputs.proof
     runs-on: ubuntu-24.04
     outputs:
       manifest: ${{ steps.apks.outputs.manifest }}
@@ -619,7 +647,7 @@ jobs:
     env:
       ANDROID_NDK_VERSION: "29.0.14206865"
     needs: [changes, android-test-apks]
-    if: needs.changes.outputs.android == 'true'
+    if: needs.changes.outputs.android == 'true' && !cancelled() && needs.android-test-apks.result == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     strategy:
@@ -671,8 +699,8 @@ jobs:
 
   ios-build:
     name: iOS simulator build
-    needs: changes
-    if: needs.changes.outputs.ios == 'true'
+    needs: [changes, native-pr]
+    if: needs.changes.outputs.ios == 'true' && !cancelled() && !failure() && !needs.native-pr.outputs.proof
     runs-on: macos-26
     timeout-minutes: 180
     outputs:
@@ -769,7 +797,7 @@ jobs:
   ios:
     name: iOS (${{ matrix.profile }}, ${{ matrix.shard }})
     needs: [changes, ios-build]
-    if: needs.changes.outputs.ios == 'true'
+    if: needs.changes.outputs.ios == 'true' && !cancelled() && needs.ios-build.result == 'success'
     runs-on: macos-26
     timeout-minutes: 180
     strategy:
@@ -824,8 +852,8 @@ jobs:
 
   macos:
     name: macOS (Build & Tests)
-    needs: changes
-    if: needs.changes.outputs.macos == 'true'
+    needs: [changes, native-pr]
+    if: needs.changes.outputs.macos == 'true' && !cancelled() && !failure() && !needs.native-pr.outputs.proof
     runs-on: macos-26
     timeout-minutes: 120
     steps:
@@ -916,7 +944,10 @@ jobs:
 
   ci-status:
     name: CI Status
-    needs: [changes, submissions, fast-gate, rust-core-and-matrix, rust-histories, rust-checks, browser-build, browser, android, android-arm32, android-gradle, android-test-apks, android-installed, ios-build, ios, macos]
+    permissions:
+      contents: read
+      statuses: read
+    needs: [changes, native-pr, submissions, fast-gate, rust-core-and-matrix, rust-histories, rust-checks, browser-build, browser, android, android-arm32, android-gradle, android-test-apks, android-installed, ios-build, ios, macos]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -931,7 +962,10 @@ jobs:
       - name: Reserve clean download folders
         run: mkdir receipts staging
       - name: Collect test receipts from this attempt
-        if: needs.changes.outputs.browser == 'true' || needs.changes.outputs.ios == 'true' || needs.changes.outputs.macos == 'true' || needs.changes.outputs.android == 'true'
+        if: >-
+          needs.changes.outputs.browser == 'true' ||
+          (!needs.native-pr.outputs.proof && (needs.changes.outputs.ios == 'true' ||
+          needs.changes.outputs.macos == 'true' || needs.changes.outputs.android == 'true'))
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           pattern: receipt-${{ github.run_attempt }}-*
@@ -960,6 +994,7 @@ jobs:
         env:
           PR_BASE: ${{ github.event.pull_request.base.sha }}
           PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          GH_TOKEN: ${{ github.token }}
           CI_NEEDS: ${{ toJSON(needs) }}
         run: python3 -I scripts/contracts/ci.py verify
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

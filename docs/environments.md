@@ -140,7 +140,43 @@ record their platform skips. Check the workflow conclusion, expected jobs
 and run identity before using the record. Full qualification uses separate
 `verified-jobs-<attempt>` records and the candidate artifacts.
 
-On PRs the [iPhone and iPad suites](clients.md#installed-checks) share
+### Private workers for trusted PRs
+
+Push normally. All Actions jobs, including CI Status, stay on GitHub-hosted
+runners. For the first attempt on a same-repository PR into main, **Native
+PR verification** can accept results from a separately installed controller.
+It makes outbound requests only. No public workflow can send it commands.
+Keep [the controller policy](../scripts/contracts/native_pr.py) and the
+installed copy under separate review. Changes to the workflow or verification
+interfaces use hosted workers until the operator reviews and pins them locally.
+
+The controller checks the numeric repository, PR author, original and current
+run actors, and GitHub’s branch activity back to creation. It fetches the
+current merge ref and checks both parents, including the current main tip.
+Agents pushing under the owner's account qualify. A different bot needs
+explicit approval by numeric account ID in both copies of the policy.
+A Git author string, PR label or bot suffix grants no access. Forks,
+unverifiable histories, reruns, merge groups, pushes and candidates use the
+hosted path. If no worker claims the job in 45 seconds, CI runs the complete
+hosted plan. Once accepted, failure or a lost result blocks the attempt.
+Use **Re-run all jobs** to get a fresh hosted run.
+
+The Mac uses one incremental simulator build, six disposable clones of
+blank devices and a separate macOS test build. The Linux worker builds
+one pair of Android emulator APKs and checks them on fresh phone and tablet
+emulators in parallel. The controller verifies the full device inventories,
+allowed skips, app digests and distinct destinations locally. It retains
+the raw receipts privately and publishes their SHA-256 digest as a
+[commit status](https://docs.github.com/en/rest/commits/statuses) on the
+tested merge. The status context includes the run, attempt and selected
+platforms. CI Status independently checks the publisher, context, merge
+and digest before accepting the local verdict. It does not download the
+private receipts. Rust, browser, Android ARM and Gradle checks stay hosted.
+Private results never qualify a build for release.
+
+### Hosted platform jobs
+
+On hosted PRs the [iPhone and iPad suites](clients.md#installed-checks) share
 one Debug build. Each size uses two hosted Macs, one for household entry
 and one for the rest of the tests. Each worker boots one fresh simulator.
 CI Status compares the combined results for each size with Xcode’s full

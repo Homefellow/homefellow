@@ -181,9 +181,9 @@ def outputs(selected):
     return {area: str(area in selected).lower() for area in sorted(ALL)}
 
 
-def verify(needs, selected):
+def verify(needs, selected, *, external_jobs=frozenset()):
     expected = {"changes": "success", "fast-gate": "success", "submissions": "success"}
-    expected.update({job: "success" if area in selected else "skipped" for job, area in JOBS.items()})
+    expected.update({job: "success" if area in selected and job not in external_jobs else "skipped" for job, area in JOBS.items()})
     if set(needs) != set(expected):
         raise ValueError(f"unexpected or missing jobs: {set(needs) ^ set(expected)}")
     for job, wanted in expected.items():
@@ -194,9 +194,9 @@ def verify(needs, selected):
         raise ValueError("missing or inconsistent planner outputs")
 
 
-def verified_jobs(needs, selected):
+def verified_jobs(needs, selected, *, external_jobs=frozenset()):
     """Retain the planner and required outcomes without exporting other job outputs."""
-    verify(needs, selected)
+    verify(needs, selected, external_jobs=external_jobs)
     results = {name: {"result": job["result"]} for name, job in needs.items()}
     results["changes"]["outputs"] = needs["changes"]["outputs"]
     return results
@@ -221,7 +221,11 @@ def main():
             for area, value in outputs(selected).items():
                 print(f"{area}={value}", file=output)
     else:
-        jobs = verified_jobs(json.loads(os.environ["CI_NEEDS"]), selected)
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import native_pr
+        needs = json.loads(os.environ["CI_NEEDS"])
+        external = native_pr.verified(needs, selected)
+        jobs = verified_jobs(needs, selected, external_jobs=native_pr.JOBS if external else set())
         sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools/harness"))
         from fixtures import ci_run
         from receipts import verify as verify_receipts
@@ -229,7 +233,7 @@ def main():
         run = ci_run(revision)
         event = os.environ["GITHUB_EVENT_NAME"]
         full = event in ("workflow_dispatch", "schedule")
-        verify_receipts(Path("receipts"), selected, revision, run, full=full, split_ios=event == "pull_request")
+        verify_receipts(Path("receipts"), selected - external, revision, run, full=full, split_ios=event == "pull_request")
         if not selected:
             message = ("Guide-only checks passed. No platform or household tests ran. "
                        "This result provides no evidence for earlier code, promotion or release.")

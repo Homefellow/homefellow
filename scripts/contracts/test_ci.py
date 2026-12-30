@@ -362,7 +362,7 @@ echo "$@" >> commands
     def test_workflow_wiring(self):
         workflow = Path(".github/workflows/ci.yml").read_text().split("\njobs:\n")[1]
         jobs = set(re.findall(r"^  ([\w-]+):$", workflow, re.M))
-        self.assertEqual(jobs, set(self.needs(ci.ALL)) | {"ci-status"})
+        self.assertEqual(jobs, set(self.needs(ci.ALL)) | {"ci-status", "native-pr"})
         final = workflow.split("\n  ci-status:\n")[1]
         self.assertEqual(set(re.search(r"needs: \[(.+)\]", final)[1].split(", ")), jobs - {"ci-status"})
         self.assertIn("if: always()", final)
@@ -726,7 +726,7 @@ test "$4" != "$FAIL"
             for forbidden in ("self-hosted", "pull_request_target", "secrets.", ": write", "HF_EXCHANGE",
                               "actions/cache@", "continue-on-error:", "workflow_run:"):
                 self.assertNotIn(forbidden, workflow, path)
-            for action in re.findall(r"uses: (\S+)", workflow):
+            for action in re.findall(r"\buses: (\S+)", workflow):
                 if action.startswith("./"):
                     self.assertTrue(Path(action).is_file())
                 elif action.startswith("actions/cache/"):
