@@ -35,21 +35,36 @@ final class FormSheetKeyboardUITests: XCTestCase {
 
         // The docked keyboard can remain in the tree below the window. The pinned
         // Add button follows the sheet as it resizes, even when Place is off screen.
-        let window = app.frame
         func waitForKeyboard(visible: Bool, line: UInt = #line) {
             var previous: CGRect?
             let settled = NSPredicate { _, _ in
-                let onScreen = keyboard.exists && !keyboard.frame.intersection(window).isEmpty
-                guard onScreen == visible else {
+                // Separate queries can span different layouts and each can take
+                // several seconds on a busy runner. Sample both in one snapshot.
+                guard let screen = try? app.snapshot(), !screen.frame.isEmpty else {
                     previous = nil
                     return false
                 }
-                let frame = add.frame
+                var onScreen = false
+                var frame: CGRect?
+                func visit(_ item: XCUIElementSnapshot) {
+                    if item.elementType == .keyboard && !item.frame.intersection(screen.frame).isEmpty {
+                        onScreen = true
+                    }
+                    if item.elementType == .button && item.label == "Add to today" {
+                        frame = item.frame
+                    }
+                    for child in item.children { visit(child) }
+                }
+                visit(screen)
+                guard onScreen == visible, let frame, !frame.isEmpty else {
+                    previous = nil
+                    return false
+                }
                 defer { previous = frame }
-                return !frame.isEmpty && frame == previous
+                return frame == previous
             }
             let ready = XCTNSPredicateExpectation(predicate: settled, object: nil)
-            XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 5), .completed,
+            XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 15), .completed,
                            "Expected a settled form with keyboard visible: \(visible). "
                            + "Alerts: \(app.alerts.count), orientation: \(XCUIDevice.shared.orientation.rawValue)", line: line)
         }
