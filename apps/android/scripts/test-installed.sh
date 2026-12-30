@@ -2,11 +2,19 @@
 # Run on a Linux KVM host with the SDK image installed and two debug APKs built.
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
+if [[ $# == 1 && $1 == --mixed ]]; then
+    profiles=(mixed)
+elif [[ $# == 1 && -n $1 ]]; then
+    profiles=(phone tablet)
+elif [[ $# == 2 && -n $1 && $1 != --mixed && ( $2 == phone || $2 == tablet ) ]]; then
+    profiles=("$2")
+else
+    echo "usage: $0 OUTPUT_DIR [phone|tablet] | --mixed" >&2
+    exit 64
+fi
 export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
 python3 -IB apps/android/scripts/verify-assets.py apps/android/app/build/outputs/apk/debug/app-debug.apk
-profiles=(phone tablet)
-if [[ ${1:?expected a receipt folder or --mixed} == --mixed ]]; then
-    profiles=(mixed)
+if [[ $1 == --mixed ]]; then
     apk=apps/android/app/build/outputs/apk/debug/app-debug.apk
     previous=$apk
     if [[ -n ${HF_ANDROID_PREVIOUS_APK:-} || -n ${HF_ANDROID_PREVIOUS_SHA256:-} ]]; then

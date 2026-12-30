@@ -159,7 +159,7 @@ class Strict(unittest.TestCase):
         self.write("tested-web-2/client.json", dict(common, **suites["plan"]))
         for tablet in (True, False):
             profile = "android-tablet" if tablet else "android-phone"
-            self.write(f"receipts/receipt-2-android/{profile}.json", dict(
+            self.write(f"receipts/receipt-2-{profile}/{profile}.json", dict(
                 common, profile=profile, builds={key: "a" * 64 for key in gate.receipts.APKS},
                 complete=True, abi="x86_64", sdk=36, density=320, destination="hf_" + profile,
                 size="2560x1600" if tablet else "1080x2400",

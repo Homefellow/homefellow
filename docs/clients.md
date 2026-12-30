@@ -1739,10 +1739,12 @@ for a full receipt.
 For Android, build the x86_64 core, `:app:assembleDebug` and
 `:app:assembleDebugAndroidTest`. On a Linux KVM host with the API 36 Google APIs
 image run `apps/android/scripts/test-installed.sh "$TMPDIR"` with a private
-output directory. Each result lists APK hashes, device dimensions and the
-executed instrumentation cases. A skipped JNI test fails the run. These tests
-use temporary folders, a scripted model and a simulated provider. The emulator
-and simulator lanes do not qualify physical notification delivery or live accounts.
+output directory to run both profiles in sequence. Append `phone` or `tablet` to
+run a single profile as CI does on separate workers. Each result lists APK
+hashes, device dimensions and the executed instrumentation cases. A skipped
+JNI test fails the run. These tests use temporary folders, a scripted model
+and a simulated provider. The emulator and simulator lanes do not qualify
+physical notification delivery or live accounts.
 
 ### Apple backup delivery
 

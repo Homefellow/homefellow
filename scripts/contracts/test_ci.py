@@ -382,7 +382,8 @@ echo "$@" >> commands
         self.assertIn("needs: [changes, browser-build]", workflow)
         self.assertIn("needs.browser-build.outputs.manifest", workflow)
         self.assertIn('["smoke","1","2","3","4","5","6"]', workflow)
-        for group in ("ios-${{ steps.tests.outputs.key }}", "macos", "android", "browser-plan", "browser-${{ matrix.suite }}"):
+        for group in ("ios-${{ steps.tests.outputs.key }}", "macos", "android-${{ matrix.profile }}",
+                      "browser-plan", "browser-${{ matrix.suite }}"):
             self.assertIn("name: receipt-${{ github.run_attempt }}-" + group, workflow)
         for job, area in ci.JOBS.items():
             block = workflow.split(f"\n  {job}:\n")[1]

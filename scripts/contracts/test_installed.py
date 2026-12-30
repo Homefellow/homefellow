@@ -161,10 +161,14 @@ class Evidence(unittest.TestCase):
             receipts.verify(root, set(), self.revision, self.attempt)
             with self.assertRaisesRegex(ValueError, "files"):
                 require()
-            folder = root / "receipt-2-android"
-            folder.mkdir()
             phone, tablet = self.android(False), self.android(True)
-            (folder / "android-phone.json").write_text(json.dumps(phone))
+            phone_dir = root / "receipt-2-android-phone"
+            phone_dir.mkdir()
+            (phone_dir / "android-phone.json").write_text(json.dumps(phone))
+            with self.assertRaisesRegex(ValueError, "files"):
+                require()
+            folder = root / "receipt-2-android-tablet"
+            folder.mkdir()
             path = folder / "android-tablet.json"
             for partial in ({"run": {**self.attempt, key: "3"}} for key in self.attempt):
                 path.write_text(json.dumps({**tablet, **partial}))

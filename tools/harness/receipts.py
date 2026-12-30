@@ -101,8 +101,8 @@ def verify(folder, selected, revision, context, full=False, split_ios=False):
     prefix = "receipt-" + context["attempt"] + "-"
 
     def receipt(area, key):
-        # Each mobile Apple job owns one artifact. Check both sizes together below.
-        group = f"ios-{key}" if area == "ios" else area
+        # Android keys already include the platform. Each mobile job owns one artifact.
+        group = {"ios": f"ios-{key}", "android": key}.get(area, area)
         return f"{prefix}{group}/{key}.json"
 
     expected = {receipt(area, key) for area, keys in groups.items() for key in keys}

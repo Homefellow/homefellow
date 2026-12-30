@@ -213,8 +213,9 @@ Nightly require the [first-release controls](upgrade-fixtures.md) for the
 declared initial version. The historical rehearsal needs its own reviewed
 plan and source ancestry. Retain the actual artifacts for installed checks.
 
-The full Android job also runs `apps/android/scripts/test-installed.sh --mixed`
-on a new disposable tablet emulator with a debug APK and a separate CLI peer.
+In manual and scheduled CI the tablet job also runs
+`apps/android/scripts/test-installed.sh --mixed` on a new disposable tablet
+emulator with a debug APK and a separate CLI peer.
 It installs over the offline household twice, replays a save and checks file
 bytes, pending edits and both authors' Undo. Locally, set both
 `HF_ANDROID_PREVIOUS_APK` and `HF_ANDROID_PREVIOUS_SHA256` to exercise an
