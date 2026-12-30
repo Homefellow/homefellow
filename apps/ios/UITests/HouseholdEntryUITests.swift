@@ -2,13 +2,12 @@ import XCTest
 
 /// Follow the actual navigation links and pickers, including back and reopening a reviewed area.
 final class HouseholdEntryUITests: XCTestCase {
-    private func launch(_ place: String, phoneOnly: Bool = true, searchToken: UUID? = nil) throws -> XCUIApplication {
+    private func launch(_ place: String, phoneOnly: Bool = true) throws -> XCUIApplication {
         try XCTSkipUnless(!phoneOnly || UIDevice.current.userInterfaceIdiom == .phone, "Uses the iPhone catalog")
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchEnvironment["HFPreviewAtPlace"] = "1"
         app.launchArguments = ["-HFPreview", "YES", "-HFPlace", place]
-        if let searchToken { app.launchEnvironment["HFPreviewSearchToken"] = searchToken.uuidString }
         app.launch()
         if place == "home-empty" {
             // The seeded household also has area buttons. Only interact once
@@ -882,26 +881,6 @@ final class HouseholdEntryUITests: XCTestCase {
         XCTAssertTrue(result.waitForExistence(timeout: 6))
     }
 
-    // Let a SwiftUI result row appear before starting the first accessibility query.
-    // Only the actual Pilot button can pass the check. Both steps share the original timeout.
-    private func launchPilotSearch(file: StaticString = #filePath, line: UInt = #line) throws -> (XCUIApplication, XCUIElement) {
-        let token = UUID()
-        let appeared = XCTDarwinNotificationExpectation(notificationName: "org.homefellow.preview.search.\(token.uuidString)")
-        let app = try launch("add-search-pilot", phoneOnly: false, searchToken: token)
-        let start = ProcessInfo.processInfo.systemUptime
-        let result = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Honda Pilot'")).firstMatch
-        let received = XCTWaiter.wait(for: [appeared], timeout: max(0, start + 12 - ProcessInfo.processInfo.systemUptime)) == .completed
-        let checked = ProcessInfo.processInfo.systemUptime
-        let remaining = start + 12 - checked
-        let found = received && remaining > 0 && result.wait(for: \.isHittable, toEqual: true, timeout: remaining)
-        let ended = ProcessInfo.processInfo.systemUptime
-        print("add-search signal=\(received) wait-ms=\(Int((checked - start) * 1000)) "
-            + "hittable=\(found) check-ms=\(Int((ended - checked) * 1000))")
-        let reason = !received ? "No search row signal" : remaining <= 0 ? "Search budget exhausted" : "Pilot button not hittable"
-        XCTAssertTrue(found, "\(reason). \(searchDiagnostic(app))", file: file, line: line)
-        return (app, result)
-    }
-
     // Read one snapshot only after failure. Report fixed states without printing screen content.
     private func searchDiagnostic(_ app: XCUIApplication) -> String {
         guard let root = try? app.snapshot() else { return "snapshot=unavailable" }
@@ -922,7 +901,10 @@ final class HouseholdEntryUITests: XCTestCase {
     }
 
     func testBackToSearchCanResumeOrDiscardOnlyTheChangedDraft() throws {
-        let (app, result) = try launchPilotSearch()
+        let app = try launch("add-search-pilot", phoneOnly: false)
+        let result = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Honda Pilot'")).firstMatch
+        XCTAssertTrue(result.wait(for: \.isHittable, toEqual: true, timeout: 12),
+                      "Pilot button not hittable. \(searchDiagnostic(app))")
         result.tap()
         let year = app.buttons["2022"].firstMatch
         XCTAssertTrue(year.waitForExistence(timeout: 6))

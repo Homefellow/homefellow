@@ -11,7 +11,11 @@ final class PersonalPagesUITests: XCTestCase {
     private func launch(_ place: String, voice: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-HFPreview", "YES", "-HFPreviewAllApps", "YES", "-HFPlace", place]
-        if voice { app.launchArguments += ["-HFVoiceStage", "YES"] }
+        if voice {
+            // Open directly on Ask so the voice stage doesn't overlap the launch transition.
+            app.launchEnvironment["HFPreviewAtPlace"] = "1"
+            app.launchArguments += ["-HFVoiceStage", "YES"]
+        }
         app.launch()
         return app
     }
@@ -27,9 +31,10 @@ final class PersonalPagesUITests: XCTestCase {
     func testVoiceStageReturnsToTheSameChat() throws {
         let app = launch("ask", voice: true)
         let back = app.buttons["ask:back-to-chat"].firstMatch
-        XCTAssertTrue(back.waitForExistence(timeout: 25))
+        XCTAssertTrue(back.existsOrWait(timeout: 25))
         XCTAssertTrue(app.staticTexts["Tomorrow at 10 am, at Paws & Claws."].existsOrWait(timeout: 5))
         try shot("voice")
+        back.waitForTapTarget(in: app)
         back.tap()
         XCTAssertTrue(back.waitForNonExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Ask about the Riveras"].firstMatch.existsOrWait(timeout: 8))
