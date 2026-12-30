@@ -1012,10 +1012,15 @@ final class HouseholdEntryUITests: XCTestCase {
     func testAirFilterAsksForTheUnitBeforeShowingBrands() throws {
         let app = try launch("home-filter")
         let unit = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Add a furnace'")).firstMatch
-        XCTAssertTrue(unit.existsOrWait(timeout: 12))
-        unit.tap()
         let brand = app.buttons["Carrier"].firstMatch
-        XCTAssertTrue(brand.waitForExistence(timeout: 6))
+        XCTAssertTrue(unit.existsOrWait(timeout: 12))
+        unit.waitForTapTarget(in: app)
+        XCTAssertFalse(brand.exists, "Brands appeared before a unit was chosen")
+        unit.tap()
+        // Choosing the unit replaces the Air filter sheet. Carrier also sells air conditioners.
+        let furnace = app.navigationBars["Furnace"].firstMatch
+        XCTAssertTrue(furnace.existsOrWait(timeout: 12), "Furnace did not open. Unit picker still visible: \(unit.exists)")
+        XCTAssertTrue(brand.existsOrWait(timeout: 6))
     }
 
     func testPetCareLinksOnlyTheSelectedPet() throws {
