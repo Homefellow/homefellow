@@ -68,7 +68,8 @@ final class NewHouseholdUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Not now"].firstMatch.waitForExistence(timeout: 30))
         try shot("week")
         tap("Not now", onCurrentPage: true)
-        if family { XCTAssertTrue(app.staticTexts["Invite Jo"].firstMatch.existsOrWait(timeout: 10)) }
+        let invitation = family ? "Invite Jo" : "Add another device"
+        XCTAssertTrue(app.staticTexts[invitation].firstMatch.existsOrWait(timeout: 10))
         try shot("bring")
         tap("Go to Today")
         XCTAssertTrue(app.buttons["Apps"].firstMatch.waitForExistence(timeout: 25))

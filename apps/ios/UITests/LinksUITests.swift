@@ -22,11 +22,11 @@ final class LinksUITests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.buttons["Add"].firstMatch.waitForExistence(timeout: 60), app.debugDescription)
         let note = app.staticTexts["You're already in the Riveras."]
-        for link in ["homefellow://join?invite=hf1-abc123-def456-mailbox", "https://homefellow.org/join#hf1-abc123-def456-mailbox"] {
-            open(link, in: app)
-            XCTAssertTrue(note.waitForExistence(timeout: 20), "\(link): \(app.debugDescription)")
-            // The note goes after eight seconds; the next link brings it back.
-            XCTAssertTrue(note.waitForNonExistence(timeout: 15), app.debugDescription)
-        }
+        open("homefellow://join?invite=hf1-abc123-def456-mailbox", in: app)
+        XCTAssertTrue(note.waitForExistence(timeout: 20), app.debugDescription)
+        // Wait out the first banner so it cannot satisfy the web link assertion.
+        XCTAssertTrue(note.waitForNonExistence(timeout: 15), app.debugDescription)
+        open("https://homefellow.org/join#hf1-abc123-def456-mailbox", in: app)
+        XCTAssertTrue(note.waitForExistence(timeout: 20), app.debugDescription)
     }
 }

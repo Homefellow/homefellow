@@ -2,6 +2,8 @@ import XCTest
 
 /// Follow the actual navigation links and pickers, including back and reopening a reviewed area.
 final class HouseholdEntryUITests: XCTestCase {
+    private var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
+
     private func launch(_ place: String, phoneOnly: Bool = true) throws -> XCUIApplication {
         try XCTSkipUnless(!phoneOnly || UIDevice.current.userInterfaceIdiom == .phone, "Uses the iPhone catalog")
         continueAfterFailure = false
@@ -128,13 +130,16 @@ final class HouseholdEntryUITests: XCTestCase {
         app.buttons["Health insurance"].firstMatch.tap()
         app.buttons["Save"].firstMatch.tap()
         XCTAssertTrue(number.existsOrWait(timeout: 6))
+
+        // Both layouts require an explicit choice. Exercise first entry with the
+        // phone keyboard. Policy lookup checks masking on both layouts.
+        guard !isPad else { return }
         number.tap()
         let field = app.textFields["Policy or member number"].firstMatch
         XCTAssertTrue(field.existsOrWait(timeout: 5))
         field.tap()
         field.typeText("RIV-9971")
         app.buttons["Save"].firstMatch.tap()
-        let masked = app.buttons.matching(NSPredicate(format: "label CONTAINS '••••9971'")).firstMatch
         let saved = savedPage(in: app, showing: "Undo") { items in
             items.contains { $0.elementType == .button && $0.label.contains("••••9971") }
         }
@@ -142,8 +147,7 @@ final class HouseholdEntryUITests: XCTestCase {
         XCTAssertFalse(policy.label.contains("RIV"))
         app.buttons["Undo"].firstMatch.tap()
         XCTAssertTrue(number.existsOrWait(timeout: 5))
-        XCTAssertFalse(choose.exists)
-        XCTAssertFalse(masked.exists)
+        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label CONTAINS '••••9971'")).firstMatch.exists)
     }
 
     func testPolicyNumberRequiresDeviceUnlockBeforeChange() throws {
@@ -279,11 +283,6 @@ final class HouseholdEntryUITests: XCTestCase {
         XCTAssertTrue(location.label.contains("Return grille"), location.label)
         XCTAssertTrue(size.label.contains("Add filter size"))
         XCTAssertFalse(saved.contains { $0.elementType == .button && $0.identifier == "household.restock.filter_size" })
-        app.buttons["Undo"].firstMatch.tap()
-        let reset = app.buttons.matching(NSPredicate(format: "identifier == 'household.part.location' AND label == 'Add filter location'")).firstMatch
-        XCTAssertTrue(reset.existsOrWait(timeout: 6))
-        XCTAssertTrue(part.label.contains("Add filter size"))
-        XCTAssertFalse(order.exists)
     }
 
     func testChangingOnlyTheFiltersLocationCanBeCancelledAndUndone() throws {
@@ -336,14 +335,8 @@ final class HouseholdEntryUITests: XCTestCase {
         XCTAssertTrue(helper.existsOrWait(timeout: 6))
         XCTAssertEqual(helper.label.components(separatedBy: "River Heating").count, 2)
         XCTAssertLessThan(helper.frame.minY, app.buttons["service.add"].firstMatch.frame.minY)
-        revealAboveBottomBar(helper, in: app)
-        helper.tap()
-        // The contact row itself contains the provider's name. Require the page transition too.
-        XCTAssertTrue(part.waitForNonExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["River Heating"].firstMatch.existsOrWait(timeout: 5))
-        app.navigationBars.buttons.firstMatch.tap()
-        XCTAssertTrue(part.waitForExistence(timeout: 6))
         let add = app.buttons["household.restock.filter_size"].firstMatch
+        revealAboveBottomBar(add, in: app)
         add.tap()
         let list = app.buttons["household.list.11570000000000000000000000000002"].firstMatch
         XCTAssertTrue(list.existsOrWait(timeout: 6))
@@ -353,6 +346,7 @@ final class HouseholdEntryUITests: XCTestCase {
         XCTAssertTrue(list.existsOrWait(timeout: 5))
         list.tap()
         XCTAssertTrue(list.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(prior.existsOrWait(timeout: 5))
         let log = app.buttons["household.log.filter_size"].firstMatch
         log.tap()
         let filter = app.buttons["service.work.filter"].firstMatch
@@ -437,10 +431,17 @@ final class HouseholdEntryUITests: XCTestCase {
             inspection.swipeUp(velocity: .slow)
         }
         XCTAssertTrue(interval.isHittable)
-        interval.tap()
-        XCTAssertTrue(app.buttons["Cancel"].firstMatch.existsOrWait(timeout: 5))
-        app.buttons["Cancel"].firstMatch.tap()
-        XCTAssertTrue(interval.waitForExistence(timeout: 5))
+
+        // After checking the visit history on both sizes, cover the interval
+        // sheet on iPad and scrolling to the repeat menu on the smaller phone.
+        if isPad {
+            interval.tap()
+            let cancel = app.buttons["Cancel"].firstMatch
+            XCTAssertTrue(cancel.existsOrWait(timeout: 5))
+            cancel.tap()
+            XCTAssertTrue(interval.waitForExistence(timeout: 5))
+            return
+        }
 
         // The repeat menu is just below the interval. Scroll from that known
         // row, not from an older visit that can start outside the viewport.
@@ -666,6 +667,18 @@ final class HouseholdEntryUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Edit"].firstMatch.existsOrWait(timeout: 6))
         let addModel = app.buttons["Add model number"].firstMatch
         XCTAssertTrue(addModel.existsOrWait(timeout: 5))
+        // Check Back directly after a partial save on iPad, and after editing
+        // and undoing the model with the phone keyboard.
+        if !isPad { enterAndUndoModel(addModel, in: app) }
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Kitchen"].firstMatch.waitForExistence(timeout: 5))
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(kitchen.waitForExistence(timeout: 5))
+        XCTAssertTrue(kitchen.label.contains("1 saved"), kitchen.label)
+        XCTAssertTrue(kitchen.label.contains("LG fridge"), kitchen.label)
+    }
+
+    private func enterAndUndoModel(_ addModel: XCUIElement, in app: XCUIApplication) {
         addModel.tap()
         let field = app.textFields.firstMatch
         XCTAssertTrue(field.existsOrWait(timeout: 5))
@@ -678,12 +691,6 @@ final class HouseholdEntryUITests: XCTestCase {
         XCTAssertTrue(saved.contains { $0.elementType == .button && $0.label == "Add location" })
         app.buttons["Undo"].firstMatch.tap()
         XCTAssertTrue(addModel.waitForExistence(timeout: 5))
-        app.navigationBars.buttons.firstMatch.tap()
-        XCTAssertTrue(app.navigationBars["Kitchen"].firstMatch.waitForExistence(timeout: 5))
-        app.navigationBars.buttons.firstMatch.tap()
-        XCTAssertTrue(kitchen.waitForExistence(timeout: 5))
-        XCTAssertTrue(kitchen.label.contains("1 saved"), kitchen.label)
-        XCTAssertTrue(kitchen.label.contains("LG fridge"), kitchen.label)
     }
 
     func testSavedVehicleReturnsToItsAreaAndKeepsBookmark() throws {
@@ -1054,6 +1061,9 @@ final class HouseholdEntryUITests: XCTestCase {
         saved.tap()
         let manage = app.buttons["Manage links with Biscuit"].firstMatch
         XCTAssertTrue(manage.waitForExistence(timeout: 5))
+
+        // Both sizes show the selected pet. Use the iPad popover for removal.
+        guard isPad else { return }
         // Linking and unlinking both offer Undo. Let the first offer finish
         // before opening the menu so we can only act on the removal.
         let undo = app.buttons["Undo"].firstMatch

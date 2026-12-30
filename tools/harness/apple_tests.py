@@ -256,7 +256,8 @@ def main():
                 # Keep the full setup UI independent of both rate-limit windows.
                 ui = stack.enter_context(mailbox(binary, tmp / "ui"))
                 env["TEST_RUNNER_HF_SETUP_PORT"] = ui.split(":")[-1]
-                env["TEST_RUNNER_HF_SETUP_FAMILY"] = "1"
+                # Exercise both onboarding routes, keeping the extra keyboard work on the phone.
+                env["TEST_RUNNER_HF_SETUP_FAMILY"] = "1" if profile == "phone" else "0"
             # Start all mailboxes before first-boot migration puts the host under load.
             destination, model, system = stack.enter_context(simulator(profile, args.reduced_motion))
             env["TEST_RUNNER_HF_DISPOSABLE_NOTIFICATIONS"] = "1"
