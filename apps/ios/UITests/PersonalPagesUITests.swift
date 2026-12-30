@@ -94,16 +94,18 @@ final class PersonalPagesUITests: XCTestCase {
         let remaining = max(0, deadline - ProcessInfo.processInfo.systemUptime)
         XCTAssertTrue(modes.waitForExistence(timeout: remaining), calendarSelectorDiagnostic(app))
         if pad {
-            // The window can already be wide while the selector is still moving.
             app.turn(to: .landscapeLeft)
-            modes.buttons["Week"].waitForTapTarget(in: app)
         }
+        // The toolbar can expose its segments before the phone's navigation
+        // transition or the tablet's rotation has settled. Tap Week only once.
+        modes.buttons["Week"].waitForTapTarget(in: app)
         // Check all modes before rotating back. XCTest can spend a minute
         // waiting for each subsequent tap to settle after iPad rotation.
         for label in (pad ? ["Week", "Agenda", "Month"] : ["Week", "Month", "Agenda"]) {
             let tab = modes.buttons[label]
             tab.tap()
-            XCTAssertTrue(tab.wait(for: \.isSelected, toEqual: true, timeout: 5))
+            XCTAssertTrue(tab.wait(for: \.isSelected, toEqual: true, timeout: 5),
+                          "Expected \(label). " + calendarSelectorDiagnostic(app))
             try shot("calendar-\(label.lowercased())")
             if pad && label == "Month" {
                 // Let the mode change finish before starting another rotation.
@@ -124,8 +126,14 @@ final class PersonalPagesUITests: XCTestCase {
         let destinations = ["Today": "today", "Planner": "planner", "Ask": "ask", "Household": "household", "Apps": "apps"]
         var tabs = Set<String>(), selected = Set<String>()
         var segmented = false
+        var selectedMode = "none"
         func visit(_ element: XCUIElementSnapshot) {
-            if element.elementType == .segmentedControl { segmented = true }
+            if element.elementType == .segmentedControl {
+                segmented = true
+                for button in element.children where button.isSelected {
+                    if ["Agenda", "Week", "Month"].contains(button.label) { selectedMode = button.label }
+                }
+            }
             if element.elementType == .button, let tab = destinations[element.label] {
                 tabs.insert(tab)
                 if element.isSelected { selected.insert(tab) }
@@ -144,7 +152,7 @@ final class PersonalPagesUITests: XCTestCase {
         } else {
             navigation = "destination=unknown shell=unknown"
         }
-        return "calendar-selector snapshot=answered \(navigation) segmented=\(segmented ? "yes" : "no")"
+        return "calendar-selector snapshot=answered \(navigation) segmented=\(segmented ? "yes" : "no") mode=\(selectedMode)"
     }
 
     func testTheTabletRailStaysAvailableAcrossApps() throws {

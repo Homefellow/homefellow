@@ -369,6 +369,9 @@ final class TodayLayoutUITests: XCTestCase {
         }
         let add = app.textFields.matching(NSPredicate(format: "placeholderValue == 'Add to Groceries'")).firstMatch
         XCTAssertTrue(add.existsOrWait(timeout: 10), app.debugDescription)
+        // Only the phone pushes a detail page. Switching tabs mid-push can
+        // leave XCTest waiting a minute for the navigation animation.
+        if !isPad { add.waitForTapTarget(in: app) }
         shot("groceries")
         app.buttons["Household"].firstMatch.tap()
         XCTAssertTrue(app.buttons["Add to Household"].firstMatch.existsOrWait(timeout: 10))
