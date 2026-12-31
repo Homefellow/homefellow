@@ -209,21 +209,3 @@ fn an_older_build_takes_lists_chores_and_screens_and_agrees() {
     let rebuilt = a.rebuild(dir.path().join("r.sqlite")).unwrap();
     assert!(diff(&a, &rebuilt).is_empty(), "{:?}", diff(&a, &rebuilt));
 }
-
-/// Writes `tests/fixtures/before-lists.sqlite`: run once, on the build before lists, with
-/// `cargo test -p homefellow-core write_before_lists_fixture -- --ignored`.
-#[test]
-#[ignore]
-fn write_before_lists_fixture() {
-    let path = concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/tests/fixtures/before-lists.sqlite"
-    );
-    let _ = std::fs::remove_file(path);
-    let time = clock_at_start();
-    let mut a = Store::open(path, opts(&time, 1)).unwrap();
-    take(&mut a, &(0..entries().len()).collect::<Vec<_>>());
-    a.conn
-        .execute_batch("PRAGMA wal_checkpoint(TRUNCATE);")
-        .unwrap();
-}

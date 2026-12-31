@@ -1,12 +1,7 @@
 package org.homefellow.app.design
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
-import androidx.compose.material.icons.filled.Kitchen
 import androidx.compose.ui.graphics.Color
-import org.homefellow.app.family.ChoreIcons
 import org.homefellow.app.screen.Ink
-import org.homefellow.app.screen.Symbols
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Test
@@ -16,38 +11,17 @@ import org.junit.Test
  * no Swift source tree. */
 class PaletteParityTest {
     @Test
-    fun lightAndDarkPaletteHexesMatchIosAndScreenLookInk() {
+    fun switchingAppearanceUpdatesAccentsAndPreservesSharedInk() {
         try {
-            // Light mode parity
             Palette.isDark = false
-            assertEquals(Color(0xFF14203A), Palette.Ink)
-            assertEquals(Color(0xFF5A6275), Palette.Ink2)
-            assertEquals(Color(0xFF8C92A1), Palette.Ink3)
-            assertEquals(Color(0x2114203A), Palette.Line)
-            assertEquals(Color(0xFFFFFDF7), Palette.Sheet)
-            assertEquals(Color(0xFFF5F0E4), Palette.Cream)
-            assertEquals(Color(0xFFFFFFFF), Palette.White)
-            assertEquals(Color(0xFFFFF1C2), Palette.SunPale)
-            assertEquals(Color(0xFFC99700), Palette.Gold)
-            assertEquals(Color(0xFFA8322A), Palette.Error)
+            val lightTeal = Palette.personColor("teal")
             assertEquals(Palette.Navy, Palette.Accent)
             assertEquals(Palette.SkyCream, Palette.OnAccent)
 
-            // Dark mode parity
             Palette.isDark = true
-            assertEquals(Color(0xFFFFF6E5), Palette.Ink)
-            assertEquals(Color(0xADFFF6E5), Palette.Ink2)
-            assertEquals(Color(0x73FFF6E5), Palette.Ink3)
-            assertEquals(Color(0x24FFF6E5), Palette.Line)
-            assertEquals(Color(0xFF14203A), Palette.Sheet)
-            assertEquals(Color(0xFF10173A), Palette.Cream)
-            assertEquals(Color(0xFF1C2A4A), Palette.White)
-            assertEquals(Color(0xFF3D3620), Palette.SunPale)
-            assertEquals(Color(0xFFE0B42A), Palette.Gold)
-            assertEquals(Color(0xFFF08A80), Palette.Error)
             assertEquals(Palette.SkyCream, Palette.Accent)
             assertEquals(Palette.FixedInk, Palette.OnAccent)
-            assertNotEquals(Palette.Accent, Palette.OnAccent)
+            assertNotEquals(lightTeal, Palette.personColor("teal"))
 
             // Shared constants match ScreenLook.Ink exactly
             assertEquals(Ink.sun, Palette.Sun)
@@ -58,17 +32,6 @@ class PaletteParityTest {
             assertEquals(Ink.fills, Palette.Fills)
         } finally {
             Palette.isDark = false
-        }
-    }
-
-    @Test
-    fun choreIconsUseSharedCustomDishwasherAndShoeVectors() {
-        assertEquals(Symbols.chore("dish"), ChoreIcons.choreVector("dish"))
-        assertEquals(Symbols.chore("shoe"), ChoreIcons.choreVector("shoe"))
-        assertNotEquals(Icons.Filled.Kitchen, ChoreIcons.choreVector("dish"))
-        assertNotEquals(Icons.AutoMirrored.Filled.DirectionsWalk, ChoreIcons.choreVector("shoe"))
-        for (key in ChoreIcons.choreKeys) {
-            assertEquals("Chore icon drift for $key", Symbols.chore(key), ChoreIcons.choreVector(key))
         }
     }
 

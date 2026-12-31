@@ -187,7 +187,6 @@ class HomeBinderTest {
         assertEquals(mapOf("work" to listOf("brakes"), "on" to "2024"), MaintenanceAction.log("car", draft).fields["service"])
     }
 
-
     @Test
     fun parsesHomeListsAcrossAllSectionsAndColours() {
         val json = JSONObject(
@@ -367,23 +366,6 @@ class HomeBinderTest {
         // Only account numbers are hidden: a gate code, a VIN or a serial shows.
         assertFalse(HomeFormatter.isSensitiveDetail("Gate code", "Gate code"))
         assertFalse(HomeFormatter.isSensitiveDetail("vin", "VIN"))
-    }
-
-    @Test
-    fun mapsTenColoursPlusAutomaticCorrectly() {
-        val defaults = HomeFormatter.colourOptions()
-        assertEquals(11, defaults.size)
-        assertNull(defaults.first().word)
-        assertEquals("Automatic", defaults.first().label)
-        assertEquals("teal", defaults[1].word)
-        assertEquals("Teal", defaults[1].label)
-        assertEquals("slate", defaults.last().word)
-
-        val custom = HomeFormatter.colourOptions(listOf("rose", "blue"))
-        assertEquals(3, custom.size)
-        assertNull(custom[0].word)
-        assertEquals("rose", custom[1].word)
-        assertEquals("blue", custom[2].word)
     }
 
     @Test

@@ -9,11 +9,16 @@ import sys
 
 JOBS = {
     "rust-core-and-matrix": "rust",
+    "rust-histories": "rust",
+    "rust-checks": "rust",
     "browser-build": "browser",
     "browser": "browser",
     "android": "android",
+    "android-arm32": "android",
+    "android-gradle": "android",
     "android-test-apks": "android",
     "android-installed": "android",
+    "ios-build": "ios",
     "ios": "ios",
     "macos": "macos",
 }
@@ -84,23 +89,44 @@ def changed(base, head=None):
 
 def main_base(revision):
     """Return the exact prior main from an ordinary protected integration push."""
-    repo = os.environ.get("GITHUB_REPOSITORY")
-    ref = "refs/heads/main"
-    env = os.environ
-    if (env.get("GITHUB_REF_PROTECTED") != "true" or env.get("GITHUB_REF") != ref
-            or not repo):
-        return None
     try:
-        event = json.loads(Path(env["GITHUB_EVENT_PATH"]).read_text())
-        repository = event["repository"]
-        if (event["ref"] == ref and event["after"] == revision == event["head_commit"]["id"]
-                and all(event[key] is False for key in ("created", "deleted", "forced"))
-                and repository["full_name"] == repo and repository["private"] is False
-                and repository["fork"] is False and str(repository["id"]) == env["GITHUB_REPOSITORY_ID"]):
-            return event["before"]
+        event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
+        return push_base(event, os.environ, revision)
     except (KeyError, OSError, TypeError, ValueError):
-        pass
+        return None
+
+
+def push_base(event, env, revision):
+    ref = "refs/heads/main"
+    repository = event["repository"]
+    if (env.get("GITHUB_REF_PROTECTED") == "true" and env.get("GITHUB_REF") == ref
+            and event["ref"] == ref and event["after"] == revision == event["head_commit"]["id"]
+            and all(event[key] is False for key in ("created", "deleted", "forced"))
+            and env.get("GITHUB_REPOSITORY") and repository["full_name"] == env["GITHUB_REPOSITORY"]
+            and repository["private"] is False
+            and repository["fork"] is False and str(repository["id"]) == env["GITHUB_REPOSITORY_ID"]
+            and re.fullmatch("[0-9a-f]{40}", event["before"])):
+        return event["before"]
     return None
+
+
+def reviewed_merge(base, revision):
+    """The previous main and the reviewed tip must be the only parents of this exact tree."""
+    merge = subprocess.check_output(["git", "rev-list", "--parents", "-1", "HEAD"], text=True).split()
+    if len(merge) != 3 or merge[:2] != [revision, base]:
+        return False
+    trees = subprocess.check_output(["git", "rev-parse", "HEAD^{tree}", "HEAD^2^{tree}"], text=True).split()
+    return len(trees) == 2 and trees[0] == trees[1]
+
+
+def main_selection(base, revision):
+    # Never reuse platform-specific PR exclusions for an integration push.
+    if not reviewed_merge(base, revision):
+        return ALL
+    paths = changed(base, revision)
+    if not paths or not set(paths) <= MAIN_GUIDES:
+        return ALL
+    return select(paths, base=base, head=revision)
 
 
 def ordinary_guides(paths, tree):
@@ -153,32 +179,24 @@ def selection():
         return ALL
     if not base or not revision:
         return ALL
-    merge = subprocess.check_output(["git", "rev-list", "--parents", "-1", "HEAD"], text=True).split()
-    if event == "pull_request" and merge != [revision, base, os.environ.get("PR_HEAD")]:
-        raise ValueError("Pull request event does not match the tested merge")
-    if len(merge) != 3 or merge[:2] != [revision, base]:
-        return ALL
-    paths = changed(base, revision)
     if event == "push":
-        # A main push must carry exactly the reviewed tip's tree. Never reuse
-        # platform-specific PR exclusions for code or maintenance pushes.
-        if not paths or not set(paths) <= MAIN_GUIDES:
-            return ALL
-        trees = subprocess.check_output(
-            ["git", "rev-parse", "HEAD^{tree}", "HEAD^2^{tree}"], text=True
-        ).split()
-        if len(trees) != 2 or trees[0] != trees[1]:
-            return ALL
-    return select(paths, base=base, head=revision)
+        return main_selection(base, revision)
+    merge = subprocess.check_output(["git", "rev-list", "--parents", "-1", "HEAD"], text=True).split()
+    if merge != [revision, base, os.environ.get("PR_HEAD")]:
+        raise ValueError("Pull request event does not match the tested merge")
+    return select(changed(base, revision), base=base, head=revision)
 
 
 def outputs(selected):
     return {area: str(area in selected).lower() for area in sorted(ALL)}
 
 
-def verify(needs, selected):
+def verify(needs, selected, *, external_jobs=frozenset()):
     expected = {"changes": "success", "fast-gate": "success", "submissions": "success"}
-    expected.update({job: "success" if area in selected else "skipped" for job, area in JOBS.items()})
+    expected.update({
+        job: "success" if area in selected and job not in external_jobs else "skipped"
+        for job, area in JOBS.items()
+    })
     if set(needs) != set(expected):
         raise ValueError(f"unexpected or missing jobs: {set(needs) ^ set(expected)}")
     for job, wanted in expected.items():
@@ -189,12 +207,16 @@ def verify(needs, selected):
         raise ValueError("missing or inconsistent planner outputs")
 
 
-def verified_jobs(needs, selected):
+def verified_jobs(needs, selected, *, external_jobs=frozenset()):
     """Retain the planner and required outcomes without exporting other job outputs."""
-    verify(needs, selected)
+    verify(needs, selected, external_jobs=external_jobs)
     results = {name: {"result": job["result"]} for name, job in needs.items()}
     results["changes"]["outputs"] = needs["changes"]["outputs"]
     return results
+
+
+def split_ios(event, ref):
+    return event == "pull_request" or (event == "push" and ref == "refs/heads/main")
 
 
 def decision_file(event, ref):
@@ -216,14 +238,21 @@ def main():
             for area, value in outputs(selected).items():
                 print(f"{area}={value}", file=output)
     else:
-        jobs = verified_jobs(json.loads(os.environ["CI_NEEDS"]), selected)
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import private_pr
+        needs = json.loads(os.environ["CI_NEEDS"])
+        external, proof = private_pr.verified(needs, selected)
+        covered = {job for job in private_pr.JOBS if JOBS[job] in external}
+        jobs = verified_jobs(needs, selected, external_jobs=covered)
         sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools/harness"))
         from fixtures import ci_run
         from receipts import verify as verify_receipts
         revision = os.environ["GITHUB_SHA"]
         run = ci_run(revision)
-        full = os.environ["GITHUB_EVENT_NAME"] in ("workflow_dispatch", "schedule")
-        verify_receipts(Path("receipts"), selected, revision, run, full=full)
+        event = os.environ["GITHUB_EVENT_NAME"]
+        full = event in ("workflow_dispatch", "schedule")
+        verify_receipts(Path("receipts"), selected - external, revision, run,
+                        full=full, split_ios=split_ios(event, os.environ.get("GITHUB_REF")))
         if not selected:
             message = ("Guide-only checks passed. No platform or household tests ran. "
                        "This result provides no evidence for earlier code, promotion or release.")
@@ -231,11 +260,14 @@ def main():
             if os.environ.get("GITHUB_STEP_SUMMARY"):
                 with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
                     print(message, file=summary)
-        decision = decision_file(os.environ["GITHUB_EVENT_NAME"], os.environ.get("GITHUB_REF"))
+        decision = decision_file(event, os.environ.get("GITHUB_REF"))
         if decision:
             path = Path(os.environ["RUNNER_TEMP"]) / decision
+            record = dict(revision=revision, run=run, jobs=jobs)
+            if external:
+                record["private"] = dict(areas=sorted(external), digest=proof)
             with path.open("x") as out:
-                json.dump(dict(revision=revision, run=run, jobs=jobs), out, sort_keys=True)
+                json.dump(record, out, sort_keys=True)
         print("Verified required results, receipts and explicit exclusions.")
 
 

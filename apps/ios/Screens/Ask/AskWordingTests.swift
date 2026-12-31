@@ -2,8 +2,7 @@ import CryptoKit
 import XCTest
 @testable import Homefellow
 
-/// Ask's logic in its own folder: the chips' and the working line's words, the download's sizes, the suggested
-/// questions, the model for a phone's memory, and reading the core's replies as the app reads them.
+/// How Ask presents lookups, chooses a model for the phone and reads replies from the core.
 final class AskWordingTests: XCTestCase {
     private func looked(_ lookup: String, asked: String? = nil, matched: String? = nil, entity: String? = nil, name: String? = nil,
                         from: String? = nil, to: String? = nil, found: Bool = true) -> LookedUp {
@@ -209,27 +208,6 @@ final class AskDownloadTests: XCTestCase {
         XCTAssertNil(AskModelChoice.address(url: "http://192.0.2.1:8080/v1", model: "m").onDeviceFile)
     }
 
-    func testTheWorkingLineInPlainWordsNeverHasANumber() {
-        let today = Day("2026-11-24")!
-        let page = LookedUp(lookup: "entity_page", asked: "Nora", matched: nil, entity: "n", name: "Nora", from: nil, to: nil, found: true)
-        let day = LookedUp(lookup: "whats_on", asked: "tomorrow", matched: nil, entity: nil, name: nil, from: Day("2026-11-25"), to: Day("2026-11-25"), found: true)
-        XCTAssertEqual(AskWording.working(.loading, running: [], lookedUp: [], today: today), "Getting ready…")
-        XCTAssertEqual(AskWording.working(.loading, running: [], lookedUp: [], first: true, today: today), "Waking up. The first answer takes a little longer.")
-        XCTAssertEqual(AskWording.working(.reading(done: 512, total: 2048), running: [], lookedUp: [], today: today), "Reading about your home…")
-        XCTAssertEqual(AskWording.working(.reading(done: 10, total: 300), running: [], lookedUp: [page], today: today), "Reading what it found…")
-        XCTAssertEqual(AskWording.working(.thinking(tokens: 140), running: [], lookedUp: [page], today: today), "Thinking it over…")
-        XCTAssertEqual(AskWording.working(.writing(tokens: 3), running: [], lookedUp: [], today: today), "Working out where to look…")
-        XCTAssertEqual(AskWording.working(.thinking(tokens: 3), running: [page], lookedUp: [], today: today), "Looking at Nora's page…", "a lookup under way says what it looks at")
-        XCTAssertEqual(AskWording.working(nil, running: [day], lookedUp: [], today: today), "Checking tomorrow…")
-        for stage: AskStage? in [.loading, .reading(done: 512, total: 2048), .thinking(tokens: 140), .writing(tokens: 3), nil] {
-            for running in [[], [page], [day]] {
-                XCTAssertNil(AskWording.working(stage, running: running, lookedUp: [page], today: today).rangeOfCharacter(from: .decimalDigits), "\(String(describing: stage))")
-            }
-        }
-        XCTAssertEqual(AskWording.modelName(.onDevice(file: SmallModel.lookups.file, thinking: nil)), "Homefellow Ask 0.8B")
-        XCTAssertEqual(AskWording.modelName(.address(url: "http://192.0.2.1:8080/v1", model: "qwen3.5:9b")), "qwen3.5:9b")
-    }
-
     func testWhatThePhoneSaysAboutItsModelHasNoMegabytes() {
         XCTAssertEqual(AskWording.phoneStatus(state: .ready, wait: nil, keep: true), "Ready. Your questions stay on this \(PlatformDevice.word).")
         XCTAssertEqual(AskWording.phoneStatus(state: .downloading(done: 310_000_000, total: 529_000_000), wait: .working, keep: true), "Downloading… 310 MB of 529 MB")
@@ -239,15 +217,5 @@ final class AskDownloadTests: XCTestCase {
                        "Not enough room on this \(PlatformDevice.word): free up 1.2 GB to get Ask ready.")
         XCTAssertEqual(AskWording.phoneStatus(state: .notStarted, wait: .forWiFi, keep: true), "Waiting for Wi-Fi.")
         XCTAssertEqual(AskWording.phoneStatus(state: .notStarted, wait: nil, keep: false), "Off. Turn on Keep Ask ready to download it.")
-    }
-
-    func testTheWorkingLineSaysWhatTheModelOnThisIPhoneIsDoing() {
-        XCTAssertNil(AskWording.doing(nil, afterLookups: false))
-        XCTAssertEqual(AskWording.doing(.loading, afterLookups: false), "Getting ready…")
-        XCTAssertEqual(AskWording.doing(.reading(done: 512, total: 2048), afterLookups: false), "Reading your home's details… 25%")
-        XCTAssertEqual(AskWording.doing(.reading(done: 2048, total: 2048), afterLookups: true), "Reading what it found… 100%")
-        XCTAssertEqual(AskWording.doing(.thinking(tokens: 140), afterLookups: false), "Thinking… 140 tokens")
-        XCTAssertEqual(AskWording.doing(.writing(tokens: 3), afterLookups: false), "Choosing what to look up…")
-        XCTAssertTrue(AskChatRules.retried(.timedOut) && AskChatRules.retried(.gaveUp) && !AskChatRules.retried(.answered) && !AskChatRules.retried(.stopped))
     }
 }

@@ -22,7 +22,8 @@ def seconds(start, end):
 
 def receipts(folder, key):
     """Report only supplied outcomes. An absent upload says nothing about individual cases."""
-    groups = {}
+    rows = defaultdict(list)
+    shards = defaultdict(set)
     for path in sorted(folder.rglob("*.json")):
         data = json.loads(path.read_text())
         run = data["run"]
@@ -31,9 +32,14 @@ def receipts(folder, key):
         if data.get("suite") == "plan":
             continue  # Enumeration is not an execution.
         group = data.get("profile") or "browser-" + data["suite"]
-        if group in groups:
+        shard = data.get("shard")
+        seen = shards[group]
+        if shard in seen or (seen and (shard is None or None in seen)):
             raise ValueError(f"Duplicate {group} for {key}")
-        tests = [(name, result.lower()) for name, result in data["tests"]]
+        seen.add(shard)
+        rows[group].extend((name, result.lower()) for name, result in data["tests"])
+    groups = {}
+    for group, tests in rows.items():
         counts = Counter(name for name, _ in tests)
         groups[group] = dict(
             outcomes=Counter(result for _, result in tests),

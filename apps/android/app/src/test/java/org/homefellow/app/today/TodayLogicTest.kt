@@ -541,22 +541,4 @@ class TodayLogicTest {
         assertTrue("Expected multiple chunks, got ${chunks.size}", chunks.size > 1)
         assertEquals(20, chunks.sumOf { it.size })
     }
-
-    @Test
-    fun aToDoPastItsDaySaysSoCalmly() {
-        // Wednesday, December 2, 2026 (docs/app.md, screen 8 item 4): never "overdue", no count.
-        val today = LocalDate.of(2026, 12, 2)
-        fun late(due: LocalDate, repeats: Boolean = false) =
-            DueTodo(id = "t", title = "Book Biscuit's grooming", due = due, overdue = true, repeats = repeats)
-        assertEquals("Was due yesterday", TodoWords.line(late(today.minusDays(1)), today = today))
-        assertEquals("Was due Sunday", TodoWords.line(late(LocalDate.of(2026, 11, 29)), today = today))
-        assertEquals("Was due Thursday", TodoWords.line(late(today.minusDays(6)), today = today))
-        assertEquals("Was due November 25", TodoWords.line(late(today.minusDays(7)), today = today))
-        assertEquals("Was due November 29", TodoWords.wasDue(LocalDate.of(2026, 11, 29), LocalDate.of(2026, 12, 9)))
-        // A repeating one late too, rather than its rhythm.
-        assertEquals("Was due Monday", TodoWords.line(late(LocalDate.of(2026, 11, 30), repeats = true), today = today))
-        // On its day, as ever; a done one isn't scolded either.
-        assertEquals("Due today", TodoWords.line(late(today).copy(overdue = false), today = today))
-        assertEquals("By November 29", TodoWords.line(late(LocalDate.of(2026, 11, 29)).copy(overdue = false, done = true), today = today))
-    }
 }

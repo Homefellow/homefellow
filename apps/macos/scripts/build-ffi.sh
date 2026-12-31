@@ -38,25 +38,29 @@ step "rust for $target, without the file key store ($features)"
 built_lib="$CARGO_TARGET_DIR/$target/release/$lib"
 
 step "swift bindings"
-(cd "$root" && cargo build --locked --release -p homefellow-ffi --features bindgen --bin uniffi-bindgen)
-rm -rf "$gen/bindings"
-(cd "$root" && "$CARGO_TARGET_DIR/release/uniffi-bindgen" generate \
-    --library "$built_lib" --language swift --out-dir "$gen/bindings")
-if grep -q "func open(folder" "$gen/bindings/homefellow_ffi.swift"; then
+mkdir -p "$gen"
+work=$(mktemp -d "$gen/.ffi.XXXXXX")
+trap 'rm -rf "$work"' EXIT
+(cd "$root" && sh crates/ffi/generate-bindings.sh \
+    --library "$built_lib" --language swift --out-dir "$work/bindings")
+if grep -q "func open(folder" "$work/bindings/homefellow_ffi.swift"; then
     echo "the bindings hold open(folder:), the file key store's way in: built with the wrong features" >&2
     exit 1
 fi
 
 step "xcframework ($target)"
-headers="$gen/headers"
-rm -rf "$headers" "$gen/HomefellowFFI.xcframework"
+headers="$work/headers"
 mkdir -p "$headers"
-cp "$gen/bindings/homefellow_ffiFFI.h" "$headers/"
-cp "$gen/bindings/homefellow_ffiFFI.modulemap" "$headers/module.modulemap"
+cp "$work/bindings/homefellow_ffiFFI.h" "$headers/"
+cp "$work/bindings/homefellow_ffiFFI.modulemap" "$headers/module.modulemap"
 xcodebuild -create-xcframework \
     -library "$built_lib" -headers "$headers" \
-    -output "$gen/HomefellowFFI.xcframework" >/dev/null
-cp "$gen/bindings/homefellow_ffi.swift" "$gen/homefellow_ffi.swift"
+    -output "$work/HomefellowFFI.xcframework" >/dev/null
+
+# Replacing an identical module map or header invalidates every Swift compile.
+# Sync only these products, removing obsolete slices while preserving unchanged files.
+rsync -rc --delete "$work/bindings" "$headers" "$work/HomefellowFFI.xcframework" \
+    "$work/bindings/homefellow_ffi.swift" "$gen/"
 
 step "asset catalog: macOS app icon"
 sh "$app/scripts/assets.sh"

@@ -1,13 +1,21 @@
 """Offline CI rehearsal. No credentials, API calls or branch settings."""
+from contextlib import chdir
+import hashlib
 import json
+import os
 import re
 import subprocess
+import sys
+import tarfile
 import tempfile
+import textwrap
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
 import ci
+import native_cache
+import private_pr
 
 
 class Selection(unittest.TestCase):
@@ -218,6 +226,57 @@ class MergeSelection(unittest.TestCase):
         with patch.object(ci, "main_base", return_value=self.head):
             self.assertEqual(self.plan(GITHUB_EVENT_NAME="push"), ci.ALL)
 
+    def test_private_integration_requires_a_trusted_merge_and_records_its_own_proof(self):
+        # An Apple-only PR must still exercise every platform on main.
+        source = self.root / "apps/ios/example.swift"
+        source.parent.mkdir(parents=True)
+        source.write_text("example")
+        self.git("restore", "--source", self.base, "--staged", "--worktree", self.path.name)
+        self.git("add", "apps")
+        head = self.commit(self.base)
+        merge = self.commit(self.base, head)
+        self.git("update-ref", "HEAD", merge)
+        owner = dict(id=private_pr.REPORTER)
+        repo = dict(id=private_pr.REPOSITORY_ID, full_name=private_pr.REPOSITORY, private=False, fork=False)
+        event = dict(ref="refs/heads/main", before=self.base, after=merge, head_commit=dict(id=merge),
+                     created=False, forced=False, deleted=False, sender=owner, repository=repo)
+        path = self.root / "event.json"
+        path.write_text(json.dumps(event))
+        needs = RequiredResults().needs(ci.ALL)
+        for job in private_pr.JOBS:
+            needs[job]["result"] = "skipped"
+        needs["private-pr"] = dict(result="success", outputs=dict(apple="true", linux="true"))
+        env = dict(GITHUB_EVENT_NAME="push", GITHUB_RUN_ID="51", GITHUB_RUN_ATTEMPT="1",
+                   GITHUB_ACTOR="owner", GITHUB_TRIGGERING_ACTOR="owner", GITHUB_ACTOR_ID=str(owner["id"]),
+                   GITHUB_REF=event["ref"], GITHUB_REF_PROTECTED="true", GITHUB_SHA=merge,
+                   GITHUB_REPOSITORY=repo["full_name"], GITHUB_REPOSITORY_ID=str(repo["id"]),
+                   GITHUB_EVENT_PATH=str(path), CI_NEEDS=json.dumps(needs), RUNNER_TEMP=str(self.root))
+        row = dict(ref=event["ref"], before=self.base, after=merge, activity_type="pr_merge", actor=owner)
+        proof = "c" * 64
+        status = dict(context=private_pr.context(51, 1, ci.ALL, "push"), creator=owner, state="success",
+                      description=f"Verified {proof} 6 workers in 513s",
+                      url=f"https://api.github.com/repos/{private_pr.REPOSITORY}/statuses/{merge}")
+        with chdir(self.root), patch.dict(os.environ, env), patch.object(sys, "argv", ["ci.py", "verify"]), \
+                patch.object(sys, "path", sys.path.copy()), patch.object(private_pr, "query") as query:
+            self.assertTrue(private_pr.eligible(event, env))
+            for change in [dict(forced=True), dict(before=head), dict(sender=dict(id=3))]:
+                self.assertFalse(private_pr.eligible({**event, **change}, env))
+            for change in [dict(GITHUB_RUN_ATTEMPT="2"), dict(GITHUB_REF_PROTECTED="false"),
+                           dict(GITHUB_REF="refs/heads/release/1.0"), dict(GITHUB_EVENT_NAME="schedule")]:
+                self.assertFalse(private_pr.eligible(event, {**env, **change}))
+            for bad in [dict(activity_type="push"), dict(actor=dict(id=2)), dict(before=head), dict(after=head)]:
+                query.side_effect = [[status], [{**row, **bad}]]
+                with self.assertRaisesRegex(ValueError, "trusted main merge"):
+                    ci.main()
+            self.assertFalse((self.root / "integration.json").exists())
+            query.side_effect = [[status], [dict(row, before=merge, after="f"*40), row]]
+            ci.main()
+            decision = json.loads((self.root / "integration.json").read_text())
+            self.assertEqual(decision["revision"], merge)
+            self.assertEqual(decision["private"], dict(areas=sorted(ci.ALL), digest=proof))
+            self.assertEqual(decision["jobs"]["changes"]["outputs"], ci.outputs(ci.ALL))
+            self.assertFalse((self.root / "verified-jobs.json").exists())
+
     def test_push_never_uses_pr_platform_selection(self):
         self.git("restore", "--staged", "--source", self.base, self.path.name)
         web = self.root / "apps/web/client.ts"
@@ -262,21 +321,16 @@ class RequiredResults(unittest.TestCase):
         results["submissions"] = {"result": "success"}
         return results
 
-    def test_pass(self):
-        for selected in (ci.ALL, set(), {"browser", "ios", "macos"}):
-            ci.verify(self.needs(selected), selected)
-
     def test_review_keeps_only_required_outputs(self):
-        needs = self.needs(ci.ALL)
-        needs["browser-build"]["outputs"] = {"extra": "private"}
-        self.assertEqual(ci.verified_jobs(needs, ci.ALL), self.needs(ci.ALL))
-        del needs["android-installed"]
-        with self.assertRaises(ValueError):
-            ci.verified_jobs(needs, ci.ALL)
+        for selected in (ci.ALL, set(), {"browser", "ios", "macos"}):
+            needs = self.needs(selected)
+            needs["browser-build"]["outputs"] = {"extra": "private"}
+            self.assertEqual(ci.verified_jobs(needs, selected), self.needs(selected))
 
     def test_fail(self):
         for job, outcome in [("changes", "failure"), ("macos", "skipped"),
                              ("browser", "failure"), ("macos", "cancelled"),
+                             ("rust-histories", "skipped"), ("android-arm32", "failure"), ("android-gradle", "cancelled"),
                              ("android-test-apks", "skipped"), ("android-installed", "failure"),
                              ("fast-gate", "skipped"), ("fast-gate", "failure")]:
             with self.subTest(job=job, result=outcome), self.assertRaises(ValueError):
@@ -300,7 +354,7 @@ class RequiredResults(unittest.TestCase):
             needs = self.needs(ci.ALL)
             del needs[job]
             with self.assertRaises(ValueError):
-                ci.verify(needs, ci.ALL)
+                ci.verified_jobs(needs, ci.ALL)
         needs = self.needs(ci.ALL)
         del needs["changes"]["outputs"]["macos"]
         with self.assertRaises(ValueError):
@@ -327,23 +381,79 @@ class RequiredResults(unittest.TestCase):
         self.assertIn("path: ${{ runner.temp }}/integration.json", block[1])
         self.assertLess(final.index("ci.py verify"), final.index("integration.json"))
 
+    def test_simulator_archive_matches_the_expected_receipts_without_shipping_release(self):
+        workflow = Path(".github/workflows/ci.yml").read_text()
+        share = workflow.split("- name: Share simulator products from this attempt", 1)[1]
+        script = share.split("run: |\n", 1)[1].split("\n      - uses:", 1)[0]
+        debug = {"build/Build/Products/Debug-iphonesimulator/Homefellow.app/binary",
+                 "build/Build/Products/Homefellow.xctestrun", "build/homefellow-mailbox"}
+        generated = {"Generated/Info.plist"}
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name in debug | generated | {"build/Build/Products/Release-iphonesimulator/Homefellow.app/binary"}:
+                path = root / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text("fixture")
+            for event, ref, split in [
+                ("pull_request", "refs/pull/23/merge", True),
+                ("push", "refs/heads/main", True),
+                ("push", "refs/heads/release/1.0", False),
+                ("schedule", "refs/heads/main", False),
+                ("workflow_dispatch", "refs/heads/main", False),
+                ("merge_group", "refs/heads/gh-readonly-queue/main/example", False),
+            ]:
+                with self.subTest(event=event, ref=ref):
+                    self.assertEqual(ci.split_ios(event, ref), split)
+                    output = root / "outputs"
+                    output.write_text("")
+                    env = dict(os.environ, GITHUB_OUTPUT=str(output), RUNNER_TEMP=tmp, SPLIT_IOS=str(split).lower())
+                    subprocess.run(["bash", "-eo", "pipefail", "-c", script], cwd=tmp, env=env, check=True)
+                    values = dict(line.split("=", 1) for line in output.read_text().splitlines())
+                    self.assertEqual(json.loads(values["shards"]), ["household", "rest"] if split else ["all"])
+                    archive = root / "ios.tgz"
+                    self.assertEqual(values["digest"], hashlib.sha256(archive.read_bytes()).hexdigest())
+                    with tarfile.open(archive) as files:
+                        self.assertEqual({f.name for f in files if f.isfile()}, debug if split else generated)
+
     def test_hosted_apple_profiles_use_distinct_workers_and_records(self):
         workflow = Path(".github/workflows/ci.yml").read_text()
         ios = workflow.split("\n  ios:\n")[1].split("\n  macos:\n")[0]
         self.assertIn("fail-fast: false", ios)
         self.assertIn("profile: [phone, tablet]", ios)
-        self.assertIn("tools/harness/ask_cards.py python3 tools/harness/apple_tests.py", ios)
+        self.assertIn("needs: [changes, ios-build]", ios)
+        self.assertIn("needs.ios-build.outputs.digest", ios)
         self.assertIn('PROFILE: ${{ matrix.profile }}', ios)
-        self.assertIn('"$PROFILE" --revision "$GITHUB_SHA" --output "receipts/$PROFILE.json"', ios)
-        self.assertIn("path: receipts/${{ matrix.profile }}.json", ios)
-        self.assertEqual(ios.count("matrix.profile == 'phone' &&"), 2)
-        self.assertIn("sh build.sh --debug-only", ios)
-        self.assertIn("sh build.sh\n", ios)
+        self.assertIn("path: receipts/${{ steps.tests.outputs.key }}.json", ios)
+        step = ios.split("- name: Installed ", 1)[1].split("run: |\n", 1)[1].split("\n      - uses:", 1)[0]
+        with tempfile.TemporaryDirectory() as tmp:
+            python = Path(tmp, "python3")
+            python.write_text('''#!/bin/bash
+set -eu
+printf '%s\\n' "$@" >> commands
+''')
+            python.chmod(0o700)
+            for shard in ("household", "rest", "all"):
+                for profile in ("phone", "tablet"):
+                    with self.subTest(shard=shard, profile=profile), tempfile.TemporaryDirectory() as root:
+                        env = dict(os.environ, GITHUB_OUTPUT="output", GITHUB_SHA="tested-sha", PROFILE=profile,
+                                   SHARD=shard, PATH=tmp + ":" + os.environ["PATH"])
+                        subprocess.run(["bash", "-ec", textwrap.dedent(step)], env=env, cwd=root, check=True, timeout=10)
+                        key = profile if shard == "all" else f"{profile}-{shard}"
+                        flags = [] if shard == "all" else ["--no-video"]
+                        self.assertEqual(Path(root, "output").read_text().strip(), f"key={key}")
+                        self.assertEqual(Path(root, "commands").read_text().splitlines(),
+                                         ["tools/harness/ask_cards.py", "python3", "tools/harness/apple_tests.py",
+                                          profile, "--shard", shard, *flags, "--revision", "tested-sha",
+                                          "--output", f"receipts/{key}.json"])
+        build = workflow.split("\n  ios-build:\n")[1].split("\n  ios:\n")[0]
+        self.assertIn("sh scripts/build-ffi.sh aarch64-apple-ios-sim", build)
+        self.assertIn("sh build.sh\n", build)
+        self.assertIn("name: staging-ios-", build)
 
     def test_workflow_wiring(self):
         workflow = Path(".github/workflows/ci.yml").read_text().split("\njobs:\n")[1]
         jobs = set(re.findall(r"^  ([\w-]+):$", workflow, re.M))
-        self.assertEqual(jobs, set(self.needs(ci.ALL)) | {"ci-status"})
+        self.assertEqual(jobs, set(self.needs(ci.ALL)) | {"ci-status", "private-pr"})
         final = workflow.split("\n  ci-status:\n")[1]
         self.assertEqual(set(re.search(r"needs: \[(.+)\]", final)[1].split(", ")), jobs - {"ci-status"})
         self.assertIn("if: always()", final)
@@ -363,16 +473,257 @@ class RequiredResults(unittest.TestCase):
         self.assertIn("needs: [changes, browser-build]", workflow)
         self.assertIn("needs.browser-build.outputs.manifest", workflow)
         self.assertIn('["smoke","1","2","3","4","5","6"]', workflow)
-        for group in ("ios-${{ matrix.profile }}", "macos", "android", "browser-plan", "browser-${{ matrix.suite }}"):
+        for group in ("ios-${{ steps.tests.outputs.key }}", "macos", "android-${{ matrix.profile }}",
+                      "browser-plan", "browser-${{ matrix.suite }}"):
             self.assertIn("name: receipt-${{ github.run_attempt }}-" + group, workflow)
         for job, area in ci.JOBS.items():
             block = workflow.split(f"\n  {job}:\n")[1]
             self.assertIn(f"if: needs.changes.outputs.{area} == 'true'", block.split("    runs-on:")[0])
 
 
+class NativeCache(unittest.TestCase):
+    def test_job_inputs_follow_the_build_and_shared_steps(self):
+        workflow = Path(native_cache.WORKFLOW).read_bytes()
+        host = Path(native_cache.HOST).read_bytes()
+        with tempfile.TemporaryDirectory() as tmp, chdir(tmp):
+            subprocess.run(["git", "init", "-q"], check=True)
+
+            def stage(name, content=b"updated"):
+                path = Path(name)
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(content)
+                subprocess.run(["git", "add", name], check=True)
+
+            def keys(job):
+                return [native_cache.tracked(job, native=flag) for flag in (False, True)]
+
+            stage(native_cache.WORKFLOW, workflow)
+            stage(native_cache.HOST, host)
+            ios = keys("ios-build")
+            android = keys("android")
+            mac = keys("macos")
+            def edit(path, source, marker, addition):
+                self.assertIn(marker, source)
+                stage(path, source.replace(marker, marker + addition))
+
+            edit(native_cache.HOST, host, b"\n    android-installed)\n", b"        sdkmanager --list\n")
+            edit(native_cache.WORKFLOW, workflow, b"\n  android-installed:\n", b"    # split the workers\n")
+            self.assertEqual(keys("android"), android)
+            stage("tools/harness/apple_tests.py")
+            self.assertNotEqual(keys("macos")[1], mac[1])
+            stage("apps/android/scripts/build-core.sh")
+            self.assertEqual(keys("ios-build"), ios)
+            for after, before in zip(keys("android"), android):
+                self.assertNotEqual(after, before)
+            for path, original, marker, addition in (
+                (native_cache.HOST, host, b"brew install", b" cmake"),
+                (native_cache.HOST, host, b"\n    android-installed)", b" # changed layout"),
+                (native_cache.WORKFLOW, workflow, b"\n  ios-build:\n", b"    # active job\n"),
+                (native_cache.WORKFLOW, workflow, b"\n  android-installed:\n", b"    name: &shared test\n"),
+                (native_cache.WORKFLOW, workflow, b"\n      - &native-verify\n", b"        # shared step\n"),
+                (native_cache.WORKFLOW, workflow, b"\n      - &cargo-key\n", b"        # shared step\n"),
+                (native_cache.WORKFLOW, workflow, b"\nenv:\n", b"  RUSTFLAGS: changed\n"),
+            ):
+                edit(path, original, marker, addition)
+                for after, before in zip(keys("ios-build"), ios):
+                    self.assertNotEqual(after, before, marker)
+                stage(path, original)
+            stage("apps/ios/scripts/build-ffi.sh")
+            for after, before in zip(keys("ios-build"), ios):
+                self.assertNotEqual(after, before)
+
+    def test_exact_keys_follow_the_build_and_embedded_inputs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp, "repo")
+            root.mkdir()
+            tools = Path(tmp, "bin")
+            tools.mkdir()
+            ndk = Path(tmp, "ndk")
+            clang = ndk / "toolchains/llvm/prebuilt/linux-x86_64/bin/clang"
+            clang.parent.mkdir(parents=True)
+            (ndk / "source.properties").write_text("Pkg.Revision = 29\n")
+            for tool in [clang, *(tools / name for name in ("cargo", "rustc", "xcodebuild", "xcrun", "openssl"))]:
+                tool.write_text('#!/bin/sh\necho "$0 $* ${VERSION:-1}"\n')
+                tool.chmod(0o700)
+            output = Path(tmp, "output")
+            env = dict(os.environ, GITHUB_JOB="android", GITHUB_EVENT_NAME="pull_request",
+                       RUNNER_OS="Linux", RUNNER_ARCH="X64", ImageVersion="image-1",
+                       HF_RUNNER_ENVIRONMENT="github-hosted", RUNNER_TEMP=tmp,
+                       GITHUB_OUTPUT=str(output), CARGO_TARGET_DIR=str(Path(tmp, "target")),
+                       ANDROID_NDK_HOME=str(ndk), ANDROID_NDK_VERSION="29",
+                       HOMEFELLOW_ANDROID_ABIS="arm64-v8a", HOMEFELLOW_VOICE_LOCAL="0",
+                       PATH=str(tools) + ":" + os.environ["PATH"])
+
+            def key(field="native", **changes):
+                output.write_text("")
+                subprocess.run(["bash", "scripts/ci-cargo-cache.sh", "key"],
+                               cwd=root, env={**env, **changes}, check=True)
+                return dict(line.split("=", 1) for line in output.read_text().splitlines()).get(field)
+
+            def git(*args):
+                subprocess.run(["git", "-c", "user.name=Test", "-c", "user.email=test@example.org", *args],
+                               cwd=root, check=True)
+
+            def change(*paths):
+                for name in paths:
+                    path = root / name
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    path.write_text("changed" if path.exists() else "new")
+                git("add", ".")
+                git("commit", "-qm", "test")
+
+            git("init", "-q")
+            for script in ("scripts/ci-cargo-cache.sh", "scripts/contracts/native_cache.py"):
+                (root / script).parent.mkdir(parents=True, exist_ok=True)
+                (root / script).write_bytes(Path(script).read_bytes())
+            change("Cargo.toml")
+            before = key()
+            self.assertTrue(before.startswith("native-android-"))
+            change("apps/apple/Sources/Shared.swift", "apps/ios/Screens/A.swift",
+                   "apps/android/app/src/main/java/Screen.kt", "assets/brand/rendered/icon.png",
+                   "docs/environments.md", "docs/clients.md", "apps/android/scripts/test-installed.sh",
+                   "scripts/contracts/test_ci.py", "tools/harness/receipts.py",
+                   "crates/sim/tests/all/home.rs", "crates/core/src/tests/home.rs")
+            self.assertEqual(key(), before)
+            for name in ("crates/core/src/lib.rs", "crates/core/src/ask/guidance.txt",
+                         "assets/lists/vehicles.json", "crates/protocol/README.md", "vendor/new", "Cargo.toml",
+                         ".cargo/config.toml", "Cargo.lock", "apps/android/scripts/build-core.sh",
+                         ".github/workflows/ci.yml", "docs/new.md", "unexpected/input"):
+                change(name)
+                current = key()
+                self.assertTrue(current)
+                self.assertNotEqual(current, before, name)
+                before = current
+            self.assertNotEqual(key(RUSTFLAGS="-Copt-level=2"), before)
+            self.assertNotEqual(key(VERSION="2"), before)
+            self.assertNotEqual(key(ImageVersion="image-2"), before)
+            self.assertTrue(key(GITHUB_JOB="android-test-apks", HOMEFELLOW_ANDROID_ABIS="x86_64")
+                            .startswith("native-android-test-apks-"))
+            main = dict(GITHUB_EVENT_NAME="push", GITHUB_REF="refs/heads/main")
+            self.assertEqual(key(**main), before)
+            self.assertIsNone(key(GITHUB_EVENT_NAME="push", GITHUB_REF="refs/heads/release/1.0"))
+            self.assertTrue(key(GITHUB_JOB="android-arm32", HOMEFELLOW_ANDROID_ABIS="armeabi-v7a")
+                            .startswith("native-android-arm32-"))
+            mac = dict(GITHUB_JOB="macos", RUNNER_OS="macOS", RUNNER_ARCH="ARM64", OPENSSL_ROOT_DIR=tmp)
+            self.assertTrue(key(**mac).startswith("native-macos-"))
+            self.assertEqual(key(**mac), key(**mac, **main))
+            self.assertIsNone(key(**(mac | {"OPENSSL_ROOT_DIR": ""})))
+            ios = dict(GITHUB_JOB="ios-build", RUNNER_OS="macOS", RUNNER_ARCH="ARM64")
+            self.assertNotEqual(key(**ios), key(**ios, **main))
+            self.assertTrue(key(**ios, **main).startswith("native-ios-build-"))
+            self.assertEqual(key("optimized", **ios), key(**ios, **main))
+            self.assertIsNone(key("optimized", **ios, **main))
+            for changes in (dict(HOMEFELLOW_ANDROID_ABIS="x86"), dict(ANDROID_NDK_VERSION="30"),
+                            dict(HOMEFELLOW_VOICE_LOCAL="1"), dict(ImageVersion=""),
+                            dict(GITHUB_EVENT_NAME="schedule"), dict(GITHUB_JOB="macos")):
+                self.assertIsNone(key(**changes))
+            (root / "Cargo.toml").write_text("dirty")
+            self.assertIsNone(key())
+            (root / "apps/android/app/src/main/jniLibs/other").mkdir(parents=True)
+            with self.assertRaises(subprocess.CalledProcessError):
+                key()
+
+    def test_only_complete_native_outputs_can_skip_a_build(self):
+        for job, triples in (("ios-build", ["aarch64-apple-ios-sim"]),
+                             ("macos", ["aarch64-apple-darwin"]),
+                             ("android", ["aarch64-linux-android"]),
+                             ("android-arm32", ["armv7-linux-androideabi"]),
+                             ("android-test-apks", ["x86_64-linux-android"])):
+            with self.subTest(job=job), tempfile.TemporaryDirectory() as tmp, chdir(tmp):
+                cache = Path.cwd() / "native"
+                target = Path("target")
+                paths = [target / triple / "release/libhomefellow_ffi.d" for triple in triples]
+                if job in ("ios-build", "macos"):
+                    paths.append(target / "debug/homefellow-mailbox.d")
+                for path in paths:
+                    self.assertFalse(native_cache.verified_dependencies(job, target))
+                    path.parent.mkdir(parents=True)
+                    path.write_text("lib: /repo/crates/ffi/src/lib.rs /repo/assets/lists/models.json")
+                self.assertTrue(native_cache.verified_dependencies(job, target))
+                paths[-1].write_text("unrecognized dep-info")
+                self.assertFalse(native_cache.verified_dependencies(job, target))
+                for excluded in ("apps/ios/App.swift", "docs/environments.md", "scripts/contracts/test_ci.py",
+                                 "tools/harness/receipts.py", "crates/core/src/tests/home.rs",
+                                 ".github/workflows/ci.yml", "scripts/ci-host.sh"):
+                    paths[-1].write_text(f"lib: /repo/crates/ffi/src/../../../{excluded}")
+                    self.assertFalse(native_cache.verified_dependencies(job, target), excluded)
+                files = native_cache.outputs(job)
+                for name in files:
+                    name.parent.mkdir(parents=True, exist_ok=True)
+                    name.write_text(str(name))
+                    if name.name == "homefellow-mailbox":
+                        name.chmod(0o700)
+                (files[0].parent / "unrelated").touch()
+                native_cache.stage(cache, "expected", files)
+                self.assertEqual({p.relative_to(cache) for p in cache.rglob("*") if p.is_file()},
+                                 {*files, Path("manifest.json")})
+                for name in files:
+                    name.unlink()
+                self.assertFalse(native_cache.restore(cache, "other", files))
+                for name in files:
+                    cached = cache / name
+                    mode = cached.stat().st_mode
+                    cached.unlink()
+                    self.assertFalse(native_cache.restore(cache, "expected", files))
+                    cached.write_text("wrong")
+                    cached.chmod(mode)
+                    self.assertFalse(native_cache.restore(cache, "expected", files))
+                    cached.write_text(str(name))
+                self.assertFalse(any(name.exists() for name in files))
+                self.assertTrue(native_cache.restore(cache, "expected", files))
+                for name in files:
+                    self.assertEqual(name.read_text(), str(name))
+                files[-1].unlink()
+                with self.assertRaises(ValueError):
+                    native_cache.stage(cache, "expected", files)
+
+    def test_only_same_repository_prs_can_reuse_verified_native_builds(self):
+        workflow = Path(".github/workflows/ci.yml").read_text()
+        gate = workflow.split("- &cargo-key", 1)[1].split("- &cargo-restore", 1)[0]
+        self.assertIn("github.repository == 'Homefellow/homefellow'", gate)
+        self.assertIn("github.event.pull_request.head.repo.full_name == github.repository", gate)
+        self.assertIn("if: github.event_name == 'pull_request' && steps.cargo-key.outputs.native != ''", workflow)
+        self.assertNotIn("restore-keys:", workflow)
+        self.assertIn("if: steps.native-cache.outputs.cache-hit == 'true'", workflow)
+        self.assertIn("if: steps.native-stage.outputs.ready == 'true'", workflow)
+        self.assertEqual(workflow.count("path: ${{ runner.temp }}/native\n"), 3)
+        for job in ("android", "android-test-apks", "ios-build", "macos"):
+            block = re.split(r"^  \S", workflow.split(f"\n  {job}:\n", 1)[1], maxsplit=1, flags=re.M)[0]
+            order = ["*cargo-key", "native-restore", "native-verify", "*cargo-restore",
+                     "scripts/build-ffi.sh" if job in ("ios-build", "macos") else "android-core",
+                     "native-stage", "native-save", "*cargo-prune"]
+            positions = [block.index(step) for step in order]
+            self.assertEqual(positions, sorted(positions))
+        self.assertIn('if [ "${HF_NATIVE_HIT:-}" = true ]; then\n              sh scripts/assets.sh', workflow)
+        self.assertIn("if: env.HF_NATIVE_HIT != 'true'", workflow)
+
+
 class LocalRunners(unittest.TestCase):
+    def test_compiled_cache_keeps_dependencies_but_no_debug_or_release_app(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            target = root / "target"
+            env = dict(os.environ, HF_RUNNER_ENVIRONMENT="github-hosted", RUNNER_TEMP=temp,
+                       CARGO_TARGET_DIR=str(target), GITHUB_JOB="ios-build")
+            (root / "rust-toolchain.toml").write_bytes(Path("rust-toolchain.toml").read_bytes())
+            for name in ("app", "dep"):
+                folder = root / name
+                folder.mkdir()
+                (folder / "lib.rs").write_text("pub fn value() -> u8 { 1 }")
+                manifest = f'[package]\nname = "{name}"\nversion = "1.0.0"\nedition = "2021"\n[lib]\npath = "lib.rs"\n'
+                if name == "app":
+                    manifest += '[dependencies]\ndep = { path = "../dep" }\n'
+                (folder / "Cargo.toml").write_text(manifest)
+            for flags in ([], ["--release"]):
+                subprocess.run(["cargo", "build", "--offline", "--quiet", *flags],
+                               cwd=root / "app", env=env, check=True)
+            script = Path("scripts/ci-cargo-cache.sh").resolve()
+            subprocess.run(["bash", script, "prune"], cwd=root / "app", env=env, check=True)
+            for profile in ("debug", "release"):
+                libs = {p.name.split("-")[0] for p in (target / profile / "deps").glob("*.rlib")}
+                self.assertEqual(libs, {"libdep"})
+
     def test_mobile_checks_wait_for_both_profiles_and_propagate_either_failure(self):
-        import os
         with tempfile.TemporaryDirectory() as tmp:
             base = Path(tmp)
             fake = base / "python3"
@@ -412,7 +763,6 @@ exit 2
                     self.assertEqual("--isolated-build" in line, name == "tablet")
 
     def test_hosted_mobile_profiles_run_in_order_and_preserve_both_results(self):
-        import os
         script = Path("tools/harness/apple_mobile.sh").resolve()
         with tempfile.TemporaryDirectory() as tmp:
             base = Path(tmp)
@@ -467,9 +817,12 @@ test "$4" != "$FAIL"
             for forbidden in ("self-hosted", "pull_request_target", "secrets.", ": write", "HF_EXCHANGE",
                               "actions/cache@", "continue-on-error:", "workflow_run:"):
                 self.assertNotIn(forbidden, workflow, path)
-            for action in re.findall(r"uses: (\S+)", workflow):
+            for action in re.findall(r"\buses: (\S+)", workflow):
                 if action.startswith("./"):
                     self.assertTrue(Path(action).is_file())
+                elif action.startswith("actions/cache/"):
+                    self.assertEqual(path.name, "ci.yml")
+                    self.assertRegex(action, r"^actions/cache/(restore|save)@[0-9a-f]{40}$")
                 else:
                     self.assertRegex(action, r"^actions/[\w-]+@[0-9a-f]{40}$")
             self.assertEqual(workflow.count("actions/checkout@"), workflow.count("persist-credentials: false"))
@@ -477,7 +830,7 @@ test "$4" != "$FAIL"
                 if job in ("clients", "submissions"):
                     self.assertIn("uses: ./.github/workflows/", body)
                     continue
-                pool = "macos-26" if job in ("ios", "macos") else "ubuntu-24.04"
+                pool = "macos-26" if job in ("ios-build", "ios", "macos") else "ubuntu-24.04"
                 self.assertIn(f"runs-on: {pool}", body, (path, job))
 
     def test_queue_and_artifact_wiring(self):
@@ -490,6 +843,28 @@ test "$4" != "$FAIL"
         self.assertIn("needs.android-test-apks.outputs.manifest", flow)
         self.assertIn("android_artifact.py verify", flow)
         self.assertLess(flow.index("keep-ci-evidence.py"), flow.index("name: candidate-"))
+
+    def test_android_install_verifies_both_abis_before_copying_either(self):
+        from android_artifact import ARM, install, manifest
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            identity = ("b" * 40, dict(tree="a" * 40, id="14", attempt="2"), "ndk", "rust")
+            expected = {}
+            for job in ARM:
+                source = root / f"arm-2-{job}"
+                for name in native_cache.outputs(job):
+                    (source / name).parent.mkdir(parents=True, exist_ok=True)
+                    (source / name).write_text(job)
+                expected[job] = manifest(source, *identity, native_cache.outputs(job))
+            dest = root / "checkout"
+            with self.assertRaises(ValueError):
+                install(root, dest, identity, expected | {"android-arm32": expected["android"]})
+            self.assertFalse(dest.exists())
+            install(root, dest, identity, expected)
+            app = dest / "apps/android/app"
+            self.assertEqual((app / "build/generated/uniffi/uniffi/homefellow_ffi/homefellow_ffi.kt").read_text(), "android")
+            for abi, job in (("arm64-v8a", "android"), ("armeabi-v7a", "android-arm32")):
+                self.assertEqual((app / "src/main/jniLibs" / abi / "libhomefellow_ffi.so").read_text(), job)
 
     def test_android_artifact_requires_exact_run_and_both_apks(self):
         from android_artifact import APKS, manifest

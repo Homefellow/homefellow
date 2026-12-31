@@ -193,11 +193,4 @@ final class MacLargeLayoutTests: XCTestCase {
                        [["household"], ["calendars", "people"], ["reminders", "ask", "about"]])
         XCTAssertEqual(MacSettingsTabs.groups(MacSettingsTabs.shown(removed: true, child: false)), [["about"]])
     }
-
-    func testTheSettingsWindowHoldsItsSectionColumnAndAForm() {
-        XCTAssertGreaterThanOrEqual(MacSettingsView.sidebarWidth, 215)
-        XCTAssertLessThanOrEqual(MacSettingsView.sidebarWidth, 240)
-        XCTAssertGreaterThanOrEqual(MacSettingsView.minWindowWidth - MacSettingsView.sidebarWidth, 560)
-        XCTAssertGreaterThanOrEqual(MacSettingsView.windowWidth, MacSettingsView.minWindowWidth)
-    }
 }

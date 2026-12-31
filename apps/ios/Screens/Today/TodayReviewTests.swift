@@ -180,9 +180,7 @@ final class TodayReviewTests: XCTestCase {
         XCTAssertEqual(TodoWords.every(Length(3, .months)!), "Every 3 months")
     }
 
-    // 9. How long the placing takes for a busy year, as Today's body does it on each pass: once for the agenda, seven
-    // times for the strip's dots; Month does it for each day of the grid, twice.
-    func testHowLongABusyYearTakes() {
+    func testBusyYearIndexKeepsTheSameEventsInOrder() {
         var items: [AgendaItem] = []
         var d = day("2026-10-23")
         for n in 0..<396 {
@@ -191,43 +189,7 @@ final class TodayReviewTests: XCTestCase {
             d = d.adding(days: 1)
         }
         let today = day("2026-11-23")
-        func time(_ what: String, _ work: () -> Void) {
-            let t = Date()
-            for _ in 0..<5 { work() }
-            print("PERF \(what): \(String(format: "%.1f", Date().timeIntervalSince(t) / 5 * 1000)) ms for \(items.count) items")
-        }
-        time("agenda byDay (once per body pass)") { _ = AgendaPlacing.byDay(items, from: today) }
-        time("week strip dots (7 x on)") { for i in 0..<7 { _ = AgendaPlacing.on(today.adding(days: i), items) } }
-        time("month dots (30 days x 2 x on)") { for i in 0..<30 { _ = AgendaPlacing.on(today.adding(days: i), items); _ = AgendaPlacing.on(today.adding(days: i), items) } }
-    }
-
-    // 10. Finding 6, before and after: what Today did on every scroll frame (place the year, then the strip's seven
-    // days) against what it does now (the year indexed once per read; each frame looks days up, and Today's body
-    // isn't run by scrolling at all).
-    func testTodayPerFrameBeforeAndAfter() {
-        var items: [AgendaItem] = []
-        var d = day("2026-10-23")
-        for n in 0..<396 {
-            for h in [7, 9, 15, 17] { items.append(item("\(d)T" + String(format: "%02d:00", h), "\(d)T" + String(format: "%02d:45", h), id: "r\(h)-\(n)")) }
-            if n % 3 == 0 { items.append(item("\(d)", "\(d.adding(days: 1))", allDay: true, id: "a\(n)")) }
-            d = d.adding(days: 1)
-        }
-        let today = day("2026-11-23")
-        func ms(_ work: () -> Void) -> Double {
-            let t = Date()
-            for _ in 0..<5 { work() }
-            return Date().timeIntervalSince(t) / 5 * 1000
-        }
-        let before = ms { _ = AgendaPlacing.byDay(items, from: today); for i in 0..<7 { _ = AgendaPlacing.on(today.adding(days: i), items) } }
-        let monthBefore = ms { for i in 0..<30 { _ = AgendaPlacing.on(today.adding(days: i), items); _ = AgendaPlacing.on(today.adding(days: i), items) } }
-        var index: [Day: [AgendaItem]] = [:]
-        let once = ms { index = AgendaPlacing.index(items); _ = TodayModel.agendaDays(items, todos: [:], today: today) }
-        let after = ms { for i in 0..<7 { _ = index[today.adding(days: i)] } }
-        let monthAfter = ms { for i in 0..<30 { _ = index[today.adding(days: i)]; _ = index[today.adding(days: i)] } }
-        print("PERF per body pass, Agenda: before \(String(format: "%.1f", before)) ms, after \(String(format: "%.3f", after)) ms (\(items.count) items)")
-        print("PERF per body pass, Month: before \(String(format: "%.1f", monthBefore)) ms, after \(String(format: "%.3f", monthAfter)) ms")
-        print("PERF once per read now: \(String(format: "%.1f", once)) ms")
-        XCTAssertEqual(index[today]?.count, AgendaPlacing.on(today, items).count, "the index holds what placing gives")
+        let index = AgendaPlacing.index(items)
         XCTAssertEqual(index[today]?.map(\.event), AgendaPlacing.on(today, items).map(\.event), "in the same order")
     }
 

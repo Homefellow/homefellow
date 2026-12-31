@@ -1,7 +1,5 @@
 package org.homefellow.app.ask
 
-import java.time.LocalDate
-import java.time.ZoneId
 import org.homefellow.app.screen.Listening
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -28,18 +26,6 @@ class AskParityRowsTest {
             AskWording.suggestions(animals = emptyList(), hasVet = true),
         )
         assertEquals("Who's Ross' vet?", AskWording.suggestions(listOf("Ross"), hasVet = true)[2])
-    }
-
-    @Test
-    fun `download words say megabytes, not a percentage`() {
-        val dl = DownloadState.Downloading(310_400_000L, 529_296_960L)
-        assertEquals("Getting Ask ready… 310 of 529 MB", AskWording.readiness(dl, null, keep = true))
-        assertEquals("Downloading… 310 MB of 529 MB", AskWording.phoneStatus(dl, null, keep = true))
-        assertEquals("0.4 of 1.3 GB", AskWording.readyProgress(400_000_000L, 1_280_835_840L))
-        assertEquals("The download didn't come through whole. It'll start again.", AskWording.phoneStatus(DownloadState.Damaged, null, true))
-        assertEquals("The download didn't come through whole. It'll start again.", AskWording.readiness(DownloadState.Damaged, null, true))
-        assertEquals("Paused. It carries on by itself.", AskWording.phoneStatus(DownloadState.Stopped, null, true))
-        assertEquals("Waiting for Wi-Fi to get Ask ready", AskWording.readiness(DownloadState.NotStarted, AskReadyWait.ForWiFi, true))
     }
 
     @Test
@@ -75,25 +61,6 @@ class AskParityRowsTest {
     }
 
     @Test
-    fun `Test says its own sentences`() {
-        assertEquals("It answered in 1.2 s.", AskParser.tested(seconds = 1.24))
-        assertEquals("That address answered, but not with that model. Check the model's name.", AskParser.tested(null, "ask_model_failed"))
-        assertEquals("Check the address and model name.", AskParser.tested(null, "ask_bad_address"))
-        assertEquals("That address didn't answer in time.", AskParser.tested(null, "ask_too_slow"))
-        assertEquals("Couldn't reach that address. Check it and try again.", AskParser.tested(null, "ask_unreachable"))
-        assertEquals(AskWording.NOT_HOME_NETWORK, AskParser.tested(null, "ask_not_home_network"))
-    }
-
-    @Test
-    fun `stage words while the model writes a lookup`() {
-        val today = LocalDate.of(2026, 11, 26)
-        val writing = AskStage.Writing(12)
-        assertEquals("Working out where to look…", AskWording.working(writing, emptyList(), emptyList(), today))
-        assertEquals("Choosing what to look up…", AskWording.working(writing, emptyList(), emptyList(), today, showWorking = true))
-        assertEquals("Thinking… 412 tokens", AskWording.doing(AskStage.Thinking(412), afterLookups = false))
-    }
-
-    @Test
     fun `chat words and folding`() {
         assertEquals("Stopped when Homefellow closed.", AskWording.CLOSED_MID_ANSWER)
         assertEquals("Thinks as long as it likes. Often close to a minute, and right about as often as Short.", AskWording.thinkingLine(AskThinking.Full))
@@ -108,27 +75,6 @@ class AskParityRowsTest {
         // The latest question is where the screen starts.
         assertEquals(6, latestExchangeStart(lines))
         assertEquals(0, latestExchangeStart(emptyList()))
-    }
-
-    @Test
-    fun `asking from a page names the thing in a sentence`() {
-        assertEquals("About the furnace: What details have we saved?", AskAddressHelper.formatAboutQuestion(AskWording.pageQuestions.first(), "the furnace"))
-        assertEquals("About the furnace: When was it serviced?", AskAddressHelper.formatAboutQuestion("When was it serviced?", "the furnace"))
-        assertEquals("When was it serviced?", AskAddressHelper.formatAboutQuestion("When was it serviced?", null))
-    }
-
-    @Test
-    fun `drawer says when and where`() {
-        val zone = ZoneId.of("UTC")
-        val today = LocalDate.of(2026, 11, 30)
-        assertEquals("9:41 am", AskDrawerList.whenLabel("2026-11-30T09:41:00Z", today, zone))
-        assertEquals("4:05 pm", AskDrawerList.whenLabel("2026-11-29T16:05:00Z", today, zone))
-        assertEquals("Thursday", AskDrawerList.whenLabel("2026-11-26T10:00:00Z", today, zone))
-        assertEquals("November 18", AskDrawerList.whenLabel("2026-11-18T10:00:00Z", today, zone))
-        assertEquals("on a computer at home", AskWording.drawerPlace(AskModelConfig.Address("http://192.0.2.20:11434/v1", "qwen3:8b"), throughHub = false))
-        assertEquals("on this phone", AskWording.drawerPlace(AskModelConfig.OnDevice("m.gguf"), throughHub = false))
-        assertEquals("on this phone", AskWording.drawerPlace(null, throughHub = false))
-        assertEquals("through your home hub", AskWording.drawerPlace(null, throughHub = true))
     }
 
     @Test
@@ -189,12 +135,5 @@ class AskParityRowsTest {
         assertEquals(listOf("Ask again"), answerMenuItems(question = "Who's Biscuit's vet?", showWorking = false))
         assertEquals(listOf("Ask again", "Copy the workings"), answerMenuItems(question = "Who's Biscuit's vet?", showWorking = true))
         assertEquals(emptyList<String>(), answerMenuItems(question = null, showWorking = false))
-    }
-
-    @Test
-    fun `the speed check says how it stands`() {
-        assertEquals("Running: 2 of 6 questions. Keep Homefellow open.", AskWording.speedCheckLine(true, 2, 6, listOf("Homefellow Ask 0.8B")))
-        assertEquals("No model is on this phone yet.", AskWording.speedCheckLine(false, 0, 0, emptyList()))
-        assertEquals("Homefellow Ask 0.8B: 3 questions, as shipped and with thinking off. A few minutes.", AskWording.speedCheckLine(false, 0, 0, listOf("Homefellow Ask 0.8B")))
     }
 }

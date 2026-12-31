@@ -135,15 +135,126 @@ candidate before promotion or release.
 
 After verifying a main push, CI Status records the selected jobs and
 their results in `integration-checks-<attempt>/integration.json`. The record
-includes the exact revision, tree, run ID and attempt. Guide-only runs
-record their platform skips. Check the workflow conclusion, expected jobs
-and run identity before using the record. Full qualification uses separate
-`verified-jobs-<attempt>` records and the candidate artifacts.
+includes the exact revision, tree, run ID and attempt. When private workers
+cover platform jobs, the record also lists their areas and receipt digest.
+Guide-only runs record their platform skips. Check the workflow conclusion,
+expected jobs and run identity before using the record. Full qualification
+uses separate `verified-jobs-<attempt>` records and the candidate artifacts.
 
-The [iPhone and iPad suites](clients.md#installed-checks) run on separate
-hosted Macs. Both build the Debug app and must pass. The phone job also
-checks the Release build outside PRs and verifies staging on scheduled and
-manual runs. Up to three browser groups can run concurrently.
+### Private workers for trusted PRs and merges
+
+Push normally. All Actions jobs, including CI Status, stay on GitHub-hosted
+runners. **Private verification** can accept results from a separately
+installed controller on the first attempt for a same-repository PR into
+main or its protected merge into main.
+It makes outbound requests only. No public workflow can send it commands.
+Keep [the controller policy](../scripts/contracts/private_pr.py) and the
+installed copy under separate review. Changes to the workflow or verification
+interfaces use hosted workers until the operator reviews and pins them locally.
+
+The controller checks the numeric repository, PR author, original and current
+run actors, and GitHub’s branch activity back to creation. For an open PR
+it fetches the current merge ref and checks both parents, including the
+current main tip.
+Agents pushing under the owner's account qualify. A different bot needs
+explicit approval by numeric account ID in both copies of the policy.
+A Git author string, PR label or bot suffix grants no access.
+
+For main, the controller checks the merger, the original PR and its branch
+history, and GitHub's recorded PR merge from the previous main commit.
+The exact commit must be in main's history with both expected parents and
+the same tree as the up-to-date PR head. A later merge can start while
+this commit is still testing. Each code merge gets fresh checks on **all
+platforms**, including the iOS and macOS Debug and Release builds and
+checks for debug features in Release. A PR result cannot cover a main push.
+
+Forks, unverifiable histories, reruns, merge groups, other pushes and candidates
+use the hosted path. The controller has 45 seconds to reserve the selected Apple
+checks, Linux checks, or both. Unreserved checks run on GitHub immediately
+after that decision. Once reserved, a failure or lost result blocks the
+attempt. Use **Re-run all jobs** to get a fresh hosted run.
+
+Each host works on one revision at a time. The controller admits up to three runs,
+with room for one waiting run on the Mac and two on Linux. A new PR revision
+supersedes older work on the same PR. As soon as a host finishes, it can
+start its next run even if the other host is still busy. Linux work shares
+a CPU budget and needs enough memory, shared memory and disk space.
+If Cargo cannot resolve the locked dependencies for offline jobs before
+acceptance, Linux checks stay hosted.
+
+- The Mac uses one incremental simulator build, six disposable clones of
+  blank devices and a separate macOS test build. A trusted developer can
+  start the simulator build and boot the clones before pushing. Reuse
+  requires the same source tree, build inputs, tools and intact products.
+  Every attempt runs fresh tests against its own merge.
+- Android builds one APK pair for fresh phone and tablet emulators. A
+  separate checkout builds both ARM libraries and the Kotlin bindings,
+  runs JVM tests and lint, and verifies the unsigned release APK. Gradle
+  can reuse lint analysis when its inputs match. Each run regenerates the
+  report and checks the results.
+- Rust runs the workspace, feature matrix, service and household checks.
+  The controller checks each command log and all 620 simulation seeds.
+- The browser worker runs the WASI checks, lists the cases and tests
+  the same bundle in Chromium and WebKit, including invitation links.
+  The smoke journeys run concurrently across engines when at least three
+  CPU slots are available.
+
+The controller checks the device inventories, allowed skips, build digests,
+destinations and [Linux results](../scripts/contracts/private_results.py).
+It retains the raw receipts privately and posts their SHA-256 digest as a
+[commit status](https://docs.github.com/en/rest/commits/statuses) on the
+tested merge. The context binds the event, run, attempt and exact worker set.
+CI Status independently checks the publisher, context, merge, push history,
+worker count and digest. It trusts the controller to verify the private
+receipts. Change detection, Fast Gate, submission checks and CI Status
+always run on GitHub. Private results never qualify a build for release.
+
+### Hosted platform jobs
+
+On hosted PRs and main pushes the [iPhone and iPad suites](clients.md#installed-checks)
+share one Debug build. Each size uses two hosted Macs, one for household entry
+and one for the rest of the tests. Each worker boots one fresh simulator.
+CI Status compares the combined results for each size with Xcode’s full
+test plan. Other events run the whole suite on one worker per size.
+The build job checks Release outside PRs and verifies staging on
+scheduled and manual runs. Up to three browser groups can run concurrently.
+
+The Rust workspace and Clippy jobs run alongside two history workers.
+One runs the 300-seed mailbox test and the other runs the remaining 320
+seeds. CI Status checks both groups, their run identity and every seed.
+Same-repository PRs can reuse Cargo dependencies and the UniFFI generator.
+Keys distinguish jobs, runner images, toolchains and locked dependencies.
+Both Cargo and native keys include the job's build scripts, workflow
+settings, shared steps and host setup. They omit independent jobs and
+the separate Android emulator setup. Changes to the installed Android
+test matrix, for example, leave the iOS simulator build key intact.
+On a miss, the job cleans workspace outputs from each profile and target
+before saving. A PR can populate its own merge ref. Only hosted jobs on
+main pushes seed shared entries. Private workers keep their caches local.
+Forks, merge groups, pushes and release rehearsals never restore these caches.
+
+Clean builds on main also seed the native library caches for same-repository
+PRs. Each Android ABI has a separate entry. ARM64 supplies the Kotlin
+bindings for both ARM architectures. The iOS simulator and Mac entries
+include their Swift bindings and test mailbox. On a simulator cache miss,
+PRs can use the fully optimized library from main. If both lookups miss,
+the PR compiles with optimization level 1 under a separate key. The Mac
+PR job builds its Debug app once with the disposable test identity and
+checks the key store in that tested bundle.
+
+Native keys also cover build settings and tracked files by default,
+including embedded data. Exceptions include Swift, Kotlin, selected
+display resources, reviewed guides and test-only code. Before saving,
+CI checks Cargo’s dependency files for references to excluded paths.
+On an exact hit, CI verifies the expected file list and digests
+before installing anything. Missing or damaged entries trigger a build.
+App assets, app packages, test bundles and results are built or collected
+again on every run.
+
+Android ARM64 and ARMv7 compile in parallel. The JVM, lint and unsigned
+Release jobs each check both artifacts against the revision, run, attempt,
+NDK, Rust toolchain and build job digests before using them. Release APK
+verification and the isolated staging check stay with Release assembly.
 
 Android emulator builds and installed tests use separate disposable Linux runners. The install
 job checks both APKs against the build job’s manifest for that attempt.
@@ -178,8 +289,9 @@ Nightly require the [first-release controls](upgrade-fixtures.md) for the
 declared initial version. The historical rehearsal needs its own reviewed
 plan and source ancestry. Retain the actual artifacts for installed checks.
 
-The full Android job also runs `apps/android/scripts/test-installed.sh --mixed`
-on a new disposable tablet emulator with a debug APK and a separate CLI peer.
+In manual and scheduled CI the tablet job also runs
+`apps/android/scripts/test-installed.sh --mixed` on a new disposable tablet
+emulator with a debug APK and a separate CLI peer.
 It installs over the offline household twice, replays a save and checks file
 bytes, pending edits and both authors' Undo. Locally, set both
 `HF_ANDROID_PREVIOUS_APK` and `HF_ANDROID_PREVIOUS_SHA256` to exercise an

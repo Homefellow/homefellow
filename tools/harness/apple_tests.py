@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import plistlib
 import re
 import subprocess
 import tempfile
@@ -15,6 +16,8 @@ from fixtures import ci_run, held_mailbox, mailbox
 
 ROOT = Path(__file__).resolve().parents[2]
 PAIR = "DevicePairTests"
+HOUSEHOLD = "HouseholdEntryUITests"
+SHARDS = ("household", "rest")
 FOCUSED = (PAIR, "MaintenanceContractTests", "BackupDeliveryTests", "NativeWireTests", "BoardMotionTests")
 REQUIRED = {
     "DevicePairTests/testSaveDuringMailboxWait()",
@@ -173,31 +176,77 @@ def validate(profile, results, focused, inventory=None):
             raise ValueError(f"{name}: {status}")
 
 
+def validate_shard(shard, results):
+    if not results or shard not in SHARDS:
+        raise ValueError("Empty or unknown iOS shard")
+    for name, _ in results:
+        if name.startswith(HOUSEHOLD + "/") != (shard == "household"):
+            raise ValueError(f"Unexpected test in {shard}: {name}")
+
+
+def simulator_plan(products, env, *, record_video=True):
+    """Keep Xcode's relative bundle paths, but use this worker's fixture ports."""
+    plan, = products.glob("*.xctestrun")
+    config = plistlib.loads(plan.read_bytes())
+    if "TestConfigurations" in config:
+        targets = [target for group in config["TestConfigurations"] for target in group["TestTargets"]]
+    else:
+        targets = [value for value in config.values() if isinstance(value, dict) and "TestBundlePath" in value]
+    if len(targets) != 2:
+        raise ValueError("Expected the simulator unit and UI targets")
+    fixtures = {key.removeprefix("TEST_RUNNER_"): value for key, value in env.items()
+                if key.startswith("TEST_RUNNER_HF_")}
+    for target in targets:
+        target.setdefault("EnvironmentVariables", {}).update(fixtures)
+        if not record_video:
+            # Disposable workers keep the text log and test outcomes. Avoid
+            # encoding video for a bundle they discard, even on failure.
+            # Leave explicit user attachments alone.
+            target["PreferredScreenCaptureFormat"] = "screenshots"
+            target["SystemAttachmentLifetime"] = "keepNever"
+    plan.write_bytes(plistlib.dumps(config))
+    return plan
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("profile", choices=["phone", "tablet", "mac"])
     parser.add_argument("--pairs", action="store_true")
+    parser.add_argument("--shard", choices=("all", *SHARDS), default="all")
     parser.add_argument("--isolated-build", action="store_true",
                         help="Use disposable derived data for a concurrent simulator run")
     parser.add_argument("--reduced-motion", action="store_true", help="Use only in a disposable iOS simulator")
+    parser.add_argument("--no-video", action="store_true",
+                        help="Omit video, system attachments and sysdiagnose on disposable simulator shards")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--revision", required=True)
     args = parser.parse_args()
     context = ci_run(args.revision)
     profile = args.profile
     mac = profile == "mac"
+    if args.shard != "all" and (mac or args.pairs or args.reduced_motion or args.isolated_build):
+        parser.error("Shards require ordinary phone or tablet tests")
     if mac and args.reduced_motion:
         parser.error("--reduced-motion requires phone or tablet")
     target = "HomefellowMacTests" if mac else "HomefellowTests"
     app = ROOT / "apps" / ("macos" if mac else "ios")
-    binary = Path(os.environ.get("CARGO_TARGET_DIR", ROOT / "target")).resolve() / "debug/homefellow-mailbox"
-    subprocess.run(["cargo", "build", "--locked", "-p", "homefellow-mailbox"], cwd=ROOT, check=True)
+    prebuilt = args.shard != "all"
+    if args.no_video and not prebuilt:
+        parser.error("--no-video requires a prebuilt simulator shard")
+    derived = app / "build"
+    cached_mailbox = prebuilt or (mac and os.environ.get("HF_NATIVE_HIT") == "true")
+    binary = (derived / "homefellow-mailbox" if cached_mailbox else
+              Path(os.environ.get("CARGO_TARGET_DIR", ROOT / "target")).resolve() / "debug/homefellow-mailbox")
     with ExitStack() as stack:
         tmp = Path(stack.enter_context(tempfile.TemporaryDirectory()))
         env = dict(os.environ)
-        for key in ("HF_TEST_MAILBOX", "HF_TEST_SETUP_MAILBOX"):
-            env["TEST_RUNNER_" + key] = stack.enter_context(mailbox(binary, tmp / key))
-        env["TEST_RUNNER_HF_HELD_MAILBOX"] = stack.enter_context(held_mailbox(binary, tmp / "held"))
+        # HouseholdEntryUITests launch local preview data and never pair devices.
+        if args.shard != "household":
+            if not cached_mailbox:
+                subprocess.run(["cargo", "build", "--locked", "-p", "homefellow-mailbox"], cwd=ROOT, check=True)
+            for key in ("HF_TEST_MAILBOX", "HF_TEST_SETUP_MAILBOX"):
+                env["TEST_RUNNER_" + key] = stack.enter_context(mailbox(binary, tmp / key))
+            env["TEST_RUNNER_HF_HELD_MAILBOX"] = stack.enter_context(held_mailbox(binary, tmp / "held"))
         env["TEST_RUNNER_HF_TEST_ASK_PORT"] = env["HF_TEST_ASK_PORT"]
         flags = []
         if mac:
@@ -212,13 +261,15 @@ def main():
             destination = "platform=macOS,arch=" + model
         else:
             env["TEST_RUNNER_HF_EXPECT_REDUCED_MOTION"] = "1" if args.reduced_motion else "0"
-            # Pair tests already use ten primary and nine setup starts per run.
-            # Keep the full setup UI independent of both rate-limit windows.
-            ui = stack.enter_context(mailbox(binary, tmp / "ui"))
+            if args.shard != "household":
+                # Pair tests already use ten primary and nine setup starts per run.
+                # Keep the full setup UI independent of both rate-limit windows.
+                ui = stack.enter_context(mailbox(binary, tmp / "ui"))
+                env["TEST_RUNNER_HF_SETUP_PORT"] = ui.split(":")[-1]
+                # Exercise both onboarding routes, keeping the extra keyboard work on the phone.
+                env["TEST_RUNNER_HF_SETUP_FAMILY"] = "1" if profile == "phone" else "0"
             # Start all mailboxes before first-boot migration puts the host under load.
             destination, model, system = stack.enter_context(simulator(profile, args.reduced_motion))
-            env["TEST_RUNNER_HF_SETUP_PORT"] = ui.split(":")[-1]
-            env["TEST_RUNNER_HF_SETUP_FAMILY"] = "1"
             env["TEST_RUNNER_HF_DISPOSABLE_NOTIFICATIONS"] = "1"
         if args.pairs:
             flags.extend(f"-only-testing:{target}/{suite}" for suite in FOCUSED)
@@ -239,21 +290,33 @@ def main():
                 flags.append("-only-testing:HomefellowUITests/" + TABLET[:-2])
                 flags.append("-only-testing:HomefellowUITests/" + WALL_APPS[:-2])
         bundle = tmp / "Tests.xcresult"
-        derived = tmp / "DerivedData" if args.isolated_build else app / "build"
-        options = [
-            "-project", "Homefellow.xcodeproj", "-scheme", "Homefellow",
-            "-destination", destination, "-derivedDataPath", str(derived), "-parallel-testing-enabled", "NO",
-            *flags,
-        ]
+        if args.isolated_build:
+            derived = tmp / "DerivedData"
+        options = ["-destination", destination, "-parallel-testing-enabled", "NO", *flags]
+        # Filter execution only. Enumerate the entire unfiltered plan on the rest worker.
+        selection = []
+        if prebuilt:
+            plan = simulator_plan(derived / "Build/Products", env, record_video=not args.no_video)
+            options.extend(["-xctestrun", str(plan)])
+            action = "only" if args.shard == "household" else "skip"
+            selection.append(f"-{action}-testing:HomefellowUITests/{HOUSEHOLD}")
+        else:
+            options.extend(["-project", "Homefellow.xcodeproj", "-scheme", "Homefellow",
+                            "-derivedDataPath", str(derived)])
+        # Disposable shards delete the bundle after reading its test results.
+        # Avoid collecting a simulator-wide sysdiagnose there. Keep the checker
+        # warnings, test logs, xcresult, exit status and plan enumeration.
+        diagnostics = ["-collect-test-diagnostics", "never"] if args.no_video else []
         result = subprocess.run([
-            "xcodebuild", "test", *options, "-resultBundlePath", str(bundle),
+            "xcodebuild", "test-without-building" if prebuilt else "test", *options, *selection, *diagnostics,
+            "-resultBundlePath", str(bundle),
         ], cwd=app, env=env)
         tree = json.loads(subprocess.check_output([
             "xcrun", "xcresulttool", "get", "test-results", "tests", "--path", str(bundle)
         ]))
         results = list(cases(tree["testNodes"]))
         inventory = None
-        if not args.pairs and result.returncode == 0:
+        if not args.pairs and args.shard != "household" and result.returncode == 0:
             # Query the just-built test bundles while this destination is still available.
             plan = tmp / "plan.json"
             subprocess.run([
@@ -263,6 +326,8 @@ def main():
             ], cwd=app, env=env, check=True)
             inventory = planned_tests(json.loads(plan.read_text()))
         app_dir = derived / "Build/Products" / ("Debug" if mac else "Debug-iphonesimulator") / "Homefellow.app"
+        if prebuilt:
+            subprocess.run(["sh", str(app / "scripts/check-key-store.sh"), str(app_dir)], check=True)
         binary_dir = app_dir / "Contents/MacOS" if mac else app_dir
         builds = {f.name: hashlib.sha256(f.read_bytes()).hexdigest()
                   for f in binary_dir.glob("Homefellow*") if f.is_file()}
@@ -272,12 +337,18 @@ def main():
                        run=context, model=model, system=system,
                        destination=destination, reduced_motion=args.reduced_motion if not mac else None,
                        tests=results, inventory=inventory, exit=result.returncode)
+        if args.shard != "all":
+            receipt["shard"] = args.shard
         args.output.write_text(json.dumps(receipt, indent=2))
         result.check_returncode()
         if context != ci_run(args.revision):
             raise ValueError("Test checkout changed during execution")
-        validate(profile, results, args.pairs, inventory)
-        print("Verified", profile, len(results), "outcomes including installed device pairs")
+        if args.shard != "all":
+            validate_shard(args.shard, results)
+            print("Recorded", profile, args.shard, len(results), "outcomes for joint verification")
+        else:
+            validate(profile, results, args.pairs, inventory)
+            print("Verified", profile, len(results), "outcomes including installed device pairs")
 
 
 if __name__ == "__main__":

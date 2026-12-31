@@ -469,11 +469,6 @@ struct AddSearchPage: View {
             }
         }
         .listRowBackground(Palette.row)
-        #if DEBUG
-        .onAppear {
-            if lookup?.current(request)?.failed == false { AddDebug.searchResultAppeared() }
-        }
-        #endif
     }
 
     private func choose(_ r: AddResult) {

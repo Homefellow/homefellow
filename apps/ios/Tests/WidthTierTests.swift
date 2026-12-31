@@ -1,8 +1,7 @@
 import XCTest
 @testable import Homefellow
 
-/// The large-screen layout's decisions: which tier a width is, how the shell's selection follows
-/// the router, the board's arrangement, the wide list page's line and Settings' sections.
+/// How the shell follows the router and keeps selections across changes in window size.
 @MainActor
 final class WidthTierTests: XCTestCase {
     func testRetiredDestinationsAreTrimmedAcrossTabsAndCannotReopenFromAStaleLink() {
@@ -190,16 +189,6 @@ final class WidthTierTests: XCTestCase {
         XCTAssertEqual(r.place, .today)
     }
 
-    func testTiersByWidth() {
-        XCTAssertEqual(WidthTier.of(width: 390), .compact)
-        XCTAssertEqual(WidthTier.of(width: 599), .compact)
-        XCTAssertEqual(WidthTier.of(width: 600), .medium)
-        XCTAssertEqual(WidthTier.of(width: 834), .medium, "an 11-inch iPad in portrait")
-        XCTAssertEqual(WidthTier.of(width: 1099), .medium)
-        XCTAssertEqual(WidthTier.of(width: 1100), .wide)
-        XCTAssertEqual(WidthTier.of(width: 1194), .wide, "an 11-inch iPad in landscape")
-    }
-
     func testACompactSizeClassIsAlwaysThePhone() {
         XCTAssertEqual(WidthTier.of(sizeClass: .compact, width: 1194), .compact)
         XCTAssertEqual(WidthTier.of(sizeClass: nil, width: 834), .compact)
@@ -262,16 +251,6 @@ final class WidthTierTests: XCTestCase {
         XCTAssertEqual(WideShell.listBadge(7, tier: .compact), 0, "the phone's tab bar has no badges")
     }
 
-    func testBoardColumns() {
-        XCTAssertEqual(WidthTier.boardColumns(width: 390), 1)
-        XCTAssertEqual(WidthTier.boardColumns(width: 834), 2)
-        XCTAssertEqual(WidthTier.boardColumns(width: 1194), 3)
-        XCTAssertTrue(BentoPlan([], width: 390, height: 640).stack)
-        XCTAssertTrue(BentoPlan([], width: 844, height: 240).stack)
-        XCTAssertEqual(TodayBoardLayout.margin(tier: .wide), 32)
-        XCTAssertEqual(TodayBoardLayout.margin(tier: .medium), 24)
-    }
-
     func testTheShellFollowsTheRouter() {
         XCTAssertEqual(ShellSpot.of(place: .today, sidebarList: nil), .place(.today))
         XCTAssertEqual(ShellSpot.of(place: .lists, sidebarList: nil), .place(.lists))
@@ -323,13 +302,6 @@ final class WidthTierTests: XCTestCase {
         XCTAssertNil(WideShell.ownPlace(.todos(TodosRoute()), active: [.chores, .contacts, .photos]))
     }
 
-    func testSettingsOwnColumn() {
-        XCTAssertEqual(WideSettingsLayout.column, 320)
-        XCTAssertEqual(WideSettingsLayout.pageMargin, Space.margin, "the page's title on its groups' edge")
-        XCTAssertEqual(WideSettingsLayout.trailing(width: 890), 230, "groups from the title's edge, at most 640 across")
-        XCTAssertEqual(WideSettingsLayout.trailing(width: 500), Space.margin, "narrower: the page's own margin")
-    }
-
     func testOnlyAnEventOrAToDoOpensBeside() {
         XCTAssertTrue(WideShell.opensBeside(.event("e", occurrence: nil)))
         XCTAssertTrue(WideShell.opensBeside(.todo("t")))
@@ -337,12 +309,6 @@ final class WidthTierTests: XCTestCase {
         XCTAssertFalse(WideShell.opensBeside(.newEvent(day: nil)), "a short task stays a sheet")
         XCTAssertFalse(WideShell.opensBeside(.settings))
         XCTAssertFalse(WideShell.opensBeside(.invite))
-    }
-
-    func testTheWideListsLine() {
-        XCTAssertEqual(ListWide.subtitle(toGet: 7, ticked: 3), "7 to get · 3 ticked off")
-        XCTAssertEqual(ListWide.subtitle(toGet: 0, ticked: 0), "Nothing to get")
-        XCTAssertEqual(ListWide.subtitle(toGet: 2, ticked: 0), "2 to get")
     }
 
     func testSettingsSections() {

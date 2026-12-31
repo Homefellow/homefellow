@@ -72,8 +72,8 @@ They run the same clients as the apps, without device keys or a mailbox.
 The iOS and macOS projects both include [the shared Apple sources](../apps/apple/Sources/).
 The Foundation-only `Values` directory holds the date types, reviewed
 visit and draft, and the registration choices supplied by `plan_registration`.
-`swift test --package-path apps/apple` exercises those
-exact files on a Mac without creating an app or opening a household.
+`swift test --package-path apps/apple` exercises those exact files with
+Swift 6 on Linux or macOS without creating an app or opening a household.
 `Maintenance` uses the app’s existing `HomeStore` and typed commands.
 Each presented editor owns its form, reminder choices, access generation
 and journal result. Reappearing preserves the draft. Retiring the editor
@@ -1681,11 +1681,20 @@ python3 tools/harness/ask_cards.py python3 tools/harness/apple_tests.py phone \
   --pairs --revision "$(git rev-parse HEAD)" --output "$TMPDIR/phone.json"
 ```
 
-Hosted CI gives each profile a separate Mac, app build and simulator.
-Both profiles start their loopback mailboxes before booting. Each uploads
-its own result under `receipt-<attempt>-ios-phone` or `receipt-<attempt>-ios-tablet`.
-CI Status checks the revision, attempt, full inventories and complementary
-phone and tablet coverage together. A failure leaves the other job running.
+Hosted CI builds the iOS simulator bindings, framework and assets once.
+On hosted PRs and pushes to main, one Mac runs `build-for-testing` and
+shares the Debug products and mailbox executable for that attempt.
+Main still builds and checks Release before sharing test products.
+Each test worker verifies the archive digest, sets its own fixture ports
+in the Xcode test plan and runs
+`test-without-building`. The key-store check runs on each tested app bundle.
+Each screen size gets two hosted Macs. One runs household entry and the
+other runs the remaining tests and enumerates the unfiltered Xcode plan.
+CI Status checks that all four workers used matching binaries and distinct
+simulators in this attempt. It requires each result exactly once per size
+and each skipped test to pass on the other screen size.
+Other events run the whole plan on one simulator per size. A failed job
+leaves the other jobs running.
 
 For a local run after building iOS, use
 `bash tools/harness/apple_mobile.sh "$(git rev-parse HEAD)" "$TMPDIR/mobile-results"`.
@@ -1706,14 +1715,23 @@ in each orientation and require the software keyboard to appear. Gestures
 and animations run normally. Setup, launches with a saved household and
 Release builds use the normal launch path.
 
+Use `existsOrWait` for persistent content such as a second field on a
+visible page. It checks once immediately and keeps the XCTest timeout if
+the element is absent. When the previous screen can still match, wait for
+the transition first. Check keyboard visibility, control state and tap
+readiness separately. The iPad inspector tests check both orientations,
+then reuse the open landscape inspector to check the board after closing it.
+
 Each mobile run creates and retires one simulator. Add `--reduced-motion` to
 the phone or tablet command to check setup and board changes with Reduce
 Motion enabled in that simulator. The Mac tests use an isolated
 bundle identifier. The device pair cases use real bindings with disposable keys,
 two loopback mailboxes and scripted grocery responses. The tablet run includes
 the shared board UI. Preview-backed cases exercise layout and presentation.
-Only size-specific UI cases and the Mac live opt-ins in `tools/harness/skips-*.txt`
-can skip. A missing mailbox fails verification.
+The lists in `tools/harness/skips-*.txt` allow skips for size-specific UI,
+household journeys assigned to the other device and Mac live opt-ins.
+Every iOS case must pass on at least one size. Both sizes run the direct
+save and navigation tests. A missing mailbox fails verification.
 
 Full Apple runs ask Xcode to enumerate the tests in the built bundles on
 that destination. Each receipt contains the planned test identifiers and
@@ -1725,10 +1743,20 @@ for a full receipt.
 For Android, build the x86_64 core, `:app:assembleDebug` and
 `:app:assembleDebugAndroidTest`. On a Linux KVM host with the API 36 Google APIs
 image run `apps/android/scripts/test-installed.sh "$TMPDIR"` with a private
-output directory. Each result lists APK hashes, device dimensions and the
-executed instrumentation cases. A skipped JNI test fails the run. These tests
-use temporary folders, a scripted model and a simulated provider. The emulator
-and simulator lanes do not qualify physical notification delivery or live accounts.
+output directory to run both profiles in sequence. Append `phone` or `tablet` to
+run a single profile as CI does on separate workers.
+
+On a shared Linux host, set `HF_ISOLATED_ADB=1` for each invocation to start
+one loopback ADB server per emulator. The phone and tablet can then start
+together and keep their connections when a developer's ADB server exits.
+The script waits for its server to bind and stops it during cleanup.
+Dedicated hosted runners use the default server.
+
+Each result lists APK hashes, device dimensions and the executed
+instrumentation cases. A skipped JNI test fails the run. These tests use
+temporary folders, a scripted model and a simulated provider. The emulator
+and simulator lanes do not qualify physical notification delivery or live
+accounts.
 
 ### Apple backup delivery
 

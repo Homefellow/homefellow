@@ -24,16 +24,72 @@ final class MaintenanceTests: XCTestCase {
         form.date = DateDraft(year: 2026)
         XCTAssertTrue(form.selected.isEmpty)
         XCTAssertNil(form.draft(correcting: false, today: today)?.complete)
+        // Returning to the original day must not silently complete the reminder.
+        form.date = DateDraft(PartialDate("2026-11-30"))
+        XCTAssertEqual(form.available([filter], today: today), [filter])
+        XCTAssertNil(form.draft(correcting: false, today: today)?.complete)
     }
 
-    func testRepeatOnlyCarriesAvailableWork() {
+    @MainActor
+    func testCareCanBeLoggedWithoutEquipmentFields() async throws {
+        let store = HomeStore(runner: PreviewRunner(), preview: true)
+        await store.refresh()
+        let pet = try XCTUnwrap(store.lists.animals.first { $0.name == "Biscuit" })
+        let today = store.today
+        let editor = VisitEditor()
+        await editor.open(pet.id, store: store)
+        editor.form.work = ["vet_visit"]
+        editor.form.date = DateDraft(month: today.month, day: today.day, year: today.year)
+        let receipt = await editor.save(removing: false, pet: true, store: store, describe: { _ in nil })
+        XCTAssertEqual(receipt?.message, "Care saved")
+        let page = try await store.read { try await $0.entityPage(pet.id, today: today) }
+        let history = try XCTUnwrap(page.service)
+        let visit = try XCTUnwrap(history.records.first)
+        XCTAssertEqual(history.label(visit.work), "Vet visit")
+        XCTAssertEqual(visit.on?.description, today.description)
+        XCTAssertNil(visit.odometer)
+        XCTAssertNil(visit.unit)
+    }
+
+    @MainActor
+    func testOneVisitCanRecordTwoJobsWithOnlyAMonth() async throws {
+        let store = HomeStore(runner: PreviewRunner(), preview: true)
+        await store.refresh()
+        let car = try XCTUnwrap(store.lists.vehicles.first { $0.kind == "car" })
+        let today = store.today
+        let editor = VisitEditor()
+        await editor.open(car.id, store: store)
+        XCTAssertFalse(editor.canSave(today: today))
+        editor.form.work = ["oil_change", "tire_rotation"]
+        XCTAssertFalse(editor.canSave(today: today))
+        editor.form.date = ServiceForm.previousMonth(today)
+        XCTAssertTrue(editor.canSave(today: today))
+        let month = try XCTUnwrap(editor.form.date.date(.partial))
+        let receipt = await editor.save(removing: false, pet: false, store: store, describe: { _ in nil })
+        XCTAssertNotNil(receipt?.entry)
+        let page = try await store.read { try await $0.entityPage(car.id, today: today) }
+        let history = try XCTUnwrap(page.service)
+        XCTAssertEqual(history.records.map(\.work).sorted(), ["oil_change", "tire_rotation"])
+        for record in history.records {
+            XCTAssertEqual(record.on, month)
+            XCTAssertNil(record.on?.day)
+        }
+        XCTAssertEqual(history.repeatable().map(\.work).sorted(), ["oil_change", "tire_rotation"])
+    }
+
+    func testRepeatOnlyCarriesAvailableWork() throws {
         let retired = ServiceRecord(id: "old", work: "water_filter", on: nil, odometer: nil, unit: nil, note: nil)
-        let prior = ServiceRecord(id: "prior", work: "service", on: nil, odometer: 5000, unit: "km", note: "Old visit")
-        let history = ServiceHistory(options: [Choice(id: "service", label: "Routine service")], records: [retired, prior, prior])
-        XCTAssertEqual(history.repeatable().map(\.id), ["prior"])
-        let edit = ServiceEdit(repeatWork: prior.work)
+        let prior = ServiceRecord(id: "prior", work: "oil_change", on: PartialDate("2026-03"), odometer: 5000, unit: "km", note: "Old visit")
+        let brakes = ServiceRecord(id: "other", work: "brakes", on: nil, odometer: nil, unit: nil, note: nil)
+        let history = ServiceHistory(options: [Choice(id: "oil_change", label: "Oil change"), Choice(id: "brakes", label: "Brakes")],
+                                     records: [retired, brakes, prior, prior])
+        let menu = history.repeatable()
+        XCTAssertEqual(menu.map(\.id), ["other", "prior"])
+        let oil = try XCTUnwrap(menu.first { history.label($0.work) == "Oil change" })
+        let edit = ServiceEdit(repeatWork: oil.work)
         XCTAssertNil(edit.record)
-        XCTAssertEqual(edit.form.work, ["service"])
+        XCTAssertEqual(edit.form.work, ["oil_change"])
+        XCTAssertNil(edit.form.draft(correcting: false, today: try XCTUnwrap(Day("2026-11-30"))))
         XCTAssertTrue(edit.form.note.isEmpty)
         XCTAssertTrue(edit.form.reading.isEmpty)
         XCTAssertNil(edit.form.date.date(.partial))

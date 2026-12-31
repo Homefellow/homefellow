@@ -1,6 +1,7 @@
 """Exercise missing or skipped required results without installing any app."""
 from contextlib import contextmanager, nullcontext
 from pathlib import Path
+import plistlib
 import re
 import json
 import tempfile
@@ -16,6 +17,32 @@ from fixtures import ci_run
 
 
 class Installed(unittest.TestCase):
+    def test_prebuilt_simulator_gets_only_the_workers_fixture_settings(self):
+        with tempfile.TemporaryDirectory() as temp:
+            products = Path(temp) / "shared"
+            products.mkdir()
+            path = products / "Homefellow.xctestrun"
+            targets = [{"TestBundlePath": "__TESTROOT__/" + name, "EnvironmentVariables": {"OTHER": "1"},
+                        "PreferredScreenCaptureFormat": "screenRecording", "SystemAttachmentLifetime": "deleteOnSuccess",
+                        "UserAttachmentLifetime": "keepAlways"}
+                       for name in ("Unit.xctest", "UI.xctest")]
+            plan = {"TestConfigurations": [{"TestTargets": targets}]}
+            path.write_bytes(plistlib.dumps(plan))
+            env = {"TEST_RUNNER_HF_TEST_ASK_PORT": "12345", "HOME": "/unused"}
+            result = apple_tests.simulator_plan(products, env)
+            actual = plistlib.loads(result.read_bytes())["TestConfigurations"][0]["TestTargets"]
+            for target, original in zip(actual, targets, strict=True):
+                self.assertEqual(target, {**original, "EnvironmentVariables": {"OTHER": "1", "HF_TEST_ASK_PORT": "12345"}})
+            result = apple_tests.simulator_plan(products, env, record_video=False)
+            disposable = plistlib.loads(result.read_bytes())["TestConfigurations"][0]["TestTargets"]
+            for target, original in zip(disposable, actual, strict=True):
+                self.assertEqual(target, {**original, "PreferredScreenCaptureFormat": "screenshots",
+                                          "SystemAttachmentLifetime": "keepNever"})
+            targets.pop()
+            path.write_bytes(plistlib.dumps(plan))
+            with self.assertRaises(ValueError):
+                apple_tests.simulator_plan(products, env)
+
     def test_mobile_mailboxes_must_be_ready_before_boot(self):
         @contextmanager
         def fixture(binary, directory):
@@ -140,10 +167,14 @@ class Evidence(unittest.TestCase):
             receipts.verify(root, set(), self.revision, self.attempt)
             with self.assertRaisesRegex(ValueError, "files"):
                 require()
-            folder = root / "receipt-2-android"
-            folder.mkdir()
             phone, tablet = self.android(False), self.android(True)
-            (folder / "android-phone.json").write_text(json.dumps(phone))
+            phone_dir = root / "receipt-2-android-phone"
+            phone_dir.mkdir()
+            (phone_dir / "android-phone.json").write_text(json.dumps(phone))
+            with self.assertRaisesRegex(ValueError, "files"):
+                require()
+            folder = root / "receipt-2-android-tablet"
+            folder.mkdir()
             path = folder / "android-tablet.json"
             for partial in ({"run": {**self.attempt, key: "3"}} for key in self.attempt):
                 path.write_text(json.dumps({**tablet, **partial}))
@@ -195,7 +226,7 @@ class Evidence(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "VoiceSessionControllerTests"):
             receipts.installed("mac", {**record, "tests": without})
 
-    def test_phone_and_tablet_must_cover_each_others_skips(self):
+    def ios_records(self):
         common = set.union(*(apple_tests.required(key) for key in ("phone", "tablet")))
         # Fill the suite to the real driver's minimum without treating this
         # validator test as evidence from a simulator.
@@ -214,6 +245,10 @@ class Evidence(unittest.TestCase):
                            for name in sorted(common)],
                 tests=[[name, "Skipped" if name in skips else "Passed"] for name in sorted(common)],
             )
+        return records
+
+    def test_phone_and_tablet_must_cover_each_others_skips(self):
+        records = self.ios_records()
         receipts.native("ios", records)
         # Both sizes can agree on an incomplete report.
         missing = {key: {**row, "tests": [case for case in row["tests"] if case[0] != "Example/test0()"]}
@@ -226,6 +261,46 @@ class Evidence(unittest.TestCase):
                            ("model", "iPhone 17"), ("focused", True), ("exit", 1)):
             with self.subTest(field=field), self.assertRaises(ValueError):
                 receipts.native("ios", dict(records, tablet={**large, field: bad}))
+
+    def test_pr_requires_both_shards_and_the_unfiltered_plan_on_each_size(self):
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp)
+            records = {}
+            for profile, record in self.ios_records().items():
+                for shard in ("household", "rest"):
+                    key = f"{profile}-{shard}"
+                    path = folder / f"receipt-2-ios-{key}" / f"{key}.json"
+                    path.parent.mkdir()
+                    tests = [row for row in record["tests"]
+                             if row[0].startswith("HouseholdEntryUITests/") == (shard == "household")]
+                    data = dict(record, run=self.attempt, revision=self.revision, shard=shard, tests=tests,
+                                destination=record["destination"] + shard,
+                                inventory=record["inventory"] if shard == "rest" else None)
+                    path.write_text(json.dumps(data))
+                    records[key] = data
+
+            receipts.verify(folder, {"ios"}, self.revision, self.attempt, split_ios=True)
+            with self.assertRaisesRegex(ValueError, "files"):
+                receipts.verify(folder, {"ios"}, self.revision, self.attempt, full=True)
+
+            household = records["phone-household"]
+            rest = records["phone-rest"]
+            tests = household["tests"]
+            for change in [
+                dict(tests=[]), dict(tests=tests[:-1]), dict(tests=tests + tests[:1]),
+                dict(tests=tests + rest["tests"][:1]), dict(shard="rest"), dict(exit=1),
+                dict(builds={"Homefellow": "2" * 64}),
+                dict(destination=rest["destination"]), dict(tests=[[tests[0][0], "Failed"], *tests[1:]]),
+            ]:
+                with self.subTest(fields=list(change)), self.assertRaises(ValueError):
+                    receipts.native("ios", {**records, "phone-household": household | change}, split_ios=True)
+            path = folder / "receipt-2-ios-phone-rest" / "phone-rest.json"
+            path.write_text(json.dumps(dict(rest, inventory=rest["inventory"][:-1])))
+            with self.assertRaisesRegex(ValueError, "Missing or unexpected Apple results"):
+                receipts.verify(folder, {"ios"}, self.revision, self.attempt, split_ios=True)
+            path.unlink()
+            with self.assertRaisesRegex(ValueError, "files"):
+                receipts.verify(folder, {"ios"}, self.revision, self.attempt, split_ios=True)
 
     def test_wrong_checkout_rejected_before_tests(self):
         with patch.dict("os.environ", GITHUB_SHA=self.revision, GITHUB_RUN_ID="10", GITHUB_RUN_ATTEMPT="2"):

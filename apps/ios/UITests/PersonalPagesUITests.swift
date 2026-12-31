@@ -2,27 +2,22 @@ import XCTest
 
 final class PersonalPagesUITests: XCTestCase {
     override func setUp() { continueAfterFailure = false }
-    override func tearDown() { XCUIDevice.shared.orientation = .portrait }
+    override func tearDown() {
+        if pad { XCUIApplication.prepareOrientation(.portrait) }
+    }
 
     private var pad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
 
     private func launch(_ place: String, voice: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-HFPreview", "YES", "-HFPreviewAllApps", "YES", "-HFPlace", place]
-        if voice { app.launchArguments += ["-HFVoiceStage", "YES"] }
+        if voice {
+            // Open directly on Ask so the voice stage doesn't overlap the launch transition.
+            app.launchEnvironment["HFPreviewAtPlace"] = "1"
+            app.launchArguments += ["-HFVoiceStage", "YES"]
+        }
         app.launch()
         return app
-    }
-
-    private func turn(_ app: XCUIApplication, to orientation: UIDeviceOrientation) {
-        XCUIDevice.shared.orientation = orientation
-        // Window rotation can trail the simulated device, particularly on a cold launch.
-        let rotated = NSPredicate { _, _ in
-            let frame = app.windows.firstMatch.frame
-            return !frame.isEmpty && (frame.width > frame.height) == orientation.isLandscape
-        }
-        let ready = XCTNSPredicateExpectation(predicate: rotated, object: nil)
-        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 10), .completed)
     }
 
     private func shot(_ name: String) throws {
@@ -36,22 +31,26 @@ final class PersonalPagesUITests: XCTestCase {
     func testVoiceStageReturnsToTheSameChat() throws {
         let app = launch("ask", voice: true)
         let back = app.buttons["ask:back-to-chat"].firstMatch
-        XCTAssertTrue(back.waitForExistence(timeout: 25))
-        XCTAssertTrue(app.staticTexts["Tomorrow at 10 am, at Paws & Claws."].waitForExistence(timeout: 5))
+        XCTAssertTrue(back.existsOrWait(timeout: 25))
+        XCTAssertTrue(app.staticTexts["Tomorrow at 10 am, at Paws & Claws."].existsOrWait(timeout: 5))
         try shot("voice")
+        back.waitForTapTarget(in: app)
         back.tap()
-        XCTAssertTrue(back.waitForNonExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["Ask about the Riveras"].firstMatch.waitForExistence(timeout: 8))
+        XCTAssertTrue(back.waitForDismissal(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Ask about the Riveras"].firstMatch.existsOrWait(timeout: 8))
         try shot("ask")
     }
 
     func testTodayForecast() throws {
         let app = XCUIApplication.interactiveToday(allApps: true, weather: "day")
         let forecast = app.buttons["today.weather"].firstMatch
-        XCTAssertTrue(forecast.waitForExistence(timeout: 15))
+        XCTAssertTrue(forecast.existsOrWait(timeout: 15))
         if pad {
-            turn(app, to: .landscapeLeft)
-            turn(app, to: .portrait)
+            // The header can still be moving when its weather button first
+            // appears. Rotate the loaded board, then recheck before the tap.
+            forecast.waitForTapTarget(in: app)
+            app.turn(to: .landscapeLeft)
+            app.turn(to: .portrait)
             XCTAssertFalse(app.tabBars.firstMatch.isHittable, "The dock is the only tablet navigation bar")
         }
         try shot("today")
@@ -60,7 +59,7 @@ final class PersonalPagesUITests: XCTestCase {
         app.staticTexts["Daily forecast"].firstMatch.expectSheetContent(in: app, after: forecast)
         try shot("weather")
         app.buttons["Done"].firstMatch.tap()
-        XCTAssertTrue(forecast.waitForExistence(timeout: 5))
+        XCTAssertTrue(forecast.existsOrWait(timeout: 5))
     }
 
     func testCalendarModesAndRotation() throws {
@@ -68,7 +67,14 @@ final class PersonalPagesUITests: XCTestCase {
         // the visible dock or tab bar within the same 25-second budget.
         let app = XCUIApplication.interactiveToday(allApps: true)
         let deadline = ProcessInfo.processInfo.systemUptime + 25
+        // Both the dock and tab bar can appear while Today is still loading.
+        // TodayBoard enables Customize when the first board is available.
+        let customize = app.buttons["Customize Today"].firstMatch
+        let loaded = customize.wait(for: \.isEnabled, toEqual: true, timeout: 24)
+        XCTAssertTrue(loaded, "Today did not load. " + calendarSelectorDiagnostic(app))
+
         let planner = (pad ? app.buttons["Planner"] : app.tabBars.buttons["Planner"]).firstMatch
+        let timeout = max(0, deadline - 1 - ProcessInfo.processInfo.systemUptime)
         if pad {
             // After an unavailable check, require two tappable checks in a row
             // before the only tap. Log the timing without exposing screen content.
@@ -82,29 +88,32 @@ final class PersonalPagesUITests: XCTestCase {
                 return hittable && !previouslyUnavailable
             }
             let target = XCTNSPredicateExpectation(predicate: ready, object: nil)
-            let timeout = max(0, deadline - 1 - ProcessInfo.processInfo.systemUptime)
             XCTAssertEqual(XCTWaiter.wait(for: [target], timeout: timeout), .completed, calendarSelectorDiagnostic(app))
         } else {
-            // The tab bar can respond to queries while Today is still loading.
-            // Customize becomes enabled when the first board appears.
-            let customize = app.buttons["Customize Today"].firstMatch
-            let ready = customize.wait(for: \.isEnabled, toEqual: true, timeout: 24)
-            XCTAssertTrue(ready, "Today did not load. " + calendarSelectorDiagnostic(app))
-            let timeout = max(0, deadline - 1 - ProcessInfo.processInfo.systemUptime)
             XCTAssertTrue(planner.wait(for: \.isHittable, toEqual: true, timeout: timeout), calendarSelectorDiagnostic(app))
         }
         planner.tap()
         let modes = app.segmentedControls.firstMatch
         let remaining = max(0, deadline - ProcessInfo.processInfo.systemUptime)
         XCTAssertTrue(modes.waitForExistence(timeout: remaining), calendarSelectorDiagnostic(app))
-        if pad { turn(app, to: .landscapeLeft) }
-        for label in ["Week", "Month", "Agenda"] {
+        if pad {
+            app.turn(to: .landscapeLeft)
+        }
+        // The toolbar can expose its segments before the phone's navigation
+        // transition or the tablet's rotation has settled. Tap Week only once.
+        modes.buttons["Week"].waitForTapTarget(in: app)
+        // Check all modes before rotating back. XCTest can spend a minute
+        // waiting for each subsequent tap to settle after iPad rotation.
+        for label in (pad ? ["Week", "Agenda", "Month"] : ["Week", "Month", "Agenda"]) {
             let tab = modes.buttons[label]
             tab.tap()
-            XCTAssertTrue(tab.wait(for: \.isSelected, toEqual: true, timeout: 5))
+            XCTAssertTrue(tab.wait(for: \.isSelected, toEqual: true, timeout: 5),
+                          "Expected \(label). " + calendarSelectorDiagnostic(app))
             try shot("calendar-\(label.lowercased())")
             if pad && label == "Month" {
-                turn(app, to: .portrait)
+                // Let the mode change finish before starting another rotation.
+                tab.waitForTapTarget(in: app)
+                app.turn(to: .portrait)
                 XCTAssertTrue(tab.wait(for: \.isSelected, toEqual: true, timeout: 5))
                 try shot("month-upright")
             }
@@ -119,12 +128,25 @@ final class PersonalPagesUITests: XCTestCase {
         }
         let destinations = ["Today": "today", "Planner": "planner", "Ask": "ask", "Household": "household", "Apps": "apps"]
         var tabs = Set<String>(), selected = Set<String>()
+        var planners = 0, enabledOnScreen = 0
+        var keyboard = false
         var segmented = false
+        var selectedMode = "none"
         func visit(_ element: XCUIElementSnapshot) {
-            if element.elementType == .segmentedControl { segmented = true }
+            if element.elementType == .keyboard { keyboard = true }
+            if element.elementType == .segmentedControl {
+                segmented = true
+                for button in element.children where button.isSelected {
+                    if ["Agenda", "Week", "Month"].contains(button.label) { selectedMode = button.label }
+                }
+            }
             if element.elementType == .button, let tab = destinations[element.label] {
                 tabs.insert(tab)
                 if element.isSelected { selected.insert(tab) }
+                if tab == "planner" {
+                    planners += 1
+                    if element.isEnabled && root.frame.intersects(element.frame) { enabledOnScreen += 1 }
+                }
             }
             element.children.forEach(visit)
         }
@@ -140,7 +162,8 @@ final class PersonalPagesUITests: XCTestCase {
         } else {
             navigation = "destination=unknown shell=unknown"
         }
-        return "calendar-selector snapshot=answered \(navigation) segmented=\(segmented ? "yes" : "no")"
+        return "calendar-selector snapshot=answered \(navigation) segmented=\(segmented ? "yes" : "no") mode=\(selectedMode) "
+            + "planner-enabled-in-frame=\(enabledOnScreen)/\(planners) keyboard=\(keyboard)"
     }
 
     func testTheTabletRailStaysAvailableAcrossApps() throws {
@@ -148,20 +171,20 @@ final class PersonalPagesUITests: XCTestCase {
         let app = launch("home")
         let apps = app.buttons["Apps"].firstMatch
         XCTAssertTrue(apps.waitForExistence(timeout: 25))
-        turn(app, to: .landscapeLeft)
+        app.turn(to: .landscapeLeft)
         XCTAssertLessThan(apps.frame.midX, app.frame.width * 0.2, "Apps should be in the leading rail")
         try shot("wide-home")
         for (name, file) in [("Lists", "lists"), ("Chores", "chores"), ("Address book", "contacts"), ("Photos", "photos")] {
             apps.tap()
             let option = app.buttons["appLibrary.\(file)"].firstMatch
-            XCTAssertTrue(option.waitForExistence(timeout: 8), app.debugDescription)
+            XCTAssertTrue(option.existsOrWait(timeout: 8), app.debugDescription)
             XCTAssertEqual(option.label, name)
             option.tap()
             // The rail can stay hittable while the library hands off to the new column.
-            XCTAssertTrue(option.waitForNonExistence(timeout: 8), app.debugDescription)
+            XCTAssertTrue(option.waitForDismissal(timeout: 8), app.debugDescription)
             // The two-pane address book puts the title in its list column.
             let title = file == "contacts" ? app.staticTexts[name] : app.navigationBars[name]
-            XCTAssertTrue(title.firstMatch.waitForExistence(timeout: 8), app.debugDescription)
+            XCTAssertTrue(title.firstMatch.existsOrWait(timeout: 8), app.debugDescription)
             XCTAssertTrue(apps.wait(for: \.isHittable, toEqual: true, timeout: 8))
             XCTAssertLessThan(apps.frame.midX, app.frame.width * 0.2, "Apps should stay in the leading rail in \(name)")
             try shot("wide-\(file)")

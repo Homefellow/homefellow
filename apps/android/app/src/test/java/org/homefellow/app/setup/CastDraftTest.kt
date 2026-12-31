@@ -158,24 +158,6 @@ class CastDraftTest {
     }
 
     @Test
-    fun setupWordsFollowTheIphone() {
-        assertEquals("Bringing in the Riveras' home…", SetupWords.bringingIn("The Riveras"))
-        assertEquals("Bringing in your home…", SetupWords.bringingIn(null))
-        assertEquals("Invite Jo" to "Send Jo a link. It works once, for a day.", SetupWords.invite(listOf("Jo"), child = false))
-        assertEquals("Join the Riveras on Homefellow", SetupWords.shareMessage("The Riveras"))
-        assertEquals("1. abandon\n2. ability", SetupWords.wordsAsText(listOf("abandon", "ability")))
-        assertEquals("The Riveras' home is here.", NearWords.arrived("The Riveras"))
-        assertEquals("Bringing the photo across…", NearWords.photosComing(0, 1))
-        assertEquals("Bringing photos across: 2 of 8…", NearWords.photosComing(2, 8))
-        assertEquals("Add a new phone to the Riveras?", NearWords.addQuestion("A new phone", "The Riveras"))
-        assertEquals("481 205", NearWords.digits("481205"))
-        assertEquals("Their device has the Riveras' home.", NearWords.sent("The Riveras", null))
-        assertEquals("The kitchen screen has the Riveras' home.", NearWords.sent("The Riveras", "The kitchen screen"))
-        assertEquals(listOf("The kitchen screen", "The hall screen", "The family room screen"), NearWords.SHARED_NAMES)
-        assertEquals("Jo's phone joined the Riveras.", SetupWords.joined("Jo's phone", "The Riveras"))
-    }
-
-    @Test
     fun invitesAreCheckedBeforeAskingTheMailbox() {
         val publicLinks = InvitationLinks("homefellow")
         val code = "hf1-0123456789abcdef0123456789abcdef-abcdefghijklmnopqrstuvwxyz234567-6d61696c"

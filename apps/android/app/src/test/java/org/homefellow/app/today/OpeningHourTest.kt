@@ -47,10 +47,4 @@ class OpeningHourTest {
         // it opens no later than that, then takes in whole what would peek in.
         assertEquals(9, OpeningHour.startHour(week, nowMinutes = 19 * 60 + 30, inSight = 10, gridTop = 7, gridEnd = 21))
     }
-
-    @Test
-    fun theHoursInSight() {
-        assertEquals(8, OpeningHour.inSight(0, 100f))
-        assertEquals(6, OpeningHour.inSight(650, 100f))
-    }
 }

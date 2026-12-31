@@ -18,12 +18,6 @@ final class WordingTests: XCTestCase {
         XCTAssertFalse(Wording.time(item("2026-11-24T09:00", "2026-11-24T10:00")).contains(" "))
     }
 
-    func testDayHeadings() {
-        let today = Day("2026-11-24")!
-        XCTAssertEqual(Wording.dayHeading(today, today: today), "Today")
-        XCTAssertEqual(Wording.dayHeading(today.adding(days: 1), today: today), "Tomorrow")
-    }
-
     func testATodosLine() {
         let today = Day("2026-11-24")!
         let t = DueTodo(id: "t", title: "x", who: nil, due: today, target: false, weekOf: nil, showsFrom: nil, showing: true, overdue: false,

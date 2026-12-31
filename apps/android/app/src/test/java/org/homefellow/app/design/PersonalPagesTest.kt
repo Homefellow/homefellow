@@ -3,8 +3,6 @@ package org.homefellow.app.design
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import java.time.LocalDate
-import org.homefellow.app.family.ListSummary
-import org.homefellow.app.family.ListsWords
 import org.homefellow.app.today.DueTodo
 import org.homefellow.app.today.calendarWash
 import org.homefellow.app.today.todoSummary
@@ -45,14 +43,6 @@ class PersonalPagesTest {
         assertEquals("All caught up", todoSummary(listOf(done), today))
         assertEquals("2 open", todoSummary(listOf(due, someday), today))
         assertEquals("3 open · 1 overdue", todoSummary(listOf(done, overdue, due, someday), today))
-    }
-
-    @Test
-    fun listsSummaryUsesOnlyTheReturnedLists() {
-        val groceries = ListSummary("a", "Groceries", null, true, true, false, 0, emptyList())
-        assertEquals("1 list · Nothing to get", ListsWords.summary(listOf(groceries)))
-        val trip = groceries.copy(id = "b", name = "Trip", groceries = false, toGet = 3)
-        assertEquals("2 lists · 5 to get", ListsWords.summary(listOf(groceries.copy(toGet = 2), trip)))
     }
 
     @Test

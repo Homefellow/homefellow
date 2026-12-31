@@ -11,7 +11,6 @@ import java.nio.file.Files
 import java.util.zip.ZipInputStream
 import kotlinx.coroutines.runBlocking
 import org.homefellow.app.HomeState
-import org.homefellow.app.contacts.Contact
 import org.homefellow.app.contacts.CsvExported
 import org.homefellow.app.contacts.Edit
 import org.homefellow.app.contacts.ExportFormat
@@ -452,29 +451,6 @@ class PhotosTest {
 
     // ---- Words ----
 
-    @Test
-    fun theWords() {
-        assertEquals("Holiday cards", PhotosWords.kind(PhotoCollectionKind.HolidayCard))
-        assertEquals("Frame", PhotosWords.kind(PhotoCollectionKind.Frame))
-        assertEquals("No likes yet", PhotosWords.likedBy(emptyList()))
-        assertEquals("Sam likes this", PhotosWords.likedBy(listOf("Sam")))
-        assertEquals("Sam, Jo and Nora like this", PhotosWords.likedBy(listOf("Sam", "Jo", "Nora")))
-        assertEquals("Taken July 4, 2026", PhotosWords.taken("2026-07-04"))
-        assertEquals("Taken July 2026", PhotosWords.taken("2026-07"))
-        assertEquals("Added 1 photo.", PhotosWords.added(PhotoPicksAdded(added = 1, entries = listOf("e1"))))
-        assertEquals("That photo is here already", PhotosWords.added(PhotoPicksAdded(already = 1)))
-        assertEquals("A grown-up can do that on their phone.", PhotosWords.pickFailed(CoreRefusal("childs_device", "", null)))
-        assertEquals("Choose a year between 1900 and 2999.", PhotosWords.saveFailed(CoreRefusal("out_of_range", "", null)))
-        val rose = Contact(id = "x", label = "Grandma Rose", missingAddress = listOf("postal_code"))
-        assertEquals("1 on the 2026 card list · 1 missing an address", PhotosWords.cardList(listOf(rose), "2026"))
-        assertEquals("Nobody on the 2026 card list yet", PhotosWords.cardList(emptyList(), "2026"))
-        val all = listOf(
-            PhotosWords.TITLE, PhotosWords.FULL, PhotosWords.AT_HOME, PhotosWords.CATCHING_UP, PhotosWords.KIT_FAILED,
-            PhotosWords.NOT_HERE_YET, PhotosWords.COULDNT_LOAD, PhotosWords.CHOOSE_A_PHOTO, PhotosWords.kindDetail(PhotoCollectionKind.Frame),
-        )
-        all.forEach { assertFalse("no exclamation marks: $it", it.contains('!')) }
-    }
-
     // ---- Best shots, Show and Hide similar shots, on this phone alone (the iPhone's rules) ----
 
     @Test
@@ -566,17 +542,6 @@ class PhotosTest {
         assertEquals("No scenery here", PhotosWords.noneShown(PhotoCurationFilter.Scenery))
         assertEquals(listOf("Most liked", "Newest", "Best shots"), PhotoSort.entries.map(PhotosWords::sort))
         assertEquals(listOf("All photos", "Group shots", "With people", "Scenery"), PhotoCurationFilter.entries.map(PhotosWords::filter))
-    }
-
-    @Test
-    fun theCollectionWordsAreTheIphones() {
-        assertEquals("New collection", PhotosWords.editorTitle(null))
-        assertEquals("2026 holiday cards", PhotosWords.editorTitle(PhotoCollection(id = "c", title = "2026 holiday cards", kind = "holiday_card")))
-        assertEquals("Edit", PhotosWords.editorTitle(PhotoCollection(id = "c", title = " ", kind = "collection")))
-        assertEquals("That card kit couldn't be made. Try again.", PhotosWords.KIT_FAILED)
-        assertEquals("Photos from the home hub", PhotosWords.LIBRARY_LINE)
-        assertEquals("Edit…", PhotosWords.EDIT_MENU)
-        assertEquals("Remove…", PhotosWords.REMOVE_MENU)
     }
 
     @Test

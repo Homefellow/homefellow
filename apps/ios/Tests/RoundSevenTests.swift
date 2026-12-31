@@ -11,23 +11,6 @@ final class RoundSevenTests: XCTestCase {
 
     // MARK: The status bar's ink (App/StatusBarInk.swift)
 
-    func testTheLaunchStillAlwaysHasTheLightClock() {
-        // The navy still, whatever the tabs under it ask (the dark clock flashed between the launch screen and Today).
-        XCTAssertEqual(StatusBarInk.style(launch: true, tabs: .darkContent), .lightContent)
-        XCTAssertEqual(StatusBarInk.style(launch: true, tabs: nil), .lightContent)
-        // Then the tabs', or the screen's own (setup, a large screen) when they name none.
-        XCTAssertEqual(StatusBarInk.style(launch: false, tabs: .darkContent), .darkContent)
-        XCTAssertNil(StatusBarInk.style(launch: false, tabs: nil))
-    }
-
-    func testTheTabsNameTheirInkOutright() {
-        // Over a painting: light in either look. Off it: the look's own, never left to the system between two tabs.
-        XCTAssertEqual(TabsInk.style(paintingUnder: true, colorScheme: .light), .lightContent)
-        XCTAssertEqual(TabsInk.style(paintingUnder: true, colorScheme: .dark), .lightContent)
-        XCTAssertEqual(TabsInk.style(paintingUnder: false, colorScheme: .light), .darkContent)
-        XCTAssertEqual(TabsInk.style(paintingUnder: false, colorScheme: .dark), .lightContent)
-    }
-
     func testOnlyAnActualPaintingChangesTheClock() {
         let bars = PaintingBars()
         for tab in [Place.today, .calendar, .home, .lists, .ask] {

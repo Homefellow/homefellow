@@ -79,6 +79,16 @@ pub(super) fn page_of(w: &World, id: &RowId, today: FullDate) -> crate::EntityPa
         .unwrap()
 }
 
+fn change_fields(w: &mut World, id: &RowId, fields: KindFields) -> Done {
+    let change = EntityChange {
+        fields: Some(fields),
+        ..Default::default()
+    };
+    w.store(0)
+        .change_entity(&sam(), id, &change, &none())
+        .unwrap()
+}
+
 fn refused(r: crate::Result<Done>) -> Refusal {
     match r {
         Err(CoreError::Refused(r)) => r,
@@ -1689,6 +1699,25 @@ fn a_provider_can_start_with_just_a_name_and_add_a_profile_later() {
         .typed_unfilled
         .iter()
         .any(|d| d.id == "roadside_phone"));
+
+    // Undo the first policy number without undoing the choice of coverage.
+    let number = change_fields(
+        &mut w,
+        &insurer,
+        KindFields::Provider(ProviderFields {
+            account: Field::Set("RIV-9971".into()),
+            ..Default::default()
+        }),
+    );
+    assert!(page_of(&w, &insurer, today)
+        .columns
+        .iter()
+        .any(|c| c.id == "account" && c.value == Value::text("RIV-9971")));
+    w.store(0).undo(number.entry.unwrap(), sam()).unwrap();
+    let restored = page_of(&w, &insurer, today);
+    assert_eq!(restored.columns, health.columns);
+    assert_eq!(restored.typed, health.typed);
+
     assert!(w
         .store(0)
         .set_detail(
@@ -1750,6 +1779,7 @@ fn fridge_filter_can_be_unknown_absent_or_present_without_a_schedule() {
         "The fridge",
         KindFields::Appliance(ApplianceFields {
             kind: Field::Set("fridge".into()),
+            make: Field::Set("LG".into()),
             ..Default::default()
         }),
     );
@@ -1760,6 +1790,23 @@ fn fridge_filter_can_be_unknown_absent_or_present_without_a_schedule() {
         .typed_unfilled
         .iter()
         .any(|d| d.id == "has_water_filter"));
+    let model = change_fields(
+        &mut w,
+        &id,
+        KindFields::Appliance(ApplianceFields {
+            model: Field::Set("001-A".into()),
+            ..Default::default()
+        }),
+    );
+    assert!(page_of(&w, &id, today)
+        .columns
+        .iter()
+        .any(|c| c.id == "model" && c.value == Value::text("001-A")));
+    w.store(0).undo(model.entry.unwrap(), sam()).unwrap();
+    assert_eq!(page_of(&w, &id, today).columns, blank.columns);
+    let appliances = w.store(0).home_lists().unwrap().appliances;
+    assert_eq!(appliances[0].make.as_deref(), Some("LG"));
+
     for present in [false, true] {
         w.store(0)
             .set_detail(
@@ -2050,12 +2097,33 @@ fn restock_uses_only_the_current_supply_and_the_chosen_list() {
             ..Default::default()
         }),
     );
-    let page = |w: &World| page_of(w, &unit, day("2026-12-01")).supplies;
-    let supply = &page(&w)[0];
+    let page = |w: &World| page_of(w, &unit, day("2026-12-01"));
+    let blank = page(&w);
+    let supply = &blank.supplies[0];
     assert_eq!(supply.detail, "filter_size");
     assert_eq!(supply.location_detail, Some("filter_location"));
     assert_eq!(supply.work, Some("filter"));
     assert_eq!(supply.item, None);
+
+    // The location can be filled in and undone before anyone knows the size.
+    let place = Value::text("Return grille");
+    let location = w
+        .store(0)
+        .set_detail(&sam(), &unit, "filter_location", &place, &none())
+        .unwrap();
+    let located = page(&w);
+    assert!(located
+        .typed
+        .iter()
+        .any(|d| d.id == "filter_location" && d.value == place));
+    assert_eq!(located.supplies[0].item, None);
+    w.store(0).undo(location.entry.unwrap(), sam()).unwrap();
+    let restored = page(&w);
+    for key in ["filter_location", "filter_size"] {
+        assert!(restored.typed_unfilled.iter().any(|d| d.id == key));
+    }
+    assert_eq!(restored.supplies, blank.supplies);
+
     let store = w.store(0);
     for (key, value) in [
         ("filter_size", "16 × 25 × 1"),
@@ -2065,7 +2133,7 @@ fn restock_uses_only_the_current_supply_and_the_chosen_list() {
             .set_detail(&sam(), &unit, key, &Value::text(value), &none())
             .unwrap();
     }
-    let selected = page(&w)[0].item.clone().unwrap();
+    let selected = page(&w).supplies[0].item.clone().unwrap();
     assert_eq!(selected, "Air filter 16 × 25 × 1");
     let store = w.store(0);
     assert!(store
@@ -2110,6 +2178,9 @@ fn restock_uses_only_the_current_supply_and_the_chosen_list() {
     let items = store.list(&list).unwrap().unwrap().to_get;
     assert_eq!(items.len(), 1);
     assert_eq!(items[0].text, selected);
+    // Buying a spare filter does not mean the old one has been replaced.
+    assert!(page(&w).service.unwrap().records.is_empty());
+    let store = w.store(0);
     store
         .set_detail(
             &sam(),
@@ -2130,11 +2201,14 @@ fn restock_uses_only_the_current_supply_and_the_chosen_list() {
         .is_err());
     store.undo(saved.entry.unwrap(), sam()).unwrap();
     assert!(store.list(&list).unwrap().unwrap().to_get.is_empty());
-    assert_eq!(page(&w)[0].item.as_deref(), Some("Air filter 12x12x1"));
+    assert_eq!(
+        page(&w).supplies[0].item.as_deref(),
+        Some("Air filter 12x12x1")
+    );
     w.store(0)
         .mark_gone(&sam(), &unit, None, Some("replaced"), &none())
         .unwrap();
-    assert!(page(&w).is_empty());
+    assert!(page(&w).supplies.is_empty());
     assert!(w
         .store(0)
         .restock_supply(

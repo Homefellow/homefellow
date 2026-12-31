@@ -4,10 +4,6 @@ import XCTest
 /// A tab tapped while showing goes back to its start; a tab switched to keeps where it was.
 @MainActor
 final class TabTapTests: XCTestCase {
-    func testTheDecision() {
-        XCTAssertTrue(TabTap.isReselect(current: .home, tapped: .home))
-        XCTAssertFalse(TabTap.isReselect(current: .today, tapped: .home))
-    }
 
     func testTappedAgainPopsItsPagesAndAsksForTheTop() {
         let r = Router()

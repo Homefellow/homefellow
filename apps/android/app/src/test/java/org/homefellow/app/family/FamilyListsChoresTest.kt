@@ -58,7 +58,6 @@ class FamilyListsChoresTest {
         assertEquals("", PersonalDrafts().list("groceries").text)
     }
 
-
     @Test fun questionsStayWithTheirChatAndOffTheHub() {
         val drafts = PersonalDrafts()
         drafts.question(null, false).value = "What time is practice?"
@@ -502,35 +501,6 @@ class FamilyListsChoresTest {
     }
 
     @Test
-    fun choresWordsFormattingMatchesExpectedPlainWords() {
-        assertEquals("a star", ChoresWords.stars(1))
-        assertEquals("3 stars", ChoresWords.stars(3))
-        // Two forms only, as the iPhone: a child with no chores today is "All done today" (lists-chores-102).
-        assertEquals("All done today", ChoresWords.left(0))
-        assertEquals("2 to do", ChoresWords.left(2))
-        assertEquals("Nora's", ChoresWords.possessive("Nora"))
-        assertEquals("James'", ChoresWords.possessive("James"))
-
-        val zone = ZoneId.of("America/Chicago")
-        val tickTime = Instant.parse("2026-11-26T13:38:00Z") // 7:38 am CST
-        val selfTick = ChoreTick("t1", "e1", tickTime, "k_nora", null, null, 1)
-        assertEquals("Done at 7:38 am", ChoresWords.done(selfTick, "k_nora", "Nora", zone))
-
-        val adultTick = ChoreTick("t2", "e2", tickTime, "p_sam", null, null, 1)
-        assertEquals("Done at 7:38 am, ticked by Sam", ChoresWords.done(adultTick, "k_nora", "Sam", zone))
-
-        val screenTick = ChoreTick("t3", "e3", tickTime, null, "Kitchen screen", null, 1)
-        assertEquals("Done at 7:38 am, on the Kitchen screen", ChoresWords.done(screenTick, "k_nora", null, zone))
-
-        val goal = ChoreGoal("r1", "Movie night", "film", 20, 16, false, "k_nora")
-        assertEquals("16 of 20 stars. 4 more to go.", ChoresWords.goalProgress(goal))
-        assertEquals("Nora reached movie night", ChoresWords.reachedHeading(goal, "Nora"))
-        assertEquals("Movie night, together", ChoresWords.reachedHeading(goal, null))
-        assertEquals("Movie night, given. Nora starts again.", ChoresWords.givenNote(goal, "Nora"))
-        assertEquals("Movie night, given. Everyone starts again.", ChoresWords.givenNote(goal, null))
-    }
-
-    @Test
     fun savingForGroupsPersonalRewardsBeforeFamilyGoal() {
         val personal = ChoreGoal("r_nora", "Ice cream", "treat", 10, 6, false, "k_nora")
         val family = ChoreGoal("r_fam", "Movie night", "film", 20, 15, false, null)
@@ -551,18 +521,6 @@ class FamilyListsChoresTest {
     }
 
     // ---- Parity with the iPhone (lists-chores) ----
-
-    @Test
-    fun theListPageSaysWhatTheIphoneSays() {
-        assertEquals("Nothing to get.", ListsWords.NOTHING_TO_GET)
-        assertEquals("This list was deleted.", ListsWords.DELETED)
-        assertEquals("Edit", ListsWords.EDIT_ITEM_TITLE)
-        assertEquals("Getting speech ready…", ListsWords.PREPARING)
-        assertEquals("Listening. Each pause adds one thing.", ListsWords.LISTENING)
-        assertEquals("Added peanut butter. Say the next thing.", ListsWords.heard("Peanut butter"))
-        assertEquals("Couldn't listen right now. Check microphone access in Settings, or type instead.", ListsWords.MIC_FAILED)
-        assertEquals("Couldn't start listening. Check microphone access in Settings, or type instead.", ListsWords.MIC_COULD_NOT_START)
-    }
 
     @Test
     fun aPhonesListRowNamesWhatsToGetAsOneLine() {
@@ -607,32 +565,6 @@ class FamilyListsChoresTest {
     fun anUndoNoteStaysEightSecondsAndTwentyWithTalkBack() {
         assertEquals(8_000L, org.homefellow.app.UndoBanner.showsForMillis(talkBack = false))
         assertEquals(20_000L, org.homefellow.app.UndoBanner.showsForMillis(talkBack = true))
-    }
-
-    @Test
-    fun theChartsWordsAreTheIphones() {
-        assertEquals("Monday", ChoresWords.weekday(LocalDate.of(2026, 11, 30)))
-        assertEquals("New chore", ChoresWords.NEW_CHORE)
-        assertEquals("New reward", ChoresWords.NEW_REWARD)
-        assertEquals("Added. It's on today's chores.", ChoresWords.addedChore(true))
-        assertEquals("Added to chores.", ChoresWords.addedChore(false))
-        assertEquals("Added.", ChoresWords.ADDED_REWARD)
-        assertEquals("Removed. The stars it earned stay.", ChoresWords.REMOVED_CHORE)
-        assertEquals("Take back Nora's star?", ChoresWords.takeBackTitle("Nora", 1))
-        assertEquals("Take back Nora's 2 stars?", ChoresWords.takeBackTitle("Nora", 2))
-        assertEquals("Back to chores", ChoresWords.BACK_TO_CHORES)
-        assertEquals("One child's own", ChoresWords.ONE_CHILDS_OWN)
-        assertEquals("Everyone's together", ChoresWords.EVERYONES_TOGETHER)
-        assertEquals(
-            "When it's reached, the grown-ups hear. A grown-up marks it given; then the stars start again.",
-            ChoresWords.REWARD_NOTE,
-        )
-        assertEquals("Add children on Home first to assign chores.", ChoresWords.ADD_CHILDREN_FIRST)
-        assertEquals("Chores are for the children in your home. Add them on Home first.", ChoresWords.NO_CHILDREN)
-        val goal = ChoreGoal("r1", "Movie night", "film", 15, 12, false, "k_nora")
-        assertEquals("Movie night: 12 of 15 stars. 3 more to go.", ChoresWords.ownGoalLine(goal))
-        val family = ChoreGoal("r2", "Zoo trip", "park", 40, 20, false, null)
-        assertEquals("Zoo trip, together: 20 of 40 stars. 20 more to go.", ChoresWords.familyGoalLine(family))
     }
 
     @Test

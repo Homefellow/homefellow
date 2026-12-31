@@ -116,6 +116,7 @@ enum PlatformApp {
     }
 }
 
+#if canImport(UIKit) || canImport(AppKit)
 extension PlatformImage {
     func draftJPEG() -> Data? {
         #if canImport(UIKit)
@@ -134,6 +135,7 @@ extension PlatformImage {
         #endif
     }
 }
+#endif
 
 /// Core-owned wording helpers used by `NearConversation` and `Backups`, kept here so `Core/` never depends
 /// upward on iOS `Screens/` types.

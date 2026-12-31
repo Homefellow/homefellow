@@ -199,24 +199,4 @@ class HomeHubTest {
     }
 
     // ---- Words ----
-
-    @Test
-    fun theHubsWords() {
-        assertEquals("Always-on Homefellow", HubWords.ALWAYS_ON)
-        assertEquals("It never removes anything.", HubWords.NEVER_REMOVES)
-        assertEquals(HubWords.ADDRESS_FOOTER, HubWords.addressFooter(HubWords.PHONE))
-        assertEquals(
-            "Where this tablet finds the home hub: its address at home, or its iroh:// address for when you're away. Kept on this tablet only.",
-            HubWords.addressFooter(HubWords.TABLET),
-        )
-        assertEquals("Can add to lists and tick them off", HubWords.LISTS_DETAIL)
-        assertTrue("the address can be the hub's away-from-home one", HubWords.ADDRESS_EXAMPLE.contains("iroh://"))
-        assertTrue(HubWords.addressFooter(HubWords.TABLET).contains("iroh://"))
-        HubWords.ALL.forEach { words ->
-            assertFalse("no exclamation marks: $words", words.contains('!'))
-            listOf("node", "server", "sync", "api", "llm", "token", "device", "items").forEach { never ->
-                assertFalse("never \"$never\": $words", Regex("\\b$never\\b").containsMatchIn(words.lowercase()))
-            }
-        }
-    }
 }

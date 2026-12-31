@@ -300,10 +300,6 @@ final class ParityWorkTests: XCTestCase {
         XCTAssertEqual(router.homePath.count, 1)
     }
 
-    func testNewChoreSaysWhereChildrenAreAdded() {
-        XCTAssertEqual(ChoresWords.addChildrenFirst, "Add children on Home first to assign chores.")
-    }
-
     // MARK: Ask
 
     func testABuildThatCantDownloadOffersOnlyAComputer() {

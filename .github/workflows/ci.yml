@@ -37,11 +37,48 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - id: filter
+      - &plan-areas
+        id: filter
         env:
           PR_BASE: ${{ github.event.pull_request.base.sha }}
           PR_HEAD: ${{ github.event.pull_request.head.sha }}
         run: python3 -I scripts/contracts/ci.py plan
+
+  # The private controller only makes outbound requests. This workflow cannot
+  # submit commands to it. Missing capacity leaves the hosted jobs selected.
+  private-pr:
+    name: Private verification
+    if: >-
+      github.run_attempt == 1 && github.repository_id == '1511930208' &&
+      ((github.event_name == 'pull_request' && github.base_ref == 'main' &&
+        github.event.pull_request.head.repo.id == github.event.repository.id) ||
+       (github.event_name == 'push' && github.ref == 'refs/heads/main' && github.ref_protected))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      statuses: read
+    outputs:
+      apple: ${{ steps.verify.outputs.apple }}
+      linux: ${{ steps.verify.outputs.linux }}
+    steps:
+      # Start reservation alongside Detect Changed Areas. Both plans
+      # need the merge commit and both parents. CI Status checks the plan
+      # and the exact reservation independently with full history.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - *plan-areas
+      - id: verify
+        if: >-
+          (steps.filter.outputs.ios == 'true' || steps.filter.outputs.macos == 'true' ||
+           steps.filter.outputs.android == 'true' || steps.filter.outputs.rust == 'true' ||
+           steps.filter.outputs.browser == 'true')
+        env:
+          PLAN: ${{ toJSON(steps.filter.outputs) }}
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -IB scripts/contracts/private_pr.py
 
   submissions:
     uses: ./.github/workflows/bench-submissions.yml
@@ -110,10 +147,9 @@ jobs:
 
   rust-core-and-matrix:
     name: Rust Core & Feature Matrix
-    needs: changes
-    if: needs.changes.outputs.rust == 'true'
+    needs: [changes, private-pr]
+    if: needs.changes.outputs.rust == 'true' && !cancelled() && !failure() && needs.private-pr.outputs.linux != 'true'
     runs-on: ubuntu-24.04
-    # A cold cache compiles both Rust feature sets and the standalone services.
     timeout-minutes: 180
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -125,35 +161,33 @@ jobs:
           HF_RUNNER_ENVIRONMENT: ${{ runner.environment }}
         run: bash scripts/ci-host.sh
 
-      - name: Verify the Rust toolchain pinned by the repository
-        run: |
-          rustup show active-toolchain
-          rustup target add wasm32-unknown-unknown
-
-      - name: Clippy (workspace default + ask-agent, warnings denied)
-        run: |
-          cargo clippy --locked --workspace --all-targets -- -D warnings
-          cargo clippy --locked -p homefellow-core -p homefellow-ffi --features homefellow-ffi/ask-agent --all-targets -- -D warnings
-
-      - name: Full workspace tests (protocol, core, mailbox, near, sim, ffi, cli)
+      # A PR may read its own or the base branch's compiled dependencies.
+      # Protected builds start clean. Only a main push can seed other PRs.
+      - &cargo-key
+        name: Identify compatible Rust dependencies
+        id: cargo-key
+        if: >-
+          github.repository == 'Homefellow/homefellow' &&
+          ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) ||
+           (github.event_name == 'push' && github.ref == 'refs/heads/main'))
         env:
-          HF_HISTORY_PARTS: "2"
-          HF_HISTORY_RECEIPTS: ${{ runner.temp }}/history-${{ github.run_attempt }}
-        run: |
-          mkdir "$HF_HISTORY_RECEIPTS"
-          cargo test --locked --workspace
-          python3 -IB scripts/contracts/histories.py "$HF_HISTORY_RECEIPTS"
-
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        if: "!cancelled()"
+          HF_RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: bash scripts/ci-cargo-cache.sh key
+      - &cargo-restore
+        name: Restore Rust dependencies for this PR
+        if: github.event_name == 'pull_request' && steps.cargo-key.outputs.key != '' && env.HF_NATIVE_HIT != 'true'
+        id: compiled
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
         with:
-          name: histories-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/history-${{ github.run_attempt }}
-          retention-days: ${{ github.event_name == 'pull_request' && 3 || 14 }}
-          if-no-files-found: error
+          key: ${{ steps.cargo-key.outputs.key }}
+          path: ${{ runner.temp }}/target
 
-      - name: Core & FFI tests with Ask agent (rustls)
-        run: cargo test --locked -p homefellow-core -p homefellow-ffi --features homefellow-ffi/ask-agent
+      - name: Workspace tests with the Ask agent (rustls) except the four parallel histories
+        run: bash scripts/ci-workspace.sh workspace
+
+      # The same API returns different errors in a build without an agent.
+      - name: Ask FFI without the agent
+        run: cargo test --locked -p homefellow-ffi --lib "ask::"
 
       - name: Run interrupted delivery, restart, private views and Undo on one build
         if: github.event_name != 'workflow_dispatch' && github.event_name != 'schedule'
@@ -184,6 +218,88 @@ jobs:
           python3 tools/bench.py validate
           python3 tools/bench.py validate-submission bench/submissions/example.json
 
+      - &cargo-prune
+        name: Remove workspace builds before saving dependencies
+        id: cargo-prune
+        # Both history workers use the same dependencies. Only one should publish them.
+        if: env.HF_HISTORY_GROUP != 'mailbox' && steps.cargo-key.outputs.key != '' && env.HF_NATIVE_HIT != 'true' && steps.compiled.outputs.cache-hit != 'true'
+        env:
+          HF_RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: bash scripts/ci-cargo-cache.sh prune
+      - &cargo-save
+        name: Save compiled Rust dependencies
+        if: steps.cargo-prune.outcome == 'success'
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          key: ${{ steps.cargo-key.outputs.key }}
+          path: ${{ runner.temp }}/target
+
+  rust-histories:
+    name: Rust simulation histories (${{ matrix.group }})
+    needs: [changes, private-pr]
+    if: needs.changes.outputs.rust == 'true' && !cancelled() && !failure() && needs.private-pr.outputs.linux != 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [ordinary, mailbox]
+    env:
+      HF_HISTORY_GROUP: ${{ matrix.group }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Prepare disposable build tools
+        env:
+          HF_RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: bash scripts/ci-host.sh
+      - *cargo-key
+      - *cargo-restore
+      - name: Run every seed assigned to this group
+        env:
+          HF_HISTORY_RECEIPTS: ${{ runner.temp }}/history-${{ github.run_attempt }}
+        run: bash scripts/ci-workspace.sh "$HF_HISTORY_GROUP"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: "!cancelled()"
+        with:
+          name: history-part-${{ github.run_attempt }}-${{ matrix.group }}
+          path: ${{ runner.temp }}/history-${{ github.run_attempt }}
+          retention-days: ${{ github.event_name == 'pull_request' && 3 || 14 }}
+          if-no-files-found: error
+
+      - *cargo-prune
+      - *cargo-save
+
+  rust-checks:
+    name: Rust Clippy, feature checks and services
+    needs: [changes, private-pr]
+    if: needs.changes.outputs.rust == 'true' && !cancelled() && !failure() && needs.private-pr.outputs.linux != 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Prepare disposable build tools
+        env:
+          HF_RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: bash scripts/ci-host.sh
+
+      - *cargo-key
+      - *cargo-restore
+
+      - name: Verify the Rust toolchain pinned by the repository
+        run: |
+          rustup show active-toolchain
+          rustup target add wasm32-unknown-unknown
+
+      - name: Clippy (workspace default + ask-agent, warnings denied)
+        run: |
+          cargo clippy --locked --workspace --all-targets -- -D warnings
+          cargo clippy --locked -p homefellow-core -p homefellow-ffi --features homefellow-ffi/ask-agent --all-targets -- -D warnings
+
       - name: Check homefellow-ffi without file-keys
         run: |
           cargo check --locked -p homefellow-ffi --no-default-features
@@ -204,10 +320,13 @@ jobs:
           cargo test --locked --manifest-path services/wake/Cargo.toml --lib
           cargo clippy --locked --manifest-path services/relay/check/Cargo.toml --all-targets -- -D warnings
 
+      - *cargo-prune
+      - *cargo-save
+
   browser-build:
     name: Browser build, WASI tests and case inventory
-    needs: changes
-    if: needs.changes.outputs.browser == 'true'
+    needs: [changes, private-pr]
+    if: needs.changes.outputs.browser == 'true' && !cancelled() && !failure() && needs.private-pr.outputs.linux != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     outputs:
@@ -268,7 +387,7 @@ jobs:
   browser:
     name: Browser client (${{ matrix.suite }})
     needs: [changes, browser-build]
-    if: needs.changes.outputs.browser == 'true'
+    if: needs.changes.outputs.browser == 'true' && !cancelled() && needs.browser-build.result == 'success'
     runs-on: ubuntu-24.04
     # PRs and pushes exercise both engines. Manual release checks include the full ordinary suite.
     strategy:
@@ -329,14 +448,18 @@ jobs:
           if-no-files-found: error
 
   android:
-    name: Android (Core Cross-Compile, Tests, Lint & Release R8)
-    needs: changes
-    if: needs.changes.outputs.android == 'true'
+    name: Android ARM64 and Kotlin bindings
+    needs: [changes, private-pr]
+    if: needs.changes.outputs.android == 'true' && !cancelled() && !failure() && needs.private-pr.outputs.linux != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 150
     env:
       ANDROID_NDK_VERSION: "29.0.14206865"
-    steps:
+      HOMEFELLOW_ANDROID_ABIS: arm64-v8a
+      RUST_ANDROID_TARGET: aarch64-linux-android
+    outputs:
+      manifest: ${{ steps.arm.outputs.manifest }}
+    steps: &arm-steps
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
@@ -348,32 +471,126 @@ jobs:
       - name: Verify the Rust toolchain pinned by the repository
         run: |
           rustup show active-toolchain
-          rustup target add aarch64-linux-android armv7-linux-androideabi
+          rustup target add "$RUST_ANDROID_TARGET"
 
       - name: Ensure Android NDK 29.0.14206865
         run: |
           test -d "$ANDROID_HOME/ndk/$ANDROID_NDK_VERSION"
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$ANDROID_NDK_VERSION" >> "$GITHUB_ENV"
 
-      - name: Build Android native libraries (arm64-v8a ask-local & armeabi-v7a ask-agent) and UniFFI bindings
-        env:
-          HOMEFELLOW_ANDROID_ABIS: "arm64-v8a armeabi-v7a"
-        run: apps/android/scripts/build-core.sh
+      # Clean main builds can seed matching PRs. Never unpack a cache
+      # over the checkout or skip compilation based on the action alone.
+      - *cargo-key
+      - &native-restore
+        name: Restore native outputs for these exact inputs
+        id: native-cache
+        if: github.event_name == 'pull_request' && steps.cargo-key.outputs.native != ''
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          key: ${{ steps.cargo-key.outputs.native }}
+          path: ${{ runner.temp }}/native
+      - &native-verify
+        name: Verify native libraries, bindings and helpers before reuse
+        if: steps.native-cache.outputs.cache-hit == 'true'
+        run: python3 -IB scripts/contracts/native_cache.py restore "${{ steps.cargo-key.outputs.native }}"
+      - *cargo-restore
 
-      - name: Run JVM unit tests, lint, and unsigned Release APK (R8/ProGuard)
+      - &android-core
+        name: Build Android native libraries and UniFFI bindings
+        if: env.HF_NATIVE_HIT != 'true'
+        run: |
+          env -u CARGO_TARGET_DIR cargo install cargo-ndk --version '=4.1.2' --locked
+          if [ "$GITHUB_JOB" = android-arm32 ]; then
+            apps/android/scripts/build-core.sh --library-only
+          else
+            apps/android/scripts/build-core.sh
+          fi
+
+      - name: Record the release inputs for this ABI
+        id: arm
+        run: python3 -IB scripts/contracts/android_artifact.py collect
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: arm-${{ github.run_attempt }}-${{ github.job }}
+          path: ${{ runner.temp }}/arm
+          retention-days: 1
+          if-no-files-found: error
+
+      - &native-stage
+        name: Check and stage only the native outputs
+        id: native-stage
+        if: steps.cargo-key.outputs.native != '' && steps.native-cache.outputs.cache-hit != 'true' && env.HF_NATIVE_HIT != 'true'
+        run: python3 -IB scripts/contracts/native_cache.py stage "${{ steps.cargo-key.outputs.native }}"
+      - &native-save
+        name: Save verified native outputs for matching PR builds
+        if: steps.native-stage.outputs.ready == 'true'
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          key: ${{ steps.cargo-key.outputs.native }}
+          path: ${{ runner.temp }}/native
+      - *cargo-prune
+      - *cargo-save
+
+  android-arm32:
+    name: Android ARMv7
+    needs: [changes, private-pr]
+    if: needs.changes.outputs.android == 'true' && !cancelled() && !failure() && needs.private-pr.outputs.linux != 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    env:
+      ANDROID_NDK_VERSION: "29.0.14206865"
+      HOMEFELLOW_ANDROID_ABIS: armeabi-v7a
+      RUST_ANDROID_TARGET: armv7-linux-androideabi
+    outputs:
+      manifest: ${{ steps.arm.outputs.manifest }}
+    steps: *arm-steps
+
+  android-gradle:
+    name: Android (${{ matrix.task }})
+    needs: [changes, android, android-arm32]
+    if: needs.changes.outputs.android == 'true' && !cancelled() && needs.android.result == 'success' && needs.android-arm32.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        task: [testDebugUnitTest, lintDebug, assembleRelease]
+    env:
+      ANDROID_NDK_VERSION: "29.0.14206865"
+      HOMEFELLOW_ANDROID_ABIS: "arm64-v8a armeabi-v7a"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Prepare disposable build tools
+        env:
+          HF_RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: bash scripts/ci-host.sh
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: arm-${{ github.run_attempt }}-*
+          path: ${{ runner.temp }}/libraries
+          merge-multiple: false
+      - name: Verify both ARM builds before installing the bindings and libraries
+        env:
+          ARM64: ${{ needs.android.outputs.manifest }}
+          ARM32: ${{ needs.android-arm32.outputs.manifest }}
+        run: python3 -IB scripts/contracts/android_artifact.py install
+      - name: Run Gradle task
         working-directory: apps/android
-        run: ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleRelease -PskipCore
+        run: ./gradlew :app:${{ matrix.task }} -PskipCore
 
       - name: Verify built Release APK (ABIs, DEX, BuildConfig, Manifest)
+        if: matrix.task == 'assembleRelease'
         run: |
           apk="$(find apps/android/app/build/outputs/apk/release -maxdepth 1 -name '*.apk' | head -1)"
           apps/android/scripts/verify-apk.sh "$apk"
 
       - name: Check isolated staging android build
-        if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
+        if: matrix.task == 'assembleRelease' && (github.event_name == 'workflow_dispatch' || github.event_name == 'schedule')
         run: python3 -IB scripts/channel.py build staging android --reuse-core --archive "$RUNNER_TEMP/staging-android"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
+        if: matrix.task == 'assembleRelease' && (github.event_name == 'workflow_dispatch' || github.event_name == 'schedule')
         with:
           name: staging-android-${{ github.run_attempt }}
           path: ${{ runner.temp }}/staging-android/build.json
@@ -382,14 +599,15 @@ jobs:
 
   android-test-apks:
     name: Android emulator APKs
-    needs: changes
-    if: needs.changes.outputs.android == 'true'
+    needs: [changes, private-pr]
+    if: needs.changes.outputs.android == 'true' && !cancelled() && !failure() && needs.private-pr.outputs.linux != 'true'
     runs-on: ubuntu-24.04
     outputs:
       manifest: ${{ steps.apks.outputs.manifest }}
     timeout-minutes: 120
     env:
       ANDROID_NDK_VERSION: "29.0.14206865"
+      HOMEFELLOW_ANDROID_ABIS: x86_64
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -409,12 +627,15 @@ jobs:
           test -d "$ANDROID_HOME/ndk/$ANDROID_NDK_VERSION"
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$ANDROID_NDK_VERSION" >> "$GITHUB_ENV"
 
+      - *cargo-key
+      - *native-restore
+      - *native-verify
+      - *cargo-restore
+
+      - *android-core
       - name: Build the app and test APKs together
         id: apks
-        env:
-          HOMEFELLOW_ANDROID_ABIS: x86_64
         run: |
-          apps/android/scripts/build-core.sh
           (cd apps/android && ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest -PskipCore)
           python3 -IB scripts/contracts/android_artifact.py collect
 
@@ -425,14 +646,23 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
+      - *native-stage
+      - *native-save
+      - *cargo-prune
+      - *cargo-save
+
   android-installed:
-    name: Android installed phone and tablet
+    name: Android installed (${{ matrix.profile }})
     env:
       ANDROID_NDK_VERSION: "29.0.14206865"
     needs: [changes, android-test-apks]
-    if: needs.changes.outputs.android == 'true'
+    if: needs.changes.outputs.android == 'true' && !cancelled() && needs.android-test-apks.result == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [phone, tablet]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -455,35 +685,38 @@ jobs:
       - name: Verify the Rust toolchain pinned by the repository
         run: rustup show active-toolchain
 
-      - name: Install the verified APKs on fresh emulators
+      - name: Install the verified APKs on a fresh emulator
+        env:
+          PROFILE: ${{ matrix.profile }}
         run: |
           test -r /dev/kvm && test -w /dev/kvm
           test -d "$ANDROID_HOME/system-images/android-36/google_apis/x86_64"
           df -h "$RUNNER_TEMP"
           mkdir -p receipts
-          apps/android/scripts/test-installed.sh receipts
+          apps/android/scripts/test-installed.sh receipts "$PROFILE"
 
       - name: Reinstall Android offline and reconnect to an independent CLI peer
-        if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
+        if: matrix.profile == 'tablet' && (github.event_name == 'workflow_dispatch' || github.event_name == 'schedule')
         run: apps/android/scripts/test-installed.sh --mixed
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: receipt-${{ github.run_attempt }}-android
-          path: receipts/*.json
+          name: receipt-${{ github.run_attempt }}-android-${{ matrix.profile }}
+          path: receipts/android-${{ matrix.profile }}.json
           retention-days: ${{ github.event_name == 'pull_request' && 3 || 14 }}
           if-no-files-found: error
 
-  ios:
-    name: iOS (${{ matrix.profile }})
-    needs: changes
-    if: needs.changes.outputs.ios == 'true'
+  ios-build:
+    name: iOS simulator build
+    needs: [changes, private-pr]
+    if: needs.changes.outputs.ios == 'true' && !cancelled() && !failure() && needs.private-pr.outputs.apple != 'true'
     runs-on: macos-26
     timeout-minutes: 180
-    strategy:
-      fail-fast: false
-      matrix:
-        profile: [phone, tablet]
+    env:
+      SPLIT_IOS: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main') }}
+    outputs:
+      digest: ${{ steps.inputs.outputs.digest }}
+      shards: ${{ steps.inputs.outputs.shards }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -493,50 +726,160 @@ jobs:
           HF_RUNNER_ENVIRONMENT: ${{ runner.environment }}
         run: bash scripts/ci-host.sh
 
+      - *cargo-key
+      - *native-restore
+      - *native-verify
+      - name: Look for the compatible full optimization build from main
+        id: optimized
+        if: github.event_name == 'pull_request' && steps.cargo-key.outputs.optimized != '' && steps.native-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          key: ${{ steps.cargo-key.outputs.optimized }}
+          path: ${{ runner.temp }}/native
+      - name: Verify the optimized simulator build
+        if: steps.optimized.outputs.cache-hit == 'true'
+        run: python3 -IB scripts/contracts/native_cache.py restore "${{ steps.cargo-key.outputs.optimized }}"
+      - *cargo-restore
+
       - name: Verify the Rust toolchain pinned by the repository
         run: |
           rustup show active-toolchain
           rustup target add aarch64-apple-ios-sim
 
       - name: Check isolated staging ios build
-        if: matrix.profile == 'phone' && (github.event_name == 'workflow_dispatch' || github.event_name == 'schedule')
+        if: (github.event_name == 'workflow_dispatch' || github.event_name == 'schedule')
         run: python3 -IB scripts/channel.py build staging ios --archive "$RUNNER_TEMP/staging-ios"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        if: matrix.profile == 'phone' && (github.event_name == 'workflow_dispatch' || github.event_name == 'schedule')
+        if: (github.event_name == 'workflow_dispatch' || github.event_name == 'schedule')
         with:
           name: staging-ios-${{ github.run_attempt }}
           path: ${{ runner.temp }}/staging-ios/build.json
           retention-days: ${{ github.event_name == 'pull_request' && 3 || 14 }}
           if-no-files-found: error
 
-      - name: Build simulator app (phone also checks Release outside PRs)
+      - name: Build the simulator tests and check Release outside PRs
         working-directory: apps/ios
         run: |
-          if [ "${{ github.event_name }}" = "pull_request" ] || [ "${{ matrix.profile }}" = "tablet" ]; then
-            sh build.sh --debug-only
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            if [ "${HF_NATIVE_HIT:-}" = true ]; then
+              sh scripts/assets.sh
+            else
+              # Keep the simulator library optimized, with less compile work for PR Debug tests.
+              CARGO_PROFILE_RELEASE_OPT_LEVEL=1 sh scripts/build-ffi.sh aarch64-apple-ios-sim
+              cargo build --locked -p homefellow-mailbox &
+              mailbox=$!
+            fi
+            xcodegen generate --quiet
           else
             sh build.sh
+            if [ "$SPLIT_IOS" = true ] || [ -n "${{ steps.cargo-key.outputs.native }}" ]; then
+              cargo build --locked -p homefellow-mailbox
+              cp "$CARGO_TARGET_DIR/debug/homefellow-mailbox" build/
+            fi
+          fi
+          if [ "$SPLIT_IOS" = true ]; then
+            xcodebuild -quiet build-for-testing -project Homefellow.xcodeproj -scheme Homefellow \
+              -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build
+            if [ -n "${mailbox:-}" ]; then
+              wait "$mailbox"
+              cp "$CARGO_TARGET_DIR/debug/homefellow-mailbox" build/
+            fi
           fi
 
-      - name: Installed ${{ matrix.profile }} tests with loopback mailboxes and scripted Ask
-        env:
-          PROFILE: ${{ matrix.profile }}
+      - name: Share simulator products from this attempt
+        id: inputs
+        working-directory: apps/ios
         run: |
-          mkdir -p receipts
-          python3 tools/harness/ask_cards.py python3 tools/harness/apple_tests.py \
-            "$PROFILE" --revision "$GITHUB_SHA" --output "receipts/$PROFILE.json"
+          if [ "$SPLIT_IOS" = true ]; then
+            # Only the test products go to the workers, even after a full main build.
+            tar -czf "$RUNNER_TEMP/ios.tgz" build/Build/Products/Debug-iphonesimulator \
+              build/Build/Products/*.xctestrun build/homefellow-mailbox
+            echo 'shards=["household","rest"]' >> "$GITHUB_OUTPUT"
+          else
+            tar -czf "$RUNNER_TEMP/ios.tgz" Generated
+            echo 'shards=["all"]' >> "$GITHUB_OUTPUT"
+          fi
+          echo "digest=$(shasum -a 256 "$RUNNER_TEMP/ios.tgz" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: receipt-${{ github.run_attempt }}-ios-${{ matrix.profile }}
-          path: receipts/${{ matrix.profile }}.json
+          name: ios-inputs-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/ios.tgz
+          retention-days: 1
+          if-no-files-found: error
+
+      - *native-stage
+      - *native-save
+      - *cargo-prune
+      - *cargo-save
+
+  ios:
+    name: iOS (${{ matrix.profile }}, ${{ matrix.shard }})
+    needs: [changes, ios-build]
+    if: needs.changes.outputs.ios == 'true' && !cancelled() && needs.ios-build.result == 'success'
+    runs-on: macos-26
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [phone, tablet]
+        # Household entry takes roughly half of each profile's installed test time.
+        shard: ${{ fromJSON(needs.ios-build.outputs.shards) }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Prepare disposable build tools
+        env:
+          HF_RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: bash scripts/ci-host.sh
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: ios-inputs-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/ios-inputs
+
+      - name: Verify and unpack the simulator products
+        working-directory: apps/ios
+        env:
+          EXPECTED: ${{ needs.ios-build.outputs.digest }}
+        run: |
+          archive="$RUNNER_TEMP/ios-inputs/ios.tgz"
+          test "$(shasum -a 256 "$archive" | cut -d' ' -f1)" = "$EXPECTED"
+          tar -xzf "$archive"
+          if [ "${{ matrix.shard }}" = all ]; then xcodegen generate --quiet; fi
+
+      - name: Installed ${{ matrix.profile }} tests (${{ matrix.shard }})
+        id: tests
+        env:
+          PROFILE: ${{ matrix.profile }}
+          SHARD: ${{ matrix.shard }}
+        run: |
+          mkdir -p receipts
+          key="$PROFILE"
+          # These workers discard the result bundle after validating its
+          # tests. Keep the text logs and warnings without packaging video
+          # or simulator diagnostics that never reach an artifact.
+          flags=()
+          if [ "$SHARD" != all ]; then
+            key="$PROFILE-$SHARD"
+            flags+=(--no-video)
+          fi
+          python3 tools/harness/ask_cards.py python3 tools/harness/apple_tests.py \
+            "$PROFILE" --shard "$SHARD" "${flags[@]}" --revision "$GITHUB_SHA" --output "receipts/$key.json"
+          echo "key=$key" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: receipt-${{ github.run_attempt }}-ios-${{ steps.tests.outputs.key }}
+          path: receipts/${{ steps.tests.outputs.key }}.json
           retention-days: ${{ github.event_name == 'pull_request' && 3 || 14 }}
           if-no-files-found: error
 
   macos:
     name: macOS (Build & Tests)
-    needs: changes
-    if: needs.changes.outputs.macos == 'true'
+    needs: [changes, private-pr]
+    if: needs.changes.outputs.macos == 'true' && !cancelled() && !failure() && needs.private-pr.outputs.apple != 'true'
     runs-on: macos-26
     timeout-minutes: 120
     steps:
@@ -565,6 +908,11 @@ jobs:
             echo "PKG_CONFIG_PATH=$prefix/lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
           } >> "$GITHUB_ENV"
 
+      - *cargo-key
+      - *native-restore
+      - *native-verify
+      - *cargo-restore
+
       - name: Test shared Apple values and profile rules on the host
         run: |
           swift test --package-path apps/apple
@@ -581,11 +929,17 @@ jobs:
           retention-days: ${{ github.event_name == 'pull_request' && 3 || 14 }}
           if-no-files-found: error
 
-      - name: Build macOS app (debug-only on PRs; full Debug + Release leak check on main)
+      - name: Prepare the Mac test project and check Debug and Release outside PRs
         working-directory: apps/macos
         run: |
           if [ "${{ github.event_name }}" = "pull_request" ]; then
-            sh build.sh --debug-only
+            # xcodebuild test compiles the app with its disposable test identity.
+            if [ "${HF_NATIVE_HIT:-}" = true ]; then
+              sh scripts/assets.sh
+            else
+              sh scripts/build-ffi.sh
+            fi
+            xcodegen generate --quiet
           else
             sh build.sh
           fi
@@ -595,6 +949,12 @@ jobs:
           mkdir -p receipts
           python3 tools/harness/ask_cards.py python3 tools/harness/apple_tests.py mac \
             --revision "$GITHUB_SHA" --output receipts/mac.json
+          if [ "${{ github.event_name }}" = pull_request ]; then
+            sh apps/ios/scripts/check-key-store.sh apps/macos/build/Build/Products/Debug/Homefellow.app
+          fi
+          if [ -n "${{ steps.cargo-key.outputs.native }}" ] && [ "${HF_NATIVE_HIT:-}" != true ]; then
+            cp "$CARGO_TARGET_DIR/debug/homefellow-mailbox" apps/macos/build/
+          fi
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
@@ -603,12 +963,20 @@ jobs:
           retention-days: ${{ github.event_name == 'pull_request' && 3 || 14 }}
           if-no-files-found: error
 
+      - *native-stage
+      - *native-save
+      - *cargo-prune
+      - *cargo-save
+
   ci-status:
     name: CI Status
-    needs: [changes, submissions, fast-gate, rust-core-and-matrix, browser-build, browser, android, android-test-apks, android-installed, ios, macos]
+    permissions:
+      contents: read
+      statuses: read
+    needs: [changes, private-pr, submissions, fast-gate, rust-core-and-matrix, rust-histories, rust-checks, browser-build, browser, android, android-arm32, android-gradle, android-test-apks, android-installed, ios-build, ios, macos]
     if: always()
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -620,17 +988,40 @@ jobs:
       - name: Reserve clean download folders
         run: mkdir receipts staging
       - name: Collect test receipts from this attempt
-        if: needs.changes.outputs.browser == 'true' || needs.changes.outputs.ios == 'true' || needs.changes.outputs.macos == 'true' || needs.changes.outputs.android == 'true'
+        if: >-
+          (needs.private-pr.outputs.linux != 'true' &&
+           (needs.changes.outputs.browser == 'true' || needs.changes.outputs.android == 'true')) ||
+          (needs.private-pr.outputs.apple != 'true' &&
+           (needs.changes.outputs.ios == 'true' || needs.changes.outputs.macos == 'true'))
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           pattern: receipt-${{ github.run_attempt }}-*
           path: receipts
           merge-multiple: false
 
+      - name: Collect both history groups from this attempt
+        if: needs.changes.outputs.rust == 'true' && needs.private-pr.outputs.linux != 'true'
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: history-part-${{ github.run_attempt }}-*
+          path: ${{ runner.temp }}/history-parts
+          merge-multiple: false
+      - name: Verify every history and all 620 seeds
+        if: needs.changes.outputs.rust == 'true' && needs.private-pr.outputs.linux != 'true'
+        run: python3 -IB scripts/contracts/histories.py "$RUNNER_TEMP/histories" --collect "$RUNNER_TEMP/history-parts"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: needs.changes.outputs.rust == 'true' && needs.private-pr.outputs.linux != 'true'
+        with:
+          name: histories-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/histories
+          retention-days: ${{ github.event_name == 'pull_request' && 3 || 14 }}
+          if-no-files-found: error
+
       - name: Check every job against the merge tree
         env:
           PR_BASE: ${{ github.event.pull_request.base.sha }}
           PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          GH_TOKEN: ${{ github.token }}
           CI_NEEDS: ${{ toJSON(needs) }}
         run: python3 -I scripts/contracts/ci.py verify
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -651,12 +1042,6 @@ jobs:
       - name: Match every staged artifact record to the tested revision
         if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
         run: python3 -IB scripts/channel.py check-records staging --folder staging
-      - name: Retrieve the exact history records for review
-        if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-        with:
-          name: histories-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/histories
       - name: Retrieve the tested browser files
         if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0

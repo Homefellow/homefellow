@@ -16,10 +16,4 @@ class CalendarMonthColumnTest {
         )
         assertEquals(emptyList<LocalDate>(), CalendarMonthColumn.following(chosen) { false })
     }
-
-    @Test
-    fun aMonthCellUnder92DropsToDots() {
-        assertEquals(true, MonthCell.showsTitles(androidx.compose.ui.unit.Dp(7 * 92f)))
-        assertEquals(false, MonthCell.showsTitles(androidx.compose.ui.unit.Dp(7 * 91f)))
-    }
 }

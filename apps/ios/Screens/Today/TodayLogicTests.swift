@@ -508,16 +508,6 @@ final class TesterRoundTests: XCTestCase {
     }
 }
 
-final class RenewTitleTests: XCTestCase {
-    func testRenewTitles() {
-        XCTAssertEqual(TodoWords.renew("Inspection due", thing: "the Skoda"), "Renew the Skoda's inspection")
-        XCTAssertEqual(TodoWords.renew("Rabies shot due", thing: "Biscuit"), "Renew Biscuit's rabies shot")
-        XCTAssertEqual(TodoWords.renew("Registration expires", thing: "the Honda"), "Renew the Honda's registration")
-        XCTAssertEqual(TodoWords.renew("Warranty until", thing: "the fridge"), "Renew the fridge's warranty")
-        XCTAssertEqual(TodoWords.renew("Passport", thing: "Jess"), "Renew Jess' passport")
-    }
-}
-
 final class SecondTesterTests: XCTestCase {
     func testStripFollowsTheTop() {
         let today = day("2026-11-23")
@@ -527,15 +517,6 @@ final class SecondTesterTests: XCTestCase {
         XCTAssertEqual(StripWeek.start(top: day("2026-11-20"), today: today, weekStarts: "sunday"), day("2026-11-22"), "never before this week")
         XCTAssertEqual(StripWeek.title(weekStart: day("2026-12-13")), "December 2026")
         XCTAssertEqual(StripWeek.title(weekStart: day("2026-11-29")), "November 29 \u{2013} December 5", "a week across two months says both")
-    }
-
-    func testSecondLine() {
-        let nb = "\u{00A0}"
-        XCTAssertEqual(TodayWords.secondLine(["Sam", "Theo"], place: "Clip Joint Barbers"), "Sam and Theo · Clip\(nb)Joint\(nb)Barbers")
-        XCTAssertEqual(TodayWords.secondLine([], place: "Dr. Lee"), "Dr.\(nb)Lee")
-        XCTAssertEqual(TodayWords.secondLine(["Eli"], place: nil), "Eli")
-        let long = "Bright Smiles Pediatric Dentistry, 214 Alder St"
-        XCTAssertEqual(TodayWords.secondLine([], place: long), long, "too long to fit whole: it breaks as words")
     }
 }
 

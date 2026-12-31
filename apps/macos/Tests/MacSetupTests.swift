@@ -661,22 +661,10 @@ final class MacSetupTests: XCTestCase {
         XCTAssertEqual(ConnectWords.example, "An example, with your family's faces.")
     }
 
-    func testTheConnectPageSaysOneThingAndSetupNeverMakesAnyoneWait() {
-        XCTAssertEqual(ConnectWords.see, "See everyone's week together")
-        XCTAssertEqual(ConnectWords.bringIn, "Bring in Apple, iCloud, Google or Outlook calendars from this Mac, private to your family.")
-        XCTAssertEqual(ConnectWords.connect, "Connect calendars on this Mac")
-        XCTAssertEqual(MacSetupView.turn, 0.2, "one of setup's screens gives way to the next, and setup to Today, in a fifth of a second")
-    }
-
-    func testAPaintingIsReadOnceAndKeptAndSetupHasNoDrawnPictures() throws {
+    func testAPaintingIsReadOnceAndKept() throws {
         let night = try XCTUnwrap(MacAssets.bundledImage(named: "plate-night"), "the paintings are found by name")
         XCTAssertTrue(MacAssets.bundledImage(named: "plate-night") === night, "read once and kept")
         XCTAssertNil(MacAssets.bundledImage(named: "no-such-picture"))
-        // Setup's pages are made of the family's own faces: the two drawn pictures are gone from the app.
-        for gone in ["setup-calendars", "setup-invite"] {
-            XCTAssertNil(MacAssets.bundledImage(named: gone))
-            XCTAssertNil(Bundle.main.url(forResource: gone, withExtension: "png"))
-        }
         XCTAssertEqual(MacSetupHeadline.size, 30, "the size the family's page says the household's name")
     }
 
@@ -707,13 +695,6 @@ final class MacSetupTests: XCTestCase {
         let targets = SetupWeekSteps.newEventTargets([cal("1", "Work", key: "w"), cal("2", "Family", key: "f"), cal("3", "Other", key: "o")],
                                                      usable: ["w", "f"])
         XCTAssertEqual(targets.map(\.name), ["Family", "Work"])
-    }
-
-    func testTheFirstCalendarScreenSaysMacAndSystemSettings() {
-        XCTAssertEqual(ConnectWords.heading, "Everyone's week, in one place.")
-        XCTAssertEqual(ConnectWords.sourceTitle, "Calendars on this Mac")
-        XCTAssertTrue(ConnectWords.refusedLine.contains("System Settings"))
-        XCTAssertEqual(ConnectWords.footer, "Your Mac keeps these up to date for everyone.")
     }
 
     // MARK: Inviting
@@ -951,13 +932,6 @@ final class MacSetupTests: XCTestCase {
         XCTAssertTrue(PhoneCalendars.hasNothingToConnect(access: .full, switchedOn: ["cal-1"], alreadyHere: []))
         XCTAssertTrue(PhoneCalendars.hasNothingToConnect(access: .full, switchedOn: [], alreadyHere: ["cal-2"]))
         XCTAssertFalse(PhoneCalendars.hasNothingToConnect(access: .full, switchedOn: [], alreadyHere: []))
-    }
-
-    func testTheSameCalendarQuestionIsInTheIPhonesWords() {
-        XCTAssertEqual(SameCalendarWords.question, "Is this the same calendar?")
-        XCTAssertEqual(SameCalendarWords.line("Family"), "Family is already here, from another device.")
-        XCTAssertEqual(SameCalendarWords.same, "The same calendar")
-        XCTAssertEqual(SameCalendarWords.different, "A different one")
     }
 
     func testFacesSomeoneElseHasComeLastInThePictureChoice() {

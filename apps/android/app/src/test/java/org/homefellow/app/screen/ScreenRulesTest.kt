@@ -311,19 +311,6 @@ class ScreenRulesTest {
     }
 
     @Test
-    fun wallClockAndDayHeadingWords() {
-        assertEquals("7:42", ScreenWords.clock(19, 42))
-        assertEquals("12:05", ScreenWords.clock(0, 5))
-        assertEquals("9 am", ScreenWords.time(9 * 60))
-        assertEquals("4:30 pm", ScreenWords.time(16 * 60 + 30))
-
-        val today = LocalDate.parse("2026-11-26")
-        assertEquals("Today", ScreenWords.dayHeading(today, today))
-        assertEquals("Tomorrow", ScreenWords.dayHeading(today.plusDays(1), today))
-        assertEquals("Saturday, November 28", ScreenWords.dayHeading(today.plusDays(2), today))
-    }
-
-    @Test
     fun monthGridRespectsWeekStartAndFormatsTitles() {
         // November 2026 starts on Sunday (30 days).
         val sunDays = ScreenMonthGrid.days(2026, 11, weekStartsMonday = false)

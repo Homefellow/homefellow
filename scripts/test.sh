@@ -27,12 +27,12 @@ Tiers (default: dev):
 
   full [--require-all]  Broader local check (browser and installed clients run separately):
           - --require-all fails on missing tools and verifies all 620 history seeds.
-          - Everything in dev
+          - Workspace tests including sim and near with the Ask agent (rustls)
+          - Ask FFI without an agent, feature checks and contract checks
           - Standalone mailbox check (requires rustup target add wasm32-unknown-unknown)
           - cargo fmt --check across all 5 Cargo workspaces
           - cargo clippy --locked --workspace --all-targets -- -D warnings (+ ask-agent & service crates)
-          - cargo test --locked -p homefellow-sim -p homefellow-near --quiet (avoids re-running dev tests)
-          - cargo test --locked -p homefellow-core -p homefellow-ffi --features homefellow-ffi/ask-agent --quiet
+          - Unit tests for standalone mailbox and wake services
           - cargo test --locked -p homefellow-ffi --no-default-features --test open_versions --quiet
           - cargo check --locked -p homefellow-ffi --no-default-features --features ask-local --quiet
           - shellcheck -S warning on all tracked *.sh scripts (when shellcheck is installed)
@@ -127,12 +127,16 @@ run_growth() {
     growth_case tests::handle::growth::reader_replacement_and_recovery_over_time -p homefellow-ffi --lib
 }
 
-run_dev() {
-    step "cargo test (core workspace, excluding sim and near)"
-    cargo test --locked --workspace --exclude homefellow-sim --exclude homefellow-near --quiet
-
-    step "cargo test (homefellow-core Ask agent unit tests)"
-    cargo test --locked -p homefellow-core --features agent --lib ask:: --quiet
+run_dev_checks() {
+    if [ "$tier" = full ]; then
+        step "cargo test (Ask FFI without the agent)"
+        cargo test --locked -p homefellow-ffi --lib --quiet ask::
+    else
+        step "cargo test (core workspace, excluding sim and near)"
+        cargo test --locked --workspace --exclude homefellow-sim --exclude homefellow-near --quiet
+        step "cargo test (homefellow-core Ask agent unit tests)"
+        cargo test --locked -p homefellow-core --features agent --lib ask:: --quiet
+    fi
 
     step "cargo check (homefellow-ffi without file-keys)"
     cargo check --locked -p homefellow-ffi --no-default-features --quiet
@@ -184,9 +188,14 @@ require_inputs() {
     [ -d "${ANDROID_HOME:-$HOME/Android/Sdk}" ] || unavailable "Android SDK"
 }
 
-run_simulations() (
+large_host() {
+    [ "$(nproc 2>/dev/null || getconf _NPROCESSORS_ONLN || echo 1)" -ge 16 ]
+}
+
+run_workspace() (
+    local tests=(cargo test --locked --workspace --features homefellow-ffi/ask-agent --quiet)
+    local verification=(python3 -IB scripts/contracts/histories.py)
     if [ "$require_all" -eq 1 ]; then
-        export HF_HISTORY_PARTS=2
         if [ -z "${HF_HISTORY_RECEIPTS:-}" ]; then
             HF_HISTORY_RECEIPTS="$(mktemp -d)"
             trap 'rm -rf -- "$HF_HISTORY_RECEIPTS"' EXIT
@@ -197,15 +206,60 @@ run_simulations() (
         HF_HISTORY_RECEIPTS="$(cd "$HF_HISTORY_RECEIPTS" && pwd)"
         export HF_HISTORY_RECEIPTS
     fi
-    cargo test --locked -p homefellow-sim -p homefellow-near --quiet
+
+    if [ "$require_all" -eq 0 ] && [[ -n "${RUNS:-}" || -n "${HF_HISTORY_PARTS:-}" ]]; then
+        # Respect explicit partition counts and single-seed replays.
+        "${tests[@]}"
+    elif large_host; then
+        # The four histories contend in one process. Start them separately and
+        # give the 300-seed mailbox case the largest share of 16 workers.
+        local job pid status=0 pids=() skip=()
+        for job in 4:review_q1::p10_ 3:review_q2::p_plain_ 3:review_q2::p_members_ 6:review_q2::p_a_misbehaving_; do
+            HF_HISTORY_PARTS="${job%%:*}" "${tests[@]}" --test all "${job#*:}" &
+            pids+=("$!")
+            skip+=(--skip "${job#*:}")
+        done
+        "${tests[@]}" -- "${skip[@]}" || status=$?
+        for pid in "${pids[@]}"; do
+            wait "$pid" || status=$?
+        done
+        if [ "$status" -ne 0 ]; then return "$status"; fi
+        verification+=(--balanced)
+    else
+        HF_HISTORY_PARTS=2 "${tests[@]}"
+    fi
     if [ "$require_all" -eq 1 ]; then
-        python3 -IB scripts/contracts/histories.py "$HF_HISTORY_RECEIPTS"
+        "${verification[@]}" "$HF_HISTORY_RECEIPTS"
     fi
 )
 
-run_full() {
+run_full() (
     if [ "$require_all" -eq 1 ]; then require_inputs; fi
-    run_dev
+    # Reuse compilation, but require fresh JVM outcomes even without source edits.
+    android_options+=(--rerun)
+    step "cargo test (full workspace with Ask agent)"
+    if large_host && [ -d "${CARGO_TARGET_DIR:-$root/target}/debug/deps" ]; then
+        # Cargo serializes builds in the same target. Once built, the simulation
+        # can run alongside the other checks. Keep the two transcripts separate.
+        local log workspace checks status=0
+        log="$(mktemp)"
+        trap 'rm -f -- "$log"' EXIT
+        step "running feature, contract and client checks in parallel"
+        run_workspace &
+        workspace=$!
+        run_full_checks >"$log" 2>&1 &
+        checks=$!
+        wait "$workspace" || status=$?
+        wait "$checks" || status=$?
+        cat "$log"
+        return "$status"
+    fi
+    run_workspace
+    run_full_checks
+)
+
+run_full_checks() {
+    run_dev_checks
 
     step "cargo check (standalone mailbox for WebAssembly)"
     cargo check --locked -p homefellow-mailbox --no-default-features --target wasm32-unknown-unknown
@@ -224,13 +278,9 @@ run_full() {
     cargo clippy --locked --manifest-path services/wake/Cargo.toml --all-targets -- -D warnings
     cargo clippy --locked --manifest-path services/relay/check/Cargo.toml --all-targets -- -D warnings
 
-    step "cargo test (homefellow-sim, homefellow-near, and service unit tests)"
-    run_simulations
+    step "cargo test (standalone service unit tests)"
     cargo test --locked --manifest-path services/mailbox/Cargo.toml --lib --quiet
     cargo test --locked --manifest-path services/wake/Cargo.toml --lib --quiet
-
-    step "cargo test (homefellow-core + homefellow-ffi with ask-agent)"
-    cargo test --locked -p homefellow-core -p homefellow-ffi --features homefellow-ffi/ask-agent --quiet
 
     step "refuse unsupported household rules without simulator controls"
     cargo test --locked -p homefellow-ffi --no-default-features --test open_versions --quiet
@@ -281,7 +331,7 @@ run_full() {
 }
 
 case "$tier" in
-    dev) run_dev ;;
+    dev) run_dev_checks ;;
     full) run_full ;;
     growth) run_growth ;;
     android) run_android ;;

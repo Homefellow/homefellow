@@ -27,7 +27,7 @@ esac
 python3 -c 'import tomllib, hashlib; assert hasattr(hashlib, "file_digest")'
 # The hosted image provides ANDROID_HOME without adding its tools to PATH.
 case "$GITHUB_JOB" in
-    android|android-test-apks|android-installed)
+    android|android-arm32|android-gradle|android-test-apks|android-installed)
         export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
         command -v sdkmanager
         ;;
@@ -52,12 +52,22 @@ case "$GITHUB_JOB" in
         sudo apt-get install -y clang-18 llvm-18
         cargo install wasm-bindgen-cli --version '=0.2.130' --locked
         ;;
-    android|android-test-apks)
+    android|android-arm32|android-gradle|android-test-apks)
         sdkmanager "platforms;android-37.2" "build-tools;36.0.0" "build-tools;36.1.0" "ndk;$ANDROID_NDK_VERSION"
-        cargo install cargo-ndk --version '=4.1.2' --locked
         ;;
     android-installed)
-        sdkmanager "platform-tools" "emulator" "system-images;android-36;google_apis;x86_64"
+        sdkmanager "platform-tools" "emulator"
+        # A truncated image ZIP can fail during extraction. sdkmanager checks
+        # the previous download against the package checksum before reusing it.
+        image="system-images;android-36;google_apis;x86_64"
+        for attempt in 1 2 3; do
+            if sdkmanager "$image" && [[ -s "$ANDROID_HOME/${image//;/\/}/system.img" ]]; then
+                break
+            fi
+            echo "Android system image installation failed (attempt $attempt of 3)" >&2
+            if [[ $attempt == 3 ]]; then exit 1; fi
+            sleep "$((5 * attempt))"
+        done
         sudo chown "$(id -u)" /dev/kvm
         ;;
 esac

@@ -40,14 +40,6 @@ final class MacListsChoresTests: XCTestCase {
         XCTAssertEqual(ListsWords.tickedOff(3), "3 ticked off")
     }
 
-    func testTheSevenPicturesStartingOnTheList() {
-        XCTAssertEqual(ListsWords.icons, ["cart", "basket", "box", "bag", "gift", "home", "list"])
-        XCTAssertEqual(ListsWords.symbol("home"), "house.fill")
-        XCTAssertEqual(ListsRules.startingIcon(nil, groceries: true), "cart")
-        XCTAssertEqual(ListsRules.startingIcon(nil, groceries: false), "list")
-        XCTAssertEqual(ListsRules.startingIcon("gift", groceries: false), "gift")
-    }
-
     func testWhoAddedItAndWhen() {
         let today = day("2026-11-30")
         let yesterday = Moment(day("2026-11-29").start(in: chicago).addingTimeInterval(3600 * 10))

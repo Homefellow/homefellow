@@ -133,20 +133,6 @@ enum AddDebug {
     static var setup: ((AddModel, HomeStore) -> Void)?
     static var query: String?
 
-    // Give the preview's UI test a single wake-up after the first result appears.
-    // The notification carries only the launch token, never household content.
-    private static var notified = false
-    static func searchResultAppeared() {
-        guard !notified, LaunchOptions.current.preparePreview,
-              let raw = ProcessInfo.processInfo.environment["HFPreviewSearchToken"],
-              let token = UUID(uuidString: raw) else { return }
-        notified = true
-        DispatchQueue.main.async {
-            let name = CFNotificationName(rawValue: "org.homefellow.preview.search.\(token.uuidString)" as CFString)
-            CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(), name, nil, nil, true)
-        }
-    }
-
     /// A label drawn for the place that shows picking from one: cream, with black lines, as a label looks.
     static func label() -> UIImage {
         UIGraphicsImageRenderer(size: CGSize(width: 360, height: 220)).image { ctx in

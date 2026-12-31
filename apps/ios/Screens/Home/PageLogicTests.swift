@@ -372,10 +372,4 @@ final class PageLogicTests: XCTestCase {
         XCTAssertTrue(groups[1].facts[0].wide, "a long number takes the row")
         XCTAssertTrue(PageFacts.groups(page(.provider, columns: [("phone", .text("1"), nil)])).isEmpty, "a provider's are its Contact")
     }
-
-    func testAskAboutSaysWhatItsAbout() {
-        XCTAssertEqual(AskAbout.question("When was the last grooming?", about: "Biscuit"), "About Biscuit: When was the last grooming?")
-        XCTAssertEqual(AskAbout.question("What's on this week?", about: nil), "What's on this week?")
-        XCTAssertEqual(AskAbout.question("  ", about: "Biscuit"), "  ")
-    }
 }

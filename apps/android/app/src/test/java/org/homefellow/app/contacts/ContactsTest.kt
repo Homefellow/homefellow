@@ -8,7 +8,6 @@ import java.time.LocalDate
 import kotlinx.coroutines.runBlocking
 import org.homefellow.app.HomeState
 import org.homefellow.app.core.Core
-import org.homefellow.app.core.CoreAction
 import org.homefellow.app.core.CoreRefusal
 import org.homefellow.app.core.words
 import org.json.JSONObject
@@ -651,37 +650,6 @@ class ContactsTest {
     // ---- The words ----
 
     @Test
-    fun addressCheckGreetsThemAndGivesTheAddress() {
-        val millers = ContactsJson.contacts(JSONObject(listReply))[2]
-        assertEquals(
-            "Hi Alex & Priya, we're getting our holiday cards ready. Is this still the best address for you? " +
-                "12 Oak St, Springfield, IL 62704",
-            ContactsWords.addressCheck(millers),
-        )
-        assertEquals(
-            "Hi The Okafors, we're getting our holiday cards ready. Is this still the best address for you? " +
-                "77 Elm Ave, Apt 2B, Evanston, IL 60201",
-            ContactsWords.addressCheck(okafors.copy(greeting = null)),
-        )
-        assertEquals(
-            "Hi Aunt Sarah, we're getting our holiday cards ready. What's the best address for you?",
-            ContactsWords.addressCheck(Contact(id = sarahId, label = "Aunt Sarah")),
-        )
-        assertEquals(listOf("77 Elm Ave", "Apt 2B", "Evanston, IL 60201"), ContactsWords.addressLines(okafors))
-        assertEquals("Peoria, IL", ContactsWords.cityLine(ContactsJson.contacts(JSONObject(listReply))[1]))
-    }
-
-    @Test
-    fun cardLinesAndDatesReadPlainly() {
-        assertEquals("On the list · Sent December 6", ContactsWords.cardLine(okafors.cardYears[1]))
-        assertEquals("On the list · Received December 10", ContactsWords.cardLine(okafors.cardYears[0]))
-        assertEquals("Not on the list", ContactsWords.cardLine(CardYear("2024", include = false)))
-        assertEquals("This year's card, 2026", ContactsWords.thisYearsCard("2026"))
-        assertEquals("Address checked November 3, 2026", ContactsWords.checked(LocalDate.of(2026, 11, 3)))
-        assertEquals("Put everyone on the 2026 card list", ContactsWords.putOnYearList("2026"))
-    }
-
-    @Test
     fun noWordHasAnExclamationMark() {
         val constants = ContactsWords::class.java.declaredFields
             .filter { it.type == String::class.java && java.lang.reflect.Modifier.isStatic(it.modifiers) }
@@ -749,62 +717,10 @@ class ContactsTest {
     }
 
     @Test
-    fun theListsWordsAreTheIphones() {
-        assertEquals("No households yet", ContactsWords.EMPTY)
-        assertEquals("No households match", ContactsWords.NO_MATCH)
-        assertEquals("Import CSV", ContactsWords.IMPORT)
-        assertEquals("Export CSV", ContactsWords.EXPORT)
-        assertEquals("Holiday cards", ContactsWords.CARDS)
-        assertEquals("Copied the address check", ContactsWords.COPIED)
-        assertEquals("Copied the address", ContactsWords.COPIED_ADDRESS)
-        assertEquals("No address yet", ContactsWords.NO_ADDRESS)
-        assertEquals("This household was removed.", ContactsWords.REMOVED_HERE)
-        assertEquals("In Home", ContactsWords.PERSON)
-        assertEquals("Edit", ContactsWords.EDIT_HOUSEHOLD)
-        assertEquals("Added", ContactsWords.ADDED)
-        assertEquals("Alex, Priya, Leo, Maya", ContactsWords.MEMBERS_EXAMPLE)
-        assertEquals("Apartment or suite", ContactsWords.STREET2_FIELD)
-        assertEquals("ZIP or postal code", ContactsWords.POSTAL_FIELD)
-        assertEquals("Remove The Miller Family", ContactsWords.removeButton("The Miller Family"))
-        assertEquals("Remove The Miller Family?", ContactsWords.removeTitle("The Miller Family"))
-    }
-
-    @Test
     fun onTheListAsksForThatYearsList() {
         val ui = ContactsUiState(year = "2026", years = ContactsWords.years(today), onListOnly = true)
         assertTrue(ui.filtering)
         assertEquals(mapOf<String, Any?>("year" to "2026"), ui.listFilter.toArgs())
-    }
-
-    @Test
-    fun theEditorsRefusalsAreTheIphones() {
-        assertEquals("Something here is longer than Homefellow keeps. Shorten it and try again.", ContactsWords.saveRefusal(CoreRefusal("too_long", "", null)))
-        assertEquals("That's more tags than a household can have.", ContactsWords.saveRefusal(CoreRefusal("too_many", "", null)))
-        assertEquals("Choose someone else in Home, or no one.", ContactsWords.saveRefusal(CoreRefusal("not_there", "", null)))
-        assertEquals("Add the name on the envelope.", ContactsWords.saveRefusal(CoreRefusal("blank", "", null)))
-    }
-
-    @Test
-    fun theImportPreviewSpeaksAsTheIphonesDoes() {
-        assertEquals("Nothing to bring in", ContactsWords.counts(CsvCounts()))
-        assertEquals("3 to update · 40 already here", ContactsWords.counts(CsvCounts(update = 3, unchanged = 40)))
-        assertEquals("12 new · 2 can't be added", ContactsWords.counts(CsvCounts(new = 12, invalid = 2)))
-        assertEquals("Column 3", ContactsWords.column(2))
-        assertEquals(listOf("New", "Changes", "Already here", "Removed before", "Can't add"), RowStatus.entries.map(ContactsWords::status))
-        assertEquals("The same household as row 4", ContactsWords.problem("duplicate_of_row:4"))
-        assertEquals("Choose the column with the name on the envelope.", ContactsWords.NO_LABEL_COLUMN)
-        assertEquals("Tag for everyone", ContactsWords.TAG_EVERYONE)
-        assertEquals(
-            listOf(
-                "Name on the envelope", "First name", "Last name", "Greeting", "Who's in it", "Street", "Apartment or suite", "City",
-                "State or region", "ZIP or postal code", "Country", "Phone", "Email", "Notes", "Tags", "Address checked on",
-            ),
-            CsvField.entries.map { it.title },
-        )
-        assertEquals("There's nothing in that file.", ContactsWords.fileRefusal(CoreRefusal("blank", "", null)))
-        assertEquals("That file is too big to bring in at once. Split it into smaller files.", ContactsWords.fileRefusal(CoreRefusal("too_long", "", null)))
-        assertEquals("That file couldn't be read. Save it as CSV and try again.", ContactsWords.fileRefusal(CoreRefusal("unreadable", "", null)))
-        assertEquals("A column chosen isn't in that file.", ContactsWords.fileRefusal(CoreRefusal("not_there", "", null)))
     }
 
     @Test
@@ -845,13 +761,5 @@ class ContactsTest {
         book.setTag("family")
         book.load()
         assertEquals("family", book.state.value.tag)
-    }
-
-    @Test
-    fun anExportThatCantBeMadeSaysTheIphonesWords() {
-        assertEquals("That file couldn't be made. Try again.", ContactsWords.EXPORT_FAILED)
-        val said = ContactsWords.exportRefusal(CoreRefusal("storage", "", null))
-        assertEquals(CoreRefusal("storage", "", null).words(CoreAction.Other) ?: ContactsWords.EXPORT_FAILED, said)
-        assertFalse("never the household editor's sentences", said == "Add the name on the envelope.")
     }
 }

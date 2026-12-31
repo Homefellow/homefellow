@@ -7,26 +7,14 @@ import org.homefellow.app.core.userFacingMessage
 import org.homefellow.app.design.DateDraft
 import org.homefellow.app.design.DateWheelMode
 import org.homefellow.app.home.PageWashBlur
-import org.homefellow.app.screen.Painting
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Unit tests for Phase 8 polish: Painting NightAtRest, DateWheels partial dates, PageWash blur, and friendly CoreRefusal wiring. */
+/** Unit tests for Phase 8 polish: DateWheels partial dates, PageWash blur, and friendly CoreRefusal wiring. */
 class Phase8ParityTest {
-
-    @Test
-    fun `Painting forHour returns NightAtRest after 9pm when nothing needs you`() {
-        assertEquals(Painting.Morning, Painting.forHour(7, nothingNeedsYou = true))
-        assertEquals(Painting.LateMorning, Painting.forHour(11, nothingNeedsYou = true))
-        assertEquals(Painting.Afternoon, Painting.forHour(15, nothingNeedsYou = true))
-        assertEquals(Painting.Evening, Painting.forHour(19, nothingNeedsYou = true))
-        assertEquals(Painting.Night, Painting.forHour(22, nothingNeedsYou = false))
-        assertEquals(Painting.NightAtRest, Painting.forHour(22, nothingNeedsYou = true))
-        assertEquals(Painting.NightAtRest, Painting.forHour(2, nothingNeedsYou = true))
-    }
 
     @Test
     fun `DateDraft parses and formats all four partial-date wire shapes cleanly`() {

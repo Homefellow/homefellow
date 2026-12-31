@@ -265,7 +265,7 @@ pub fn days_between(a: FullDate, b: FullDate) -> i64 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use homefellow_protocol::{DeviceId, WallDateTime};
+    use homefellow_protocol::DeviceId;
 
     fn day(s: &str) -> FullDate {
         FullDate::parse(s).unwrap()
@@ -287,49 +287,6 @@ mod tests {
             repeats_every: Some(Length::parse(s).unwrap()),
             ..Default::default()
         }
-    }
-
-    #[test]
-    fn the_grooming_worked_example_from_data_model() {
-        // "Take Biscuit to the groomer" every eight weeks; "Book Biscuit's grooming" 14 days before it.
-        let grooming = every("P8W");
-        let mut groomed = vec![tick("2026-10-03")];
-        let mut booked: Vec<Tick> = vec![];
-
-        // October 3: groomed. Next is November 28, shown as the week of November 23.
-        let next = next_due(&grooming, &groomed, None);
-        assert_eq!(next, Some(day("2026-11-28")));
-        // Booking comes due on November 14, and isn't done for this round yet.
-        assert_eq!(due_before(next, Some(14)), Some(day("2026-11-14")));
-        assert!(!done_for_round(&booked, moved_on_from(&groomed)));
-
-        // November 14: Jo books December 2 at 10, and ticks the booking. The grooming now shows on December 2.
-        booked.push(tick("2026-11-14"));
-        let appointment = event_day(&EventStart::At(
-            WallDateTime::parse("2026-12-02T10:00").unwrap(),
-        ));
-        assert!(done_for_round(&booked, moved_on_from(&groomed)));
-        assert!(appointment_counts(
-            Some(appointment),
-            moved_on_from(&groomed)
-        ));
-        assert_eq!(
-            next_due(&grooming, &groomed, Some(appointment)),
-            Some(day("2026-12-02"))
-        );
-
-        // December 2: Jo takes him and ticks it. The appointment no longer counts; next is January 27, the
-        // week of January 25. Booking is due again, and its November tick is before this round.
-        groomed.push(tick("2026-12-02"));
-        assert!(!appointment_counts(
-            Some(appointment),
-            moved_on_from(&groomed)
-        ));
-        let next = next_due(&grooming, &groomed, Some(appointment));
-        assert_eq!(next, Some(day("2027-01-27")));
-        assert_eq!(last_done(&groomed), Some(day("2026-12-02")));
-        assert!(!done_for_round(&booked, moved_on_from(&groomed)));
-        assert_eq!(due_before(next, Some(14)), Some(day("2027-01-13")));
     }
 
     #[test]

@@ -4,10 +4,12 @@
 # Runs on macOS; called by apps/macos/scripts/build-ffi.sh.
 set -eu
 app=$(cd "$(dirname "$0")/.." && pwd)
-cat="$app/Generated/Assets.xcassets"
+mkdir -p "$app/Generated"
+work=$(mktemp -d "$app/Generated/.assets.XXXXXX")
+trap 'rm -rf "$work"' EXIT
+cat="$work/Assets.xcassets"
 brand="$app/../../assets/brand/rendered"
 src="$brand/macos-icon-1024.png"
-rm -rf "$cat"
 mkdir -p "$cat/AppIcon.appiconset" "$cat/Night.colorset" "$cat/AccentColor.colorset"
 printf '{"info":{"version":1,"author":"xcode"}}\n' > "$cat/Contents.json"
 
@@ -51,3 +53,6 @@ cat > "$cat/AccentColor.colorset/Contents.json" <<'JSON'
   "info": { "author": "xcode", "version": 1 }
 }
 JSON
+
+# Keep Xcode's input timestamps stable when the rendered catalog is unchanged.
+rsync -rc --delete "$cat" "$app/Generated/"

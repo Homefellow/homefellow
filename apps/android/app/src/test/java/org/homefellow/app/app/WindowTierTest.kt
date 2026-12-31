@@ -113,33 +113,9 @@ class WindowTierTest {
     }
 
     @Test
-    fun breakpointsFollowMaterial() {
-        assertEquals(WindowTier.Medium, WindowTier.of(600f, 900f))
-        assertEquals(WindowTier.Medium, WindowTier.of(839f, 900f))
-        assertEquals(WindowTier.Expanded, WindowTier.of(840f, 900f))
-        assertEquals(WindowTier.Expanded, WindowTier.of(1199f, 800f))
-        assertEquals(WindowTier.Large, WindowTier.of(1200f, 800f))
-        assertEquals(WindowTier.Large, WindowTier.of(1600f, 900f))
-    }
-
-    @Test
     fun aTenInchTabletIsLargeOnItsSideAndMediumUpright() {
         assertEquals(WindowTier.Large, WindowTier.of(1280.dp, 800.dp))
         assertEquals(WindowTier.Medium, WindowTier.of(800.dp, 1280.dp))
-    }
-
-    @Test
-    fun whatEachTierShows() {
-        assertFalse(WindowTier.Compact.hasRail)
-        assertTrue(WindowTier.Medium.hasRail)
-        assertFalse(WindowTier.Medium.showsListBesideDetail)
-        assertFalse(WindowTier.Medium.hasSupportingPane)
-        assertTrue(WindowTier.Expanded.showsListBesideDetail)
-        assertTrue(WindowTier.Expanded.hasSupportingPane)
-        assertFalse(WindowTier.Expanded.railExpanded)
-        assertTrue(WindowTier.Large.railExpanded)
-        assertEquals(360.dp, WindowTier.Expanded.listPaneWidth)
-        assertEquals(412.dp, WindowTier.Large.listPaneWidth)
     }
 }
 

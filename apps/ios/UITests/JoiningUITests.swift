@@ -18,6 +18,6 @@ final class JoiningUITests: XCTestCase {
         XCTAssertTrue(someone.waitForExistence(timeout: 60), app.debugDescription)
         // The circle's middle: 42 pt down a button whose circle is 84 pt across.
         someone.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 42 / someone.frame.height)).tap()
-        XCTAssertTrue(app.textFields["Name"].waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertTrue(app.textFields["Name"].existsOrWait(timeout: 10), app.debugDescription)
     }
 }

@@ -3,8 +3,7 @@
 use std::net::SocketAddr;
 
 use homefellow_protocol::copy::{
-    check_header, verify_backup_offline, BodyPlan, CopyKey, CopyOpener, CopyReader, CopyRecord,
-    CopySeal, CopyWriter, COPY_FORMAT, COPY_MAGIC,
+    check_header, verify_backup_offline, CopyOpener, CopyReader, COPY_FORMAT, COPY_MAGIC,
 };
 use homefellow_protocol::hub::{
     open_hub_request_body, request_message, seal_hub_request_body, seal_hub_response,
@@ -13,8 +12,8 @@ use homefellow_protocol::hub::{
 };
 use homefellow_protocol::membership::{Member, MemberList, Signed};
 use homefellow_protocol::{
-    Audience, Change, Clock, Column, DeviceId, DeviceSigningKey, Entry, EntryId, HouseholdId,
-    HouseholdKey, KeyRing, Kind, Line, Moment, RecoveryCode, RowId, SealingSecretKey, Value,
+    DeviceId, DeviceSigningKey, HouseholdId, HouseholdKey, KeyRing, Moment, RecoveryCode,
+    SealingSecretKey,
 };
 
 const FIXTURE_BACKUP: &str = concat!(
@@ -73,97 +72,6 @@ fn test_member_list(maker_removed: bool) -> MemberList {
     list.members.push(other);
     list.recovery = Some(code.public());
     list
-}
-
-fn sample_records() -> Vec<CopyRecord> {
-    let sam = RowId::from_bytes([0x5a; 16]);
-    let entry = Entry {
-        id: EntryId::from_bytes([0xaa; 16]),
-        kind: Kind::Add,
-        by: Some(sam.clone()),
-        actor: None,
-        device: test_maker_id(),
-        number: 1,
-        at: Moment::from_millis(1_796_238_600_000).unwrap(),
-        clock: Clock::new(1_796_238_600_000, 0, test_maker_id()).unwrap(),
-        undoes: None,
-        needs: 1,
-        audience: Audience::Household,
-        rank: 0,
-        changes: vec![Change::new(
-            Line::new("entity", sam, Column::parse("name").unwrap()).unwrap(),
-            Value::text("Sam Rivera"),
-        )],
-    };
-    let known =
-        CopyRecord::known(&entry, 4, Moment::from_millis(1_796_238_601_000).unwrap()).unwrap();
-    let future_entry = Entry {
-        id: EntryId::from_bytes([0xbb; 16]),
-        kind: Kind::Add,
-        by: Some(RowId::from_bytes([0x5a; 16])),
-        actor: None,
-        device: test_maker_id(),
-        number: 2,
-        at: Moment::from_millis(1_796_238_602_000).unwrap(),
-        clock: Clock::new(1_796_238_602_000, 0, test_maker_id()).unwrap(),
-        undoes: None,
-        needs: 2,
-        audience: Audience::Household,
-        rank: 0,
-        changes: vec![],
-    };
-    let held_json = serde_json::to_string(&future_entry).unwrap();
-    let held = CopyRecord::held(
-        &held_json,
-        5,
-        Moment::from_millis(1_796_238_602_000).unwrap(),
-    )
-    .unwrap();
-    vec![known, held]
-}
-
-fn build_v1_backup_bytes() -> Vec<u8> {
-    let code = test_recovery_code();
-    let records = sample_records();
-    let lines: Vec<Vec<u8>> = records.iter().map(|r| r.line().unwrap()).collect();
-    let mut plan = BodyPlan::new();
-    for line in &lines {
-        plan.add(line);
-    }
-    let copy_key = CopyKey::generate();
-    let sealed_key = copy_key.seal_to(&code.public().sealing_key).unwrap();
-    let mut header = plan.header(
-        test_household(),
-        test_maker_id(),
-        Moment::from_millis(1_796_238_605_000).unwrap(),
-        5,
-        2,
-        1,
-        CopySeal::Recovery {
-            recovery_key: code.public().sealing_key,
-            key: sealed_key,
-        },
-    );
-    header.sign_recovery(&code.signing_key()).unwrap();
-    let mut writer =
-        CopyWriter::new(header, test_maker_id(), &test_maker_signing(), copy_key).unwrap();
-    let mut out = writer.start();
-    for line in &lines {
-        out.extend_from_slice(&writer.push(line).unwrap());
-    }
-    out.extend_from_slice(&writer.finish().unwrap());
-    out
-}
-
-/// Regenerates `tests/fixtures/v1.0-backup.hfbackup`. Run once before freezing v1.0:
-/// `cargo test --locked -p homefellow-protocol --test v1_kat write_v1_backup_fixture -- --ignored`
-#[test]
-#[ignore]
-fn write_v1_backup_fixture() {
-    let bytes = build_v1_backup_bytes();
-    let path = std::path::Path::new(FIXTURE_BACKUP);
-    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-    std::fs::write(path, &bytes).unwrap();
 }
 
 #[test]

@@ -14,7 +14,7 @@ final class PhoneInteractionUITests: XCTestCase {
         app.launchEnvironment["HFPreviewAtPlace"] = "1"
         app.launchArguments = ["-HFPreview", "YES", "-HFPreviewAllApps", "YES", "-HFPlace", "groceries"]
         app.launch()
-        XCTAssertTrue(app.buttons["Milk"].firstMatch.waitForExistence(timeout: 15), app.debugDescription)
+        XCTAssertTrue(app.buttons["Milk"].firstMatch.existsOrWait(timeout: 15), app.debugDescription)
         return app
     }
 
@@ -26,16 +26,16 @@ final class PhoneInteractionUITests: XCTestCase {
         XCTAssertFalse(app.buttons["Undo"].firstMatch.exists)
         bread.swipeLeft()
         app.buttons["Remove"].firstMatch.tap()
-        XCTAssertTrue(app.buttons["Undo"].firstMatch.waitForExistence(timeout: 4))
+        XCTAssertTrue(app.buttons["Undo"].firstMatch.existsOrWait(timeout: 4))
         let drawer = app.buttons["list.ticked"].firstMatch
         XCTAssertTrue(drawer.isHittable)
         XCTAssertLessThanOrEqual(app.buttons["Undo"].firstMatch.frame.maxY, drawer.frame.minY)
         app.tabBars.buttons["Today"].firstMatch.tap()
-        XCTAssertTrue(app.buttons["Add"].firstMatch.waitForExistence(timeout: 4))
+        XCTAssertTrue(app.buttons["Add"].firstMatch.existsOrWait(timeout: 4))
         app.tabBars.buttons["Apps"].firstMatch.tap()
-        XCTAssertTrue(app.buttons["Milk"].firstMatch.waitForExistence(timeout: 4))
+        XCTAssertTrue(app.buttons["Milk"].firstMatch.existsOrWait(timeout: 4))
         app.tabBars.buttons["Apps"].firstMatch.tap()
-        XCTAssertTrue(app.navigationBars["Apps"].firstMatch.waitForExistence(timeout: 4))
+        XCTAssertTrue(app.navigationBars["Apps"].firstMatch.existsOrWait(timeout: 4))
     }
 
     func testTapAnywhereChecksOffAndRestores() throws {
@@ -43,34 +43,51 @@ final class PhoneInteractionUITests: XCTestCase {
         let milk = app.buttons["Milk"].firstMatch
         try shot("list")
         milk.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5)).tap()
-        XCTAssertTrue(milk.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(milk.waitForDismissal(timeout: 5))
         XCTAssertFalse(app.buttons["Undo"].firstMatch.exists)
-        app.buttons["list.ticked"].firstMatch.tap()
-        XCTAssertTrue(milk.waitForExistence(timeout: 5))
-        try shot("drawer")
-        milk.tap()
-        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label == 'Milk' AND value BEGINSWITH 'To get'")).firstMatch.waitForExistence(timeout: 5))
-        XCTAssertFalse(app.buttons["Undo"].firstMatch.exists)
-    }
-
-    func testCheckedItemSwipeAndUndo() throws {
-        let app = try groceries()
         let drawer = app.buttons["list.ticked"].firstMatch
-        let milk = app.buttons["Milk"].firstMatch
-        milk.tap()
-        XCTAssertTrue(milk.waitForNonExistence(timeout: 5))
         drawer.tap()
+        XCTAssertTrue(milk.existsOrWait(timeout: 5))
+        try shot("drawer")
+
+        // Undo a swipe on a different item while Milk is still checked.
         let eggs = app.buttons["Eggs"].firstMatch
-        XCTAssertTrue(eggs.waitForExistence(timeout: 5))
+        XCTAssertTrue(eggs.existsOrWait(timeout: 5))
         eggs.swipeLeft()
         app.buttons["Remove"].firstMatch.tap()
         let undo = app.buttons["Undo"].firstMatch
-        XCTAssertTrue(undo.waitForExistence(timeout: 4))
-        XCTAssertTrue(eggs.waitForNonExistence(timeout: 4))
-        XCTAssertLessThanOrEqual(undo.frame.maxY, drawer.frame.minY)
+        XCTAssertTrue(undo.existsOrWait(timeout: 4))
+        try checkRemovalAboveDrawer(in: app)
         try shot("drawer-undo")
         undo.tap()
-        XCTAssertTrue(eggs.waitForExistence(timeout: 5))
+        XCTAssertTrue(eggs.existsOrWait(timeout: 5))
+        XCTAssertTrue(undo.waitForDismissal(timeout: 4))
+        milk.tap()
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label == 'Milk' AND value BEGINSWITH 'To get'")).firstMatch.existsOrWait(timeout: 5))
+        XCTAssertFalse(undo.exists)
+    }
+
+    // Undo lasts eight seconds. Read its position and the drawer from the same
+    // two snapshots that confirm removal, leaving time for the real Undo tap.
+    private func checkRemovalAboveDrawer(in app: XCUIApplication) throws {
+        var undo, drawer: CGRect?
+        let removed = try XCUIElement.confirmDismissal(timeout: 4) {
+            var buttons: [XCUIElementSnapshot] = []
+            func visit(_ item: XCUIElementSnapshot) {
+                if item.elementType == .button { buttons.append(item) }
+                item.children.forEach(visit)
+            }
+            visit(try app.snapshot())
+            undo = buttons.first { $0.label == "Undo" }?.frame
+            drawer = buttons.first { $0.identifier == "list.ticked" }?.frame
+            return undo != nil && drawer != nil && !buttons.contains { $0.label == "Eggs" || $0.identifier == "Eggs" }
+        }
+        XCTAssertTrue(removed, "Eggs should disappear after Remove")
+        let undoFrame = try XCTUnwrap(undo)
+        let drawerFrame = try XCTUnwrap(drawer)
+        XCTAssertFalse(undoFrame.isEmpty)
+        XCTAssertFalse(drawerFrame.isEmpty)
+        XCTAssertLessThanOrEqual(undoFrame.maxY, drawerFrame.minY)
     }
 
     func testCenterAskAndApps() throws {
@@ -78,18 +95,18 @@ final class PhoneInteractionUITests: XCTestCase {
         let bar = app.tabBars.firstMatch
         XCTAssertEqual(bar.buttons.allElementsBoundByIndex.map(\.label), ["Today", "Planner", "Ask", "Household", "Apps"])
         bar.buttons["Planner"].tap()
-        XCTAssertTrue(app.segmentedControls.buttons["Agenda"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.segmentedControls.buttons["Agenda"].firstMatch.existsOrWait(timeout: 5))
         bar.buttons["Ask"].tap()
         XCTAssertTrue(bar.buttons["Ask"].isSelected)
         bar.buttons["Apps"].tap()
-        XCTAssertTrue(app.buttons["Milk"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Milk"].firstMatch.existsOrWait(timeout: 5))
         bar.buttons["Apps"].tap()
-        XCTAssertTrue(app.buttons["appLibrary.lists"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["appLibrary.lists"].firstMatch.existsOrWait(timeout: 5))
         XCTAssertTrue(app.buttons["appLibrary.contacts"].firstMatch.exists)
         XCTAssertTrue(app.buttons["appLibrary.photos"].firstMatch.exists)
         try shot("apps")
         app.buttons["appLibrary.lists"].firstMatch.tap()
-        XCTAssertTrue(app.navigationBars["Lists"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Lists"].firstMatch.existsOrWait(timeout: 5))
     }
 
     func testDiscoverHouseholdApps() throws {
@@ -97,7 +114,7 @@ final class PhoneInteractionUITests: XCTestCase {
         continueAfterFailure = false
         let app = XCUIApplication.interactiveToday(allApps: false)
         let tab = app.tabBars.buttons["Apps"].firstMatch
-        XCTAssertTrue(tab.waitForExistence(timeout: 15))
+        XCTAssertTrue(tab.existsOrWait(timeout: 15))
         tab.waitForTapTarget(in: app)
         tab.tap()
         let contacts = app.buttons["appSetup.contacts"].firstMatch
@@ -111,11 +128,11 @@ final class PhoneInteractionUITests: XCTestCase {
         XCTAssertFalse(app.buttons["appLibrary.contacts"].firstMatch.exists)
         contacts.tap()
         app.alerts.buttons["Turn On"].firstMatch.tap()
-        XCTAssertTrue(app.buttons["appLibrary.contacts"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["appLibrary.contacts"].firstMatch.existsOrWait(timeout: 5))
         XCTAssertFalse(app.buttons["appLibrary.photos"].firstMatch.exists)
         try shot("one-app")
         app.buttons["Manage apps"].firstMatch.tap()
-        XCTAssertTrue(app.navigationBars["Household apps"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Household apps"].existsOrWait(timeout: 5))
         app.buttons["Done"].firstMatch.tap()
     }
 
@@ -128,11 +145,13 @@ final class PhoneInteractionUITests: XCTestCase {
         search.tap()
         search.typeText("grocer")
         let result = app.buttons["Groceries"].firstMatch
+        // Groceries is also a shortcut before filtering. Let the search
+        // update settle before opening the result and checking Back.
         XCTAssertTrue(result.waitForExistence(timeout: 5))
         result.tap()
-        XCTAssertTrue(app.buttons["Milk"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Milk"].firstMatch.existsOrWait(timeout: 5))
         app.navigationBars.buttons.firstMatch.tap()
-        XCTAssertTrue(app.navigationBars["Lists"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Lists"].firstMatch.existsOrWait(timeout: 5))
     }
 
     func testActiveListShortcutAndContactSearch() throws {
@@ -146,7 +165,7 @@ final class PhoneInteractionUITests: XCTestCase {
         if !shortcut.isHittable { app.swipeUp() }
         XCTAssertTrue(shortcut.wait(for: \.isHittable, toEqual: true, timeout: 5), app.debugDescription)
         shortcut.tap()
-        XCTAssertTrue(app.buttons["Coffee beans"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Coffee beans"].firstMatch.existsOrWait(timeout: 5))
         apps.tap()
         let search = app.searchFields.firstMatch
         XCTAssertTrue(search.waitForExistence(timeout: 5))
@@ -156,7 +175,7 @@ final class PhoneInteractionUITests: XCTestCase {
         XCTAssertTrue(contacts.waitForExistence(timeout: 4))
         XCTAssertFalse(app.buttons["appLibrary.lists"].firstMatch.exists)
         contacts.tap()
-        XCTAssertTrue(app.navigationBars["Address book"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Address book"].firstMatch.existsOrWait(timeout: 5))
     }
 
     func testInlineEditPersistsAfterSaving() throws {
@@ -164,7 +183,7 @@ final class PhoneInteractionUITests: XCTestCase {
         let milk = app.buttons["Milk"].firstMatch
         XCTAssertGreaterThanOrEqual(milk.frame.height.rounded(), 44)
         milk.swipeLeft()
-        XCTAssertTrue(app.buttons["Edit"].firstMatch.waitForExistence(timeout: 4))
+        XCTAssertTrue(app.buttons["Edit"].firstMatch.existsOrWait(timeout: 4))
         try shot("swipe")
         app.buttons["Edit"].firstMatch.tap()
         let field = app.textFields["list.editItem"].firstMatch
@@ -172,7 +191,7 @@ final class PhoneInteractionUITests: XCTestCase {
         field.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5)).tap()
         field.typeText(" powder")
         app.buttons["Save"].firstMatch.tap()
-        XCTAssertTrue(app.buttons["Milk powder"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Milk powder"].firstMatch.existsOrWait(timeout: 5))
     }
 
     func testChangingOnlyTheDayAsksBeforeDiscardingAnEvent() throws {
@@ -182,11 +201,16 @@ final class PhoneInteractionUITests: XCTestCase {
         app.launchArguments = ["-HFPreview", "YES", "-HFPlace", "newevent"]
         app.launch()
         let tomorrow = app.buttons["Tomorrow"].firstMatch
+        // The title field takes focus as the form appears. Wait for the day
+        // button to settle, then confirm the single tap changed the draft.
         XCTAssertTrue(tomorrow.waitForExistence(timeout: 15))
+        tomorrow.waitForTapTarget(in: app)
+        XCTAssertFalse(tomorrow.isSelected)
         tomorrow.tap()
+        XCTAssertTrue(tomorrow.wait(for: \.isSelected, toEqual: true, timeout: 5))
         app.buttons["Cancel"].firstMatch.tap()
         let discard = app.buttons["Discard"].firstMatch
-        XCTAssertTrue(discard.waitForExistence(timeout: 5))
+        XCTAssertTrue(discard.existsOrWait(timeout: 5))
         discard.tap()
         XCTAssertTrue(app.navigationBars["New event"].firstMatch.waitForNonExistence(timeout: 5))
     }
@@ -197,7 +221,7 @@ final class PhoneInteractionUITests: XCTestCase {
         field.tap()
         field.typeText("Pears")
         let add = app.buttons["Add"].firstMatch
-        XCTAssertTrue(add.waitForExistence(timeout: 4))
+        XCTAssertTrue(add.existsOrWait(timeout: 4))
         XCTAssertGreaterThanOrEqual(add.frame.height.rounded(), 44)
         app.buttons["Hide keyboard"].firstMatch.tap()
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 4))

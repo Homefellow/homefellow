@@ -18,6 +18,11 @@ env:
 jobs:
   clients:
     if: github.event_name == 'workflow_dispatch' || vars.HF_NIGHTLY_ENABLED == 'true'
+    # The reusable workflow declares read-only status checks for PRs.
+    # Give the caller the same ceiling even though Nightly stays hosted.
+    permissions:
+      contents: read
+      statuses: read
     uses: ./.github/workflows/ci.yml
 
   sim-fuzz-and-scale:
