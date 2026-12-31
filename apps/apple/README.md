@@ -90,3 +90,24 @@ Run `python3 -IB -m unittest discover -s apps/apple -p 'test_*.py'` for
 selection, metadata and mock profile checks, and `swift test --package-path
 apps/apple` for mailbox, invite and calendar link boundaries. Each preview
 build also checks the resulting bundle and signature.
+
+## Fast checks on Linux
+
+With Docker installed, run these commands from the repository root.
+
+```sh
+docker pull swift:6.2-noble  # One-time setup if the image is missing
+scripts/test-apple-linux.sh
+```
+
+The script uses the local image offline as your user with read-only sources,
+up to four CPUs and 6 GiB of memory. SwiftPM reuses build products under
+`tools/harness/out/apple-linux/` and runs the tests on every invocation.
+
+It first parses iOS Swift sources for syntax errors using the simulator target.
+This step cannot type-check Apple framework calls. It then runs the shared
+Swift package, the app's date, birthday wheel, debounce
+and Ask model catalog XCTest cases, and the offline client exchange checks
+from `NativeWireTests.swift`. Linux reads the catalog from the source tree.
+Keep running Xcode checks for app packaging, Apple frameworks, the full
+native test suites and simulator behavior.
