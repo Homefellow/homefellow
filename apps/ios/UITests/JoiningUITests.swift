@@ -15,7 +15,7 @@ final class JoiningUITests: XCTestCase {
         app.launchArguments = ["-HFPreview", "YES", "-HFPlace", "join-which"]
         app.launch()
         let someone = app.buttons["Someone else"]
-        XCTAssertTrue(someone.existsOrWait(timeout: 60), app.debugDescription)
+        XCTAssertTrue(someone.waitForExistence(timeout: 60), app.debugDescription)
         // The circle's middle: 42 pt down a button whose circle is 84 pt across.
         someone.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 42 / someone.frame.height)).tap()
         XCTAssertTrue(app.textFields["Name"].existsOrWait(timeout: 10), app.debugDescription)

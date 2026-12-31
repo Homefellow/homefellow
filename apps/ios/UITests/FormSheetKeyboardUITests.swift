@@ -27,10 +27,10 @@ final class FormSheetKeyboardUITests: XCTestCase {
         menu.waitForTapTarget(in: app)
         menu.tap()
         let newEvent = app.buttons["New event"].firstMatch
-        XCTAssertTrue(newEvent.existsOrWait(timeout: 10))
+        XCTAssertTrue(newEvent.waitForExistence(timeout: 10))
         newEvent.tap()
         let add = app.buttons["Add to today"].firstMatch
-        XCTAssertTrue(add.existsOrWait(timeout: 60), app.debugDescription)
+        XCTAssertTrue(add.waitForExistence(timeout: 60), app.debugDescription)
         let keyboard = app.keyboards.firstMatch
 
         // The docked keyboard can remain in the tree below the window. The pinned

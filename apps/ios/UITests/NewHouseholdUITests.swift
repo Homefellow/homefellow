@@ -34,7 +34,7 @@ final class NewHouseholdUITests: XCTestCase {
         app.launch()
         defer { try? shot("finish") }
         let title = app.textFields["Household name"].firstMatch
-        XCTAssertTrue(title.existsOrWait(timeout: 15))
+        XCTAssertTrue(title.waitForExistence(timeout: 15))
         try shot("welcome")
         title.tap()
         title.typeText("The Riveras")
@@ -51,7 +51,7 @@ final class NewHouseholdUITests: XCTestCase {
         tap("Back")
         XCTAssertEqual(title.value as? String, "The Riveras")
         tap("Start a household")
-        XCTAssertTrue(app.buttons["It's just me"].firstMatch.existsOrWait(timeout: 5))
+        XCTAssertTrue(app.buttons["It's just me"].firstMatch.waitForExistence(timeout: 5))
         let family = env["HF_SETUP_FAMILY"] == "1"
         if family {
             for (action, value) in [("Add a grown-up", "Jo"), ("Add a child", "Eli"), ("Add a pet", "Biscuit")] {
@@ -65,14 +65,14 @@ final class NewHouseholdUITests: XCTestCase {
         }
         try shot("family")
         tap(family ? "That's everyone" : "It's just me")
-        XCTAssertTrue(app.buttons["Not now"].firstMatch.existsOrWait(timeout: 30))
+        XCTAssertTrue(app.buttons["Not now"].firstMatch.waitForExistence(timeout: 30))
         try shot("week")
         tap("Not now", onCurrentPage: true)
         let invitation = family ? "Invite Jo" : "Add another device"
         XCTAssertTrue(app.staticTexts[invitation].firstMatch.existsOrWait(timeout: 10))
         try shot("bring")
         tap("Go to Today")
-        XCTAssertTrue(app.buttons["Apps"].firstMatch.existsOrWait(timeout: 25))
+        XCTAssertTrue(app.buttons["Apps"].firstMatch.waitForExistence(timeout: 25))
         XCTAssertTrue(app.buttons["Add an event"].firstMatch.existsOrWait(timeout: 5))
         XCTAssertTrue(app.buttons["Add a to-do"].firstMatch.isHittable)
         try shot("today")

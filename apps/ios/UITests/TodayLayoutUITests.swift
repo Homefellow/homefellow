@@ -37,10 +37,10 @@ final class TodayLayoutUITests: XCTestCase {
         let app = launch("today")
         for (choice, title) in [("New event", "New event"), ("New to-do", "New to-do")] {
             let add = app.buttons["Add"].firstMatch
-            XCTAssertTrue(add.existsOrWait(timeout: 60), app.debugDescription)
+            XCTAssertTrue(add.waitForExistence(timeout: 60), app.debugDescription)
             add.tap()
             let item = app.buttons[choice].firstMatch
-            let opened = item.existsOrWait(timeout: 10)
+            let opened = item.waitForExistence(timeout: 10)
             if choice == "New event" { shot("today-plus-menu") }
             XCTAssertTrue(opened, "+ opened no menu: \(app.debugDescription)")
             item.tap()
@@ -69,7 +69,7 @@ final class TodayLayoutUITests: XCTestCase {
         }
         edit.tap()
         let byPerson = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'By person'")).firstMatch
-        XCTAssertTrue(byPerson.existsOrWait(timeout: 12), app.debugDescription)
+        XCTAssertTrue(byPerson.waitForExistence(timeout: 12), app.debugDescription)
         shot("layout")
         byPerson.tap()
         app.buttons["Save"].firstMatch.tap()
@@ -78,7 +78,7 @@ final class TodayLayoutUITests: XCTestCase {
         edit.waitForTapTarget(in: app)
         edit.tap()
         let next = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '3-day'")).firstMatch
-        XCTAssertTrue(next.existsOrWait(timeout: 10))
+        XCTAssertTrue(next.waitForExistence(timeout: 10))
         next.tap()
         app.buttons["Save"].firstMatch.tap()
         XCTAssertTrue(app.staticTexts["Next 3 days"].existsOrWait(timeout: 10), app.debugDescription)
@@ -89,11 +89,11 @@ final class TodayLayoutUITests: XCTestCase {
         try XCTSkipIf(isPad, "The tablet has a separate Calendar destination")
         let app = launch("today", allApps: true)
         let eli = app.buttons["Eli"].firstMatch
-        XCTAssertTrue(eli.existsOrWait(timeout: 30))
+        XCTAssertTrue(eli.waitForExistence(timeout: 30))
         eli.tap()
         XCTAssertTrue(eli.isSelected)
         let calendar = app.buttons["Calendar"].firstMatch
-        XCTAssertTrue(calendar.existsOrWait(timeout: 30), app.debugDescription)
+        XCTAssertTrue(calendar.waitForExistence(timeout: 30), app.debugDescription)
         calendar.tap()
         let back = app.tabBars.buttons["Today"].firstMatch
         XCTAssertTrue(app.tabBars.buttons["Planner"].firstMatch.isSelected, app.debugDescription)
@@ -248,7 +248,7 @@ final class TodayLayoutUITests: XCTestCase {
         try XCTSkipUnless(isPad, "Uses Family Screen")
         let app = launch("screen-today", allApps: true)
         let apps = app.buttons["Apps"].firstMatch
-        XCTAssertTrue(apps.existsOrWait(timeout: 45), app.debugDescription)
+        XCTAssertTrue(apps.waitForExistence(timeout: 45), app.debugDescription)
         apps.tap()
         let lists = app.buttons["appPicker.lists"].firstMatch
         XCTAssertTrue(lists.existsOrWait(timeout: 10), app.debugDescription)
@@ -321,7 +321,7 @@ final class TodayLayoutUITests: XCTestCase {
             app.tabBars.buttons["Apps"].firstMatch.tap()
             app.buttons["appLibrary.lists"].firstMatch.tap()
             let row = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Groceries'")).firstMatch
-            XCTAssertTrue(row.existsOrWait(timeout: 10))
+            XCTAssertTrue(row.waitForExistence(timeout: 10))
             row.tap()
             let shared = app.textFields.firstMatch
             XCTAssertTrue(shared.existsOrWait(timeout: 5))
@@ -397,7 +397,7 @@ final class TodayLayoutUITests: XCTestCase {
         shot("landscape-today")
         calendar.tap()
         let appointment = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Dentist'")).firstMatch
-        XCTAssertTrue(appointment.existsOrWait(timeout: 10), app.debugDescription)
+        XCTAssertTrue(appointment.waitForExistence(timeout: 10), app.debugDescription)
         appointment.tap()
         let close = app.buttons["Close"].firstMatch
         XCTAssertTrue(close.existsOrWait(timeout: 10), app.debugDescription)
@@ -422,7 +422,7 @@ final class TodayLayoutUITests: XCTestCase {
         edit.waitForTapTarget(in: app)
         edit.tap()
         let field = app.textFields["Title"].firstMatch
-        XCTAssertTrue(field.existsOrWait(timeout: 10), app.debugDescription)
+        XCTAssertTrue(field.waitForExistence(timeout: 10), app.debugDescription)
         field.tap()
         field.typeText(" visit")
         let draft = try XCTUnwrap(field.value as? String)

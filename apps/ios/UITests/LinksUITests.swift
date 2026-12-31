@@ -25,7 +25,7 @@ final class LinksUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-HFPreview", "YES", "-HFPlace", "today", "-setup.underway", "NO"]
         app.launch()
-        XCTAssertTrue(app.buttons["Add"].firstMatch.existsOrWait(timeout: 60), app.debugDescription)
+        XCTAssertTrue(app.buttons["Add"].firstMatch.waitForExistence(timeout: 60), app.debugDescription)
         let note = app.staticTexts["You're already in the Riveras."]
         XCTAssertFalse(note.exists)
         open("homefellow://join?invite=hf1-abc123-def456-mailbox", in: app, expecting: note)

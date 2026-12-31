@@ -118,7 +118,7 @@ final class PhoneInteractionUITests: XCTestCase {
         tab.waitForTapTarget(in: app)
         tab.tap()
         let contacts = app.buttons["appSetup.contacts"].firstMatch
-        XCTAssertTrue(contacts.existsOrWait(timeout: 5),
+        XCTAssertTrue(contacts.waitForExistence(timeout: 5),
                       "Apps selected: \(tab.isSelected), Contacts already active: \(app.buttons["appLibrary.contacts"].firstMatch.exists)")
         XCTAssertTrue(app.buttons["appSetup.photos"].firstMatch.exists)
         XCTAssertFalse(app.buttons["appLibrary.contacts"].firstMatch.exists)
@@ -141,7 +141,7 @@ final class PhoneInteractionUITests: XCTestCase {
         app.tabBars.buttons["Apps"].firstMatch.waitForTapTarget(in: app)
         app.tabBars.buttons["Apps"].firstMatch.tap()
         let search = app.searchFields.firstMatch
-        XCTAssertTrue(search.existsOrWait(timeout: 5))
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
         search.tap()
         search.typeText("grocer")
         let result = app.buttons["Groceries"].firstMatch
@@ -159,7 +159,7 @@ final class PhoneInteractionUITests: XCTestCase {
         let apps = app.tabBars.buttons["Apps"].firstMatch
         XCTAssertTrue(apps.wait(for: \.isHittable, toEqual: true, timeout: 5), app.debugDescription)
         apps.tap()
-        XCTAssertTrue(app.buttons["appLibrary.lists"].firstMatch.existsOrWait(timeout: 5), app.debugDescription)
+        XCTAssertTrue(app.buttons["appLibrary.lists"].firstMatch.waitForExistence(timeout: 5), app.debugDescription)
         // The active lists load after the tiles and may start below the fold.
         let shortcut = app.buttons["Costco"].firstMatch
         if !shortcut.isHittable { app.swipeUp() }
@@ -168,7 +168,7 @@ final class PhoneInteractionUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Coffee beans"].firstMatch.existsOrWait(timeout: 5))
         apps.tap()
         let search = app.searchFields.firstMatch
-        XCTAssertTrue(search.existsOrWait(timeout: 5))
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
         search.tap()
         search.typeText("contacts")
         let contacts = app.buttons["appLibrary.contacts"].firstMatch
@@ -187,7 +187,7 @@ final class PhoneInteractionUITests: XCTestCase {
         try shot("swipe")
         app.buttons["Edit"].firstMatch.tap()
         let field = app.textFields["list.editItem"].firstMatch
-        XCTAssertTrue(field.existsOrWait(timeout: 5))
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
         field.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5)).tap()
         field.typeText(" powder")
         app.buttons["Save"].firstMatch.tap()
