@@ -217,7 +217,7 @@ def main():
                         help="Use disposable derived data for a concurrent simulator run")
     parser.add_argument("--reduced-motion", action="store_true", help="Use only in a disposable iOS simulator")
     parser.add_argument("--no-video", action="store_true",
-                        help="Disable video and discard system attachments on a prebuilt simulator shard")
+                        help="Omit video, system attachments and sysdiagnose on disposable simulator shards")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--revision", required=True)
     args = parser.parse_args()
@@ -303,8 +303,12 @@ def main():
         else:
             options.extend(["-project", "Homefellow.xcodeproj", "-scheme", "Homefellow",
                             "-derivedDataPath", str(derived)])
+        # Disposable shards delete the bundle after reading its test results.
+        # Avoid collecting a simulator-wide sysdiagnose there. Keep the checker
+        # warnings, test logs, xcresult, exit status and plan enumeration.
+        diagnostics = ["-collect-test-diagnostics", "never"] if args.no_video else []
         result = subprocess.run([
-            "xcodebuild", "test-without-building" if prebuilt else "test", *options, *selection,
+            "xcodebuild", "test-without-building" if prebuilt else "test", *options, *selection, *diagnostics,
             "-resultBundlePath", str(bundle),
         ], cwd=app, env=env)
         tree = json.loads(subprocess.check_output([
