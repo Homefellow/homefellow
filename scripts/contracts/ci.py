@@ -205,6 +205,10 @@ def verified_jobs(needs, selected, *, external_jobs=frozenset()):
     return results
 
 
+def split_ios(event, ref):
+    return event == "pull_request" or (event == "push" and ref == "refs/heads/main")
+
+
 def decision_file(event, ref):
     """Keep main integration results separate from full release evidence."""
     if event in ("workflow_dispatch", "schedule"):
@@ -237,7 +241,8 @@ def main():
         run = ci_run(revision)
         event = os.environ["GITHUB_EVENT_NAME"]
         full = event in ("workflow_dispatch", "schedule")
-        verify_receipts(Path("receipts"), selected - external, revision, run, full=full, split_ios=event == "pull_request")
+        verify_receipts(Path("receipts"), selected - external, revision, run,
+                        full=full, split_ios=split_ios(event, os.environ.get("GITHUB_REF")))
         if not selected:
             message = ("Guide-only checks passed. No platform or household tests ran. "
                        "This result provides no evidence for earlier code, promotion or release.")

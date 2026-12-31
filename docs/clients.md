@@ -1682,9 +1682,11 @@ python3 tools/harness/ask_cards.py python3 tools/harness/apple_tests.py phone \
 ```
 
 Hosted CI builds the iOS simulator bindings, framework and assets once.
-On PRs, one hosted Mac runs `build-for-testing` and shares the products and
-mailbox executable for that attempt. Each test worker verifies the archive
-digest, sets its own fixture ports in the Xcode test plan and runs
+On hosted PRs and pushes to main, one Mac runs `build-for-testing` and
+shares the Debug products and mailbox executable for that attempt.
+Main still builds and checks Release before sharing test products.
+Each test worker verifies the archive digest, sets its own fixture ports
+in the Xcode test plan and runs
 `test-without-building`. The key-store check runs on each tested app bundle.
 Each screen size gets two hosted Macs. One runs household entry and the
 other runs the remaining tests and enumerates the unfiltered Xcode plan.

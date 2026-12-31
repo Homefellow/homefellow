@@ -1,9 +1,11 @@
 """Offline CI rehearsal. No credentials, API calls or branch settings."""
 from contextlib import chdir
+import hashlib
 import json
 import os
 import re
 import subprocess
+import tarfile
 import tempfile
 import textwrap
 import unittest
@@ -325,6 +327,40 @@ class RequiredResults(unittest.TestCase):
                       block[0].split("- uses:")[-1])
         self.assertIn("path: ${{ runner.temp }}/integration.json", block[1])
         self.assertLess(final.index("ci.py verify"), final.index("integration.json"))
+
+    def test_simulator_archive_matches_the_expected_receipts_without_shipping_release(self):
+        workflow = Path(".github/workflows/ci.yml").read_text()
+        share = workflow.split("- name: Share simulator products from this attempt", 1)[1]
+        script = share.split("run: |\n", 1)[1].split("\n      - uses:", 1)[0]
+        debug = {"build/Build/Products/Debug-iphonesimulator/Homefellow.app/binary",
+                 "build/Build/Products/Homefellow.xctestrun", "build/homefellow-mailbox"}
+        generated = {"Generated/Info.plist"}
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name in debug | generated | {"build/Build/Products/Release-iphonesimulator/Homefellow.app/binary"}:
+                path = root / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text("fixture")
+            for event, ref, split in [
+                ("pull_request", "refs/pull/23/merge", True),
+                ("push", "refs/heads/main", True),
+                ("push", "refs/heads/release/1.0", False),
+                ("schedule", "refs/heads/main", False),
+                ("workflow_dispatch", "refs/heads/main", False),
+                ("merge_group", "refs/heads/gh-readonly-queue/main/example", False),
+            ]:
+                with self.subTest(event=event, ref=ref):
+                    self.assertEqual(ci.split_ios(event, ref), split)
+                    output = root / "outputs"
+                    output.write_text("")
+                    env = dict(os.environ, GITHUB_OUTPUT=str(output), RUNNER_TEMP=tmp, SPLIT_IOS=str(split).lower())
+                    subprocess.run(["bash", "-eo", "pipefail", "-c", script], cwd=tmp, env=env, check=True)
+                    values = dict(line.split("=", 1) for line in output.read_text().splitlines())
+                    self.assertEqual(json.loads(values["shards"]), ["household", "rest"] if split else ["all"])
+                    archive = root / "ios.tgz"
+                    self.assertEqual(values["digest"], hashlib.sha256(archive.read_bytes()).hexdigest())
+                    with tarfile.open(archive) as files:
+                        self.assertEqual({f.name for f in files if f.isfile()}, debug if split else generated)
 
     def test_hosted_apple_profiles_use_distinct_workers_and_records(self):
         workflow = Path(".github/workflows/ci.yml").read_text()

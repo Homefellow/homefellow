@@ -706,8 +706,11 @@ jobs:
     if: needs.changes.outputs.ios == 'true' && !cancelled() && !failure() && needs.private-pr.outputs.apple != 'true'
     runs-on: macos-26
     timeout-minutes: 180
+    env:
+      SPLIT_IOS: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main') }}
     outputs:
       digest: ${{ steps.inputs.outputs.digest }}
+      shards: ${{ steps.inputs.outputs.shards }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -748,7 +751,7 @@ jobs:
           retention-days: ${{ github.event_name == 'pull_request' && 3 || 14 }}
           if-no-files-found: error
 
-      - name: Build the simulator tests once on PRs and check Release on other runs
+      - name: Build the simulator tests and check Release outside PRs
         working-directory: apps/ios
         run: |
           if [ "${{ github.event_name }}" = "pull_request" ]; then
@@ -761,27 +764,34 @@ jobs:
               mailbox=$!
             fi
             xcodegen generate --quiet
+          else
+            sh build.sh
+            if [ "$SPLIT_IOS" = true ] || [ -n "${{ steps.cargo-key.outputs.native }}" ]; then
+              cargo build --locked -p homefellow-mailbox
+              cp "$CARGO_TARGET_DIR/debug/homefellow-mailbox" build/
+            fi
+          fi
+          if [ "$SPLIT_IOS" = true ]; then
             xcodebuild -quiet build-for-testing -project Homefellow.xcodeproj -scheme Homefellow \
               -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build
             if [ -n "${mailbox:-}" ]; then
               wait "$mailbox"
               cp "$CARGO_TARGET_DIR/debug/homefellow-mailbox" build/
             fi
-          else
-            sh build.sh
-            if [ -n "${{ steps.cargo-key.outputs.native }}" ]; then
-              cargo build --locked -p homefellow-mailbox
-              cp "$CARGO_TARGET_DIR/debug/homefellow-mailbox" build/
-            fi
           fi
 
       - name: Share simulator products from this attempt
         id: inputs
+        working-directory: apps/ios
         run: |
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            tar -C apps/ios -czf "$RUNNER_TEMP/ios.tgz" build/Build/Products build/homefellow-mailbox
+          if [ "$SPLIT_IOS" = true ]; then
+            # Only the test products go to the workers, even after a full main build.
+            tar -czf "$RUNNER_TEMP/ios.tgz" build/Build/Products/Debug-iphonesimulator \
+              build/Build/Products/*.xctestrun build/homefellow-mailbox
+            echo 'shards=["household","rest"]' >> "$GITHUB_OUTPUT"
           else
-            tar -C apps/ios -czf "$RUNNER_TEMP/ios.tgz" Generated
+            tar -czf "$RUNNER_TEMP/ios.tgz" Generated
+            echo 'shards=["all"]' >> "$GITHUB_OUTPUT"
           fi
           echo "digest=$(shasum -a 256 "$RUNNER_TEMP/ios.tgz" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
 
@@ -808,7 +818,7 @@ jobs:
       matrix:
         profile: [phone, tablet]
         # Household entry takes roughly half of each profile's installed test time.
-        shard: ${{ fromJSON(github.event_name == 'pull_request' && '["household","rest"]' || '["all"]') }}
+        shard: ${{ fromJSON(needs.ios-build.outputs.shards) }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -831,7 +841,7 @@ jobs:
           archive="$RUNNER_TEMP/ios-inputs/ios.tgz"
           test "$(shasum -a 256 "$archive" | cut -d' ' -f1)" = "$EXPECTED"
           tar -xzf "$archive"
-          if [ "${{ github.event_name }}" != "pull_request" ]; then xcodegen generate --quiet; fi
+          if [ "${{ matrix.shard }}" = all ]; then xcodegen generate --quiet; fi
 
       - name: Installed ${{ matrix.profile }} tests (${{ matrix.shard }})
         id: tests
