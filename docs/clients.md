@@ -1744,11 +1744,19 @@ For Android, build the x86_64 core, `:app:assembleDebug` and
 `:app:assembleDebugAndroidTest`. On a Linux KVM host with the API 36 Google APIs
 image run `apps/android/scripts/test-installed.sh "$TMPDIR"` with a private
 output directory to run both profiles in sequence. Append `phone` or `tablet` to
-run a single profile as CI does on separate workers. Each result lists APK
-hashes, device dimensions and the executed instrumentation cases. A skipped
-JNI test fails the run. These tests use temporary folders, a scripted model
-and a simulated provider. The emulator and simulator lanes do not qualify
-physical notification delivery or live accounts.
+run a single profile as CI does on separate workers.
+
+On a shared Linux host, set `HF_ISOLATED_ADB=1` for each invocation to start
+one loopback ADB server per emulator. The phone and tablet can then start
+together and keep their connections when a developer's ADB server exits.
+The script waits for its server to bind and stops it during cleanup.
+Dedicated hosted runners use the default server.
+
+Each result lists APK hashes, device dimensions and the executed
+instrumentation cases. A skipped JNI test fails the run. These tests use
+temporary folders, a scripted model and a simulated provider. The emulator
+and simulator lanes do not qualify physical notification delivery or live
+accounts.
 
 ### Apple backup delivery
 
