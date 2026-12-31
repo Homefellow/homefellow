@@ -690,9 +690,15 @@ final class HouseholdEntryUITests: XCTestCase {
         addModel.tap()
         let field = app.textFields.firstMatch
         XCTAssertTrue(field.existsOrWait(timeout: 5))
+        // The sheet opens with the keyboard moving into place. Check the
+        // entire edit before tapping Save, which enables on the first digit.
+        field.waitForTapTarget(in: app)
         field.tap()
         field.typeText("001-A")
-        app.buttons["Save"].firstMatch.tap()
+        XCTAssertEqual(field.value as? String, "001-A")
+        let save = app.buttons["Save"].firstMatch
+        save.waitForTapTarget(in: app)
+        save.tap()
         let saved = savedPage(in: app, showing: "Undo", timeout: 5) { items in
             items.contains { $0.elementType == .staticText && $0.label == "LG, model 001-A." }
         }
