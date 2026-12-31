@@ -57,8 +57,7 @@ final class PhoneInteractionUITests: XCTestCase {
         app.buttons["Remove"].firstMatch.tap()
         let undo = app.buttons["Undo"].firstMatch
         XCTAssertTrue(undo.existsOrWait(timeout: 4))
-        XCTAssertTrue(eggs.waitForDismissal(timeout: 4))
-        XCTAssertLessThanOrEqual(undo.frame.maxY, drawer.frame.minY)
+        try checkRemovalAboveDrawer(in: app)
         try shot("drawer-undo")
         undo.tap()
         XCTAssertTrue(eggs.existsOrWait(timeout: 5))
@@ -66,6 +65,29 @@ final class PhoneInteractionUITests: XCTestCase {
         milk.tap()
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label == 'Milk' AND value BEGINSWITH 'To get'")).firstMatch.existsOrWait(timeout: 5))
         XCTAssertFalse(undo.exists)
+    }
+
+    // Undo lasts eight seconds. Read its position and the drawer from the same
+    // two snapshots that confirm removal, leaving time for the real Undo tap.
+    private func checkRemovalAboveDrawer(in app: XCUIApplication) throws {
+        var undo, drawer: CGRect?
+        let removed = try XCUIElement.confirmDismissal(timeout: 4) {
+            var buttons: [XCUIElementSnapshot] = []
+            func visit(_ item: XCUIElementSnapshot) {
+                if item.elementType == .button { buttons.append(item) }
+                item.children.forEach(visit)
+            }
+            visit(try app.snapshot())
+            undo = buttons.first { $0.label == "Undo" }?.frame
+            drawer = buttons.first { $0.identifier == "list.ticked" }?.frame
+            return undo != nil && drawer != nil && !buttons.contains { $0.label == "Eggs" || $0.identifier == "Eggs" }
+        }
+        XCTAssertTrue(removed, "Eggs should disappear after Remove")
+        let undoFrame = try XCTUnwrap(undo)
+        let drawerFrame = try XCTUnwrap(drawer)
+        XCTAssertFalse(undoFrame.isEmpty)
+        XCTAssertFalse(drawerFrame.isEmpty)
+        XCTAssertLessThanOrEqual(undoFrame.maxY, drawerFrame.minY)
     }
 
     func testCenterAskAndApps() throws {

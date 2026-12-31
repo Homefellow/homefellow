@@ -48,11 +48,15 @@ extension XCUIElement {
     /// Only for a previously visible element, followed by a check of the new UI.
     /// Confirm absence across two snapshots and back off during slow transitions.
     func waitForDismissal(timeout: TimeInterval) -> Bool {
+        Self.confirmDismissal(timeout: timeout) { !self.exists }
+    }
+
+    static func confirmDismissal(timeout: TimeInterval, absentInSnapshot: () throws -> Bool) rethrows -> Bool {
         let deadline = ProcessInfo.processInfo.systemUptime + timeout
         var delay = 0.2
         var wasAbsent = false
         while true {
-            let absent = !exists
+            let absent = try absentInSnapshot()
             if absent && wasAbsent { return true }
             wasAbsent = absent
             let remaining = deadline - ProcessInfo.processInfo.systemUptime
