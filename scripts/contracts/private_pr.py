@@ -23,6 +23,8 @@ WORKERS = {
     "rust": ("rust",),
 }
 HOSTS = {"apple": frozenset({"ios", "macos"}), "linux": frozenset({"rust", "android", "browser"})}
+CANCELLED = "Private checks cancelled or superseded."
+INCOMPLETE = "Private checks failed or returned incomplete evidence."
 JOBS = frozenset({
     "android", "android-arm32", "android-gradle", "android-test-apks", "android-installed",
     "browser-build", "browser", "ios-build", "ios", "macos",
@@ -77,6 +79,9 @@ def status(rows, key, sha):
             if row["state"] == "pending":
                 return "pending"
             report = row["description"] or ""
+            # Only show known controller messages in public logs.
+            if row["state"] == "failure" and report in (CANCELLED, INCOMPLETE):
+                raise ValueError(f"{report} Re-run all jobs for a fresh hosted run.")
             if row["state"] == "success" and re.fullmatch(
                     r"Verified [0-9a-f]{64} [1-9][0-9]* workers? in [0-9]+s", report):
                 if int(report.split()[2]) != len(key.split("/")[-1].split(",")):

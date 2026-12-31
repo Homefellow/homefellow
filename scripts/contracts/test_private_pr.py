@@ -57,9 +57,17 @@ class PrivateWorkers(unittest.TestCase):
         self.assertIsNone(private.status([dict(self.row, creator={"id": 1})], self.key, self.sha))
         with self.assertRaises(ValueError):
             private.status([self.row], self.key, "c" * 40)
-        for bad in (dict(state="failure"), dict(state="error"), dict(description="Verified"),
-                    dict(description=f"Verified {self.digest} 5 workers in 500s")):
-            with self.assertRaises(ValueError):
+        for reason in (private.CANCELLED, private.INCOMPLETE):
+            failed = dict(self.row, state="failure", description=reason)
+            with self.assertRaises(ValueError) as failure:
+                private.status([failed, self.row], self.key, self.sha)
+            self.assertEqual(str(failure.exception), f"{reason} Re-run all jobs for a fresh hosted run.")
+        wrong_count = dict(self.row, description=f"Verified {self.digest} 5 workers in 500s")
+        with self.assertRaisesRegex(ValueError, "Wrong worker count"):
+            private.status([wrong_count, self.row], self.key, self.sha)
+        for bad in (dict(state="failure", description="unrecognized details"), dict(state="error"),
+                    dict(description="Verified")):
+            with self.assertRaisesRegex(ValueError, "^Private verification failed or returned an invalid result$"):
                 private.status([{**self.row, **bad}, self.row], self.key, self.sha)
 
     def test_unavailable_before_acceptance_falls_back_but_lost_workers_block(self):
