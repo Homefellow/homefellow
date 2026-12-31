@@ -37,7 +37,8 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - id: filter
+      - &plan-areas
+        id: filter
         env:
           PR_BASE: ${{ github.event.pull_request.base.sha }}
           PR_HEAD: ${{ github.event.pull_request.head.sha }}
@@ -47,15 +48,11 @@ jobs:
   # submit commands to it. Missing capacity leaves the hosted jobs selected.
   private-pr:
     name: Private PR verification
-    needs: changes
     if: >-
       github.event_name == 'pull_request' && github.run_attempt == 1 &&
       github.repository_id == '1511930208' &&
       github.event.pull_request.head.repo.id == github.event.repository.id &&
-      github.base_ref == 'main' &&
-      (needs.changes.outputs.ios == 'true' || needs.changes.outputs.macos == 'true' ||
-       needs.changes.outputs.android == 'true' || needs.changes.outputs.rust == 'true' ||
-       needs.changes.outputs.browser == 'true')
+      github.base_ref == 'main'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -65,12 +62,21 @@ jobs:
       apple: ${{ steps.verify.outputs.apple }}
       linux: ${{ steps.verify.outputs.linux }}
     steps:
+      # Start reservation alongside Detect Changed Areas. This PR-only plan
+      # needs the merge commit and both parents. CI Status checks the plan
+      # and the exact reservation independently with full history.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
+          fetch-depth: 2
           persist-credentials: false
+      - *plan-areas
       - id: verify
+        if: >-
+          (steps.filter.outputs.ios == 'true' || steps.filter.outputs.macos == 'true' ||
+           steps.filter.outputs.android == 'true' || steps.filter.outputs.rust == 'true' ||
+           steps.filter.outputs.browser == 'true')
         env:
-          PLAN: ${{ toJSON(needs.changes.outputs) }}
+          PLAN: ${{ toJSON(steps.filter.outputs) }}
           GH_TOKEN: ${{ github.token }}
         run: python3 -IB scripts/contracts/private_pr.py
 
