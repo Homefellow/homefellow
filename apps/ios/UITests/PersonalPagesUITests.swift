@@ -10,10 +10,11 @@ final class PersonalPagesUITests: XCTestCase {
 
     private func launch(_ place: String, voice: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
+        // Start on the requested page so the initial tab transition cannot
+        // overlap the voice stage or the rail test's live rotation.
+        app.launchEnvironment["HFPreviewAtPlace"] = "1"
         app.launchArguments = ["-HFPreview", "YES", "-HFPreviewAllApps", "YES", "-HFPlace", place]
         if voice {
-            // Open directly on Ask so the voice stage doesn't overlap the launch transition.
-            app.launchEnvironment["HFPreviewAtPlace"] = "1"
             app.launchArguments += ["-HFVoiceStage", "YES"]
         }
         app.launch()
@@ -170,7 +171,10 @@ final class PersonalPagesUITests: XCTestCase {
         try XCTSkipUnless(pad, "The tablet has a navigation rail")
         let app = launch("home")
         let apps = app.buttons["Apps"].firstMatch
-        XCTAssertTrue(apps.waitForExistence(timeout: 25))
+        // Apps is also present on Today. Confirm the household page is loaded
+        // before changing the width of the running scene.
+        XCTAssertTrue(app.buttons["household.area.kitchen"].firstMatch.existsOrWait(timeout: 25))
+        XCTAssertTrue(apps.exists)
         app.turn(to: .landscapeLeft)
         XCTAssertLessThan(apps.frame.midX, app.frame.width * 0.2, "Apps should be in the leading rail")
         try shot("wide-home")
