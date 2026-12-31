@@ -857,9 +857,16 @@ jobs:
         run: |
           mkdir -p receipts
           key="$PROFILE"
-          if [ "$SHARD" != all ]; then key="$PROFILE-$SHARD"; fi
+          # These workers discard the result bundle after validating its
+          # tests. Keep the text logs and warnings without packaging video
+          # or simulator diagnostics that never reach an artifact.
+          flags=()
+          if [ "$SHARD" != all ]; then
+            key="$PROFILE-$SHARD"
+            flags+=(--no-video)
+          fi
           python3 tools/harness/ask_cards.py python3 tools/harness/apple_tests.py \
-            "$PROFILE" --shard "$SHARD" --revision "$GITHUB_SHA" --output "receipts/$key.json"
+            "$PROFILE" --shard "$SHARD" "${flags[@]}" --revision "$GITHUB_SHA" --output "receipts/$key.json"
           echo "key=$key" >> "$GITHUB_OUTPUT"
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

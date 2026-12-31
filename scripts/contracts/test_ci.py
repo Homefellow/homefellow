@@ -376,7 +376,7 @@ class RequiredResults(unittest.TestCase):
             python = Path(tmp, "python3")
             python.write_text('''#!/bin/bash
 set -eu
-echo "$@" >> commands
+printf '%s\\n' "$@" >> commands
 ''')
             python.chmod(0o700)
             for shard in ("household", "rest", "all"):
@@ -386,10 +386,12 @@ echo "$@" >> commands
                                    SHARD=shard, PATH=tmp + ":" + os.environ["PATH"])
                         subprocess.run(["bash", "-ec", textwrap.dedent(step)], env=env, cwd=root, check=True, timeout=10)
                         key = profile if shard == "all" else f"{profile}-{shard}"
+                        flags = [] if shard == "all" else ["--no-video"]
                         self.assertEqual(Path(root, "output").read_text().strip(), f"key={key}")
-                        self.assertEqual(Path(root, "commands").read_text().split(),
+                        self.assertEqual(Path(root, "commands").read_text().splitlines(),
                                          ["tools/harness/ask_cards.py", "python3", "tools/harness/apple_tests.py",
-                                          profile, "--shard", shard, "--revision", "tested-sha", "--output", f"receipts/{key}.json"])
+                                          profile, "--shard", shard, *flags, "--revision", "tested-sha",
+                                          "--output", f"receipts/{key}.json"])
         build = workflow.split("\n  ios-build:\n")[1].split("\n  ios:\n")[0]
         self.assertIn("sh scripts/build-ffi.sh aarch64-apple-ios-sim", build)
         self.assertIn("sh build.sh\n", build)
