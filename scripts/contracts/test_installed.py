@@ -13,10 +13,17 @@ sys.path.insert(0, str(Path("tools/harness").resolve()))
 import android_tests
 import apple_tests
 import receipts
-from fixtures import ci_run
+from fixtures import LoopbackHTTPServer, ci_run
 
 
 class Installed(unittest.TestCase):
+    def test_loopback_fixtures_bind_independent_ports_without_reverse_dns(self):
+        with patch("socket.getfqdn", side_effect=AssertionError("unexpected reverse lookup")):
+            with LoopbackHTTPServer(None) as first, LoopbackHTTPServer(None) as second:
+                for server in (first, second):
+                    self.assertEqual(server.socket.getsockname(), ("127.0.0.1", server.server_port))
+                self.assertNotEqual(first.server_port, second.server_port)
+
     def test_prebuilt_simulator_gets_only_the_workers_fixture_settings(self):
         with tempfile.TemporaryDirectory() as temp:
             products = Path(temp) / "shared"

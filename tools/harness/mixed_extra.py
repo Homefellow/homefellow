@@ -1,6 +1,5 @@
 """Optional, loopback-only participants in the mixed household."""
 from contextlib import closing
-from http.server import ThreadingHTTPServer
 import json
 import sqlite3
 import subprocess
@@ -8,12 +7,13 @@ from threading import Thread
 import time
 
 from ask_cards import Review
+from fixtures import LoopbackHTTPServer
 from recovery import settle
 
 
 def propose(phone):
     # Reuse the installed tests' model, including their exact structured calendar call.
-    with ThreadingHTTPServer(("127.0.0.1", 0), Review) as server:
+    with LoopbackHTTPServer(Review) as server:
         thread = Thread(target=server.serve_forever, daemon=True)
         thread.start()
         try:
