@@ -22,6 +22,16 @@ final class TodayLayoutUITests: XCTestCase {
 
     private var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
 
+    // Read related layout measurements from one accessibility tree. A separate
+    // query for each edge can put the dock and the inspector in different frames.
+    private static func button(_ name: String, in root: XCUIElementSnapshot) -> XCUIElementSnapshot? {
+        if root.elementType == .button, root.label == name || root.identifier == name { return root }
+        for child in root.children {
+            if let found = button(name, in: child) { return found }
+        }
+        return nil
+    }
+
     /// Saves the screen as <name>.png in HF_SHOTS, when it's set.
     private func shot(_ name: String, after delay: TimeInterval = 0) {
         guard let folder = ProcessInfo.processInfo.environment["HF_SHOTS"], !folder.isEmpty else { return }
@@ -252,10 +262,12 @@ final class TodayLayoutUITests: XCTestCase {
         apps.tap()
         let lists = app.buttons["appPicker.lists"].firstMatch
         XCTAssertTrue(lists.existsOrWait(timeout: 10), app.debugDescription)
-        XCTAssertTrue(app.buttons["appPicker.chores"].exists)
-        XCTAssertFalse(app.buttons["appPicker.contacts"].exists)
-        XCTAssertFalse(app.buttons["appPicker.photos"].exists)
-        XCTAssertFalse(app.buttons["Edit shortcuts"].exists)
+        let picker = try app.snapshot()
+        XCTAssertNotNil(Self.button("appPicker.lists", in: picker))
+        XCTAssertNotNil(Self.button("appPicker.chores", in: picker))
+        XCTAssertNil(Self.button("appPicker.contacts", in: picker))
+        XCTAssertNil(Self.button("appPicker.photos", in: picker))
+        XCTAssertNil(Self.button("Edit shortcuts", in: picker))
         shot("wall-apps")
         lists.tap()
         XCTAssertTrue(lists.waitForDismissal(timeout: 10))
@@ -404,8 +416,10 @@ final class TodayLayoutUITests: XCTestCase {
         shot("landscape-event")
         app.turn(to: .portrait)
         XCTAssertTrue(close.existsOrWait(timeout: 10))
-        XCTAssertTrue(calendar.isSelected)
-        XCTAssertGreaterThan(calendar.frame.minY, app.windows.firstMatch.frame.height * 0.75)
+        let window = try app.windows.firstMatch.snapshot()
+        let planner = try XCTUnwrap(Self.button("Planner", in: window))
+        XCTAssertTrue(planner.isSelected)
+        XCTAssertGreaterThan(planner.frame.minY, window.frame.height * 0.75)
         shot("portrait-event")
         close.tap()
         XCTAssertTrue(close.waitForDismissal(timeout: 10))
@@ -444,23 +458,30 @@ final class TodayLayoutUITests: XCTestCase {
         XCTAssertTrue(renew.existsOrWait(timeout: 10), app.debugDescription)
         // This layout check needs Done's position. XCTest can report a
         // stable frame even when the button isn't tappable in portrait.
-        var previous: CGRect?
+        // Take the first sample now. Require the same edge again on a scheduled
+        // poll, then measure the board and dock in that confirming snapshot.
+        var previous = try? done.snapshot().frame
+        var layout: XCUIElementSnapshot?
         let stationary = NSPredicate { _, _ in
-            guard let frame = try? done.snapshot().frame, !frame.isEmpty else {
+            guard let screen = try? app.snapshot(),
+                  let frame = Self.button("Done", in: screen)?.frame, !frame.isEmpty else {
                 previous = nil
                 return false
             }
             defer { previous = frame }
-            return frame == previous
+            guard frame == previous else { return false }
+            layout = screen
+            return true
         }
         let settled = XCTNSPredicateExpectation(predicate: stationary, object: nil)
         XCTAssertEqual(XCTWaiter.wait(for: [settled], timeout: 10), .completed,
                        "The inspector's leading edge did not settle")
         let way = orientation.isLandscape ? "landscape" : "portrait"
         shot("\(way)-todo")
+        let screen = try XCTUnwrap(layout)
         let edge = try XCTUnwrap(previous).minX - 20
         // The dock spans the window below the inspector. Only content beside it must narrow.
-        let bottom = orientation == .portrait ? app.buttons["Planner"].firstMatch.frame.minY : app.frame.maxY
+        let bottom = orientation == .portrait ? try XCTUnwrap(Self.button("Planner", in: screen)).frame.minY : screen.frame.maxY
         // Measure every label in one layout, without a simulator query for each frame.
         var measured = 0
         func check(_ text: XCUIElementSnapshot) {
@@ -471,7 +492,7 @@ final class TodayLayoutUITests: XCTestCase {
             measured += 1
             XCTAssertLessThanOrEqual(box.maxX, edge + 21, "\(way): “\(text.label)” runs under the inspector")
         }
-        check(try app.snapshot())
+        check(screen)
         XCTAssertGreaterThan(measured, 0, "\(way): no board text beside the inspector")
         return app
     }

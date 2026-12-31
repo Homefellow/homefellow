@@ -80,7 +80,8 @@ extension XCUIElement {
 
     /// Preview navigation can publish a destination before the first tap reaches it.
     /// Require two matching, interactive snapshots. Never send the gesture twice.
-    func waitForTapTarget(in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+    func waitForTapTarget(in app: XCUIApplication, onInitialPreview: Bool = false,
+                          file: StaticString = #filePath, line: UInt = #line) {
         var previous: CGRect?
         let ready = NSPredicate { _, _ in
             // Reading each attribute separately can span multiple layouts. On a busy
@@ -94,7 +95,13 @@ extension XCUIElement {
             defer { previous = current }
             return !current.isEmpty && current == previous
         }
-        let result = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: ready, object: nil)], timeout: 24)
+        // A directly launched preview can supply the first sample immediately.
+        // Always let XCTest take the next sample at its normal cadence. After
+        // any interaction or scroll, leave both samples on that schedule.
+        let deadline = ProcessInfo.processInfo.systemUptime + 24
+        if onInitialPreview { _ = ready.evaluate(with: nil) }
+        let remaining = max(0, deadline - ProcessInfo.processInfo.systemUptime)
+        let result = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: ready, object: nil)], timeout: remaining)
         if result != .completed {
             XCTFail("Tap target did not settle. Foreground: \(app.state == .runningForeground), "
                 + "exists: \(exists), hittable: \(exists && isHittable), sheets: \(app.sheets.count), "

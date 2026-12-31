@@ -114,6 +114,15 @@ final class BoardMotionTests: XCTestCase {
             XCTAssertFalse(samples.attached.first === original)
             #if os(macOS)
             XCTAssertTrue(window.firstResponder === focus)
+            #else
+            // Check the rendered card in this same window. A crossfade can succeed
+            // while the schedule keeps its old column width after a resize.
+            let schedule = try XCTUnwrap(samples.attached.first)
+            if width == 570 {
+                XCTAssertEqual(schedule.bounds.width, width, accuracy: 1, "The stacked schedule should fill its row")
+            } else {
+                XCTAssertLessThan(schedule.bounds.width, width / 2, "The schedule should leave room for the to-dos")
+            }
             #endif
         }
     }
