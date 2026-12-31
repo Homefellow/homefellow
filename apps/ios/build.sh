@@ -53,14 +53,5 @@ xcodebuild -quiet \
     -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
     -derivedDataPath build build
 release=build/Build/Products/Release-iphonesimulator/Homefellow.app
-python3 "$root/scripts/build_paths.py" check "$release/Homefellow"
-for word in HFPreview HFDemoFamily HFSeedMailbox HFPlace HFDemoEvents HFJoinInvite HFWriteInvite HFResetHousehold "At the largest text size" "setting the Riveras up"; do
-    if find "$release" -type f -exec grep -l "$word" {} + 2>/dev/null | head -1 | grep -q .; then
-        echo "the release build holds \"$word\"" >&2; exit 1
-    fi
-    if ! find "$bin" -type f -exec grep -l "$word" {} + 2>/dev/null | head -1 | grep -q .; then
-        echo "the debug build lacks \"$word\": the check is looking in the wrong place" >&2; exit 1
-    fi
-done
-echo "checked: the release build holds no debug-only switches"
+sh scripts/check-release.sh "$bin" "$release"
 echo "built $app/$bin"
