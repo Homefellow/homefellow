@@ -210,13 +210,13 @@ final class TodayLayoutUITests: XCTestCase {
         let app = launch("today", allApps: true)
         let apps = app.buttons["Apps"].firstMatch
         XCTAssertTrue(apps.existsOrWait(timeout: 45), "Apps did not appear")
+        apps.waitForTapTarget(in: app)
+        apps.tap()
+        let shortcuts = app.navigationBars["Apps"].buttons["Shortcuts"].firstMatch
         func replace(_ old: String, with next: String) {
-            apps.waitForTapTarget(in: app)
-            apps.tap()
-            // TabView keeps the other stacks alive. Wait for Apps to be selected
-            // and use the button in its navigation bar for the single tap.
+            // TabView keeps the other stacks alive. Stay on Apps across the
+            // rotation and use the button in its navigation bar each time.
             XCTAssertTrue(apps.wait(for: \.isSelected, toEqual: true, timeout: 5))
-            let shortcuts = app.navigationBars["Apps"].buttons["Shortcuts"].firstMatch
             shortcuts.waitForTapTarget(in: app)
             shortcuts.tap()
             let edit = app.buttons["Edit shortcuts"].firstMatch
@@ -231,6 +231,9 @@ final class TodayLayoutUITests: XCTestCase {
             XCTAssertTrue(edit.waitForDismissal(timeout: 10))
         }
         replace("chores", with: "photos")
+        // The grid can disappear before its popover finishes dismissing.
+        // Let the anchor settle before rotating the live scene.
+        shortcuts.waitForTapTarget(in: app)
         XCTAssertTrue(app.buttons["Photos"].firstMatch.existsOrWait(timeout: 10))
         XCTAssertTrue(app.buttons["Lists"].firstMatch.exists)
         shot("photos-pinned")
@@ -437,11 +440,23 @@ final class TodayLayoutUITests: XCTestCase {
         XCTAssertTrue(done.existsOrWait(timeout: 60), app.debugDescription)
         let renew = app.staticTexts["Renew the Honda's registration"].firstMatch
         XCTAssertTrue(renew.existsOrWait(timeout: 10), app.debugDescription)
-        // Measure once the inspector's leading control is stationary.
-        done.waitForTapTarget(in: app)
+        // This layout check needs Done's position. XCTest can report a
+        // stable frame even when the button isn't tappable in portrait.
+        var previous: CGRect?
+        let stationary = NSPredicate { _, _ in
+            guard let frame = try? done.snapshot().frame, !frame.isEmpty else {
+                previous = nil
+                return false
+            }
+            defer { previous = frame }
+            return frame == previous
+        }
+        let settled = XCTNSPredicateExpectation(predicate: stationary, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [settled], timeout: 10), .completed,
+                       "The inspector's leading edge did not settle")
         let way = orientation.isLandscape ? "landscape" : "portrait"
         shot("\(way)-todo")
-        let edge = done.frame.minX - 20
+        let edge = try XCTUnwrap(previous).minX - 20
         // The dock spans the window below the inspector. Only content beside it must narrow.
         let bottom = orientation == .portrait ? app.buttons["Planner"].firstMatch.frame.minY : app.frame.maxY
         // Measure every label in one layout, without a simulator query for each frame.
