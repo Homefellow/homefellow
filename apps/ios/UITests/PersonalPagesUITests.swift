@@ -46,6 +46,9 @@ final class PersonalPagesUITests: XCTestCase {
         let forecast = app.buttons["today.weather"].firstMatch
         XCTAssertTrue(forecast.existsOrWait(timeout: 15))
         if pad {
+            // The header can still be moving when its weather button first
+            // appears. Rotate the loaded board, then recheck before the tap.
+            forecast.waitForTapTarget(in: app)
             app.turn(to: .landscapeLeft)
             app.turn(to: .portrait)
             XCTAssertFalse(app.tabBars.firstMatch.isHittable, "The dock is the only tablet navigation bar")
