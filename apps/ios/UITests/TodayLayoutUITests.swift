@@ -367,6 +367,9 @@ final class TodayLayoutUITests: XCTestCase {
         apps.waitForTapTarget(in: app)
         apps.tap()
         checkListReturn(in: app, apps: apps)
+        // Reselecting Apps from the resumed list must show the library again.
+        apps.tap()
+        XCTAssertTrue(app.buttons["appLibrary.chores"].firstMatch.existsOrWait(timeout: 8))
     }
 
     // The tablet opens the selected list alongside the index. The phone
