@@ -136,24 +136,6 @@ final class PhoneInteractionUITests: XCTestCase {
         app.buttons["Done"].firstMatch.tap()
     }
 
-    func testSearchInAppsOpensAListAndKeepsTheIndexInBackHistory() throws {
-        let app = try groceries()
-        app.tabBars.buttons["Apps"].firstMatch.waitForTapTarget(in: app)
-        app.tabBars.buttons["Apps"].firstMatch.tap()
-        let search = app.searchFields.firstMatch
-        XCTAssertTrue(search.waitForExistence(timeout: 5))
-        search.tap()
-        search.typeText("grocer")
-        let result = app.buttons["Groceries"].firstMatch
-        // Groceries is also a shortcut before filtering. Let the search
-        // update settle before opening the result and checking Back.
-        XCTAssertTrue(result.waitForExistence(timeout: 5))
-        result.tap()
-        XCTAssertTrue(app.buttons["Milk"].firstMatch.existsOrWait(timeout: 5))
-        app.navigationBars.buttons.firstMatch.tap()
-        XCTAssertTrue(app.navigationBars["Lists"].firstMatch.existsOrWait(timeout: 5))
-    }
-
     func testActiveListShortcutAndContactSearch() throws {
         let app = try groceries()
         let apps = app.tabBars.buttons["Apps"].firstMatch
@@ -167,6 +149,8 @@ final class PhoneInteractionUITests: XCTestCase {
         shortcut.tap()
         XCTAssertTrue(app.buttons["Coffee beans"].firstMatch.existsOrWait(timeout: 5))
         apps.tap()
+        checkListSearch(in: app, shortcut: shortcut)
+        apps.tap()
         let search = app.searchFields.firstMatch
         XCTAssertTrue(search.waitForExistence(timeout: 5))
         search.tap()
@@ -176,6 +160,21 @@ final class PhoneInteractionUITests: XCTestCase {
         XCTAssertFalse(app.buttons["appLibrary.lists"].firstMatch.exists)
         contacts.tap()
         XCTAssertTrue(app.navigationBars["Address book"].firstMatch.existsOrWait(timeout: 5))
+    }
+
+    private func checkListSearch(in app: XCUIApplication, shortcut: XCUIElement) {
+        let search = app.searchFields.firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        search.tap()
+        search.typeText("grocer")
+        let result = app.buttons["Groceries"].firstMatch
+        // Groceries was already a shortcut. Check that typing actually filtered the list.
+        XCTAssertTrue(shortcut.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(result.waitForExistence(timeout: 5))
+        result.tap()
+        XCTAssertTrue(app.buttons["Milk"].firstMatch.existsOrWait(timeout: 5))
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Lists"].firstMatch.existsOrWait(timeout: 5))
     }
 
     func testInlineEditPersistsAfterSaving() throws {

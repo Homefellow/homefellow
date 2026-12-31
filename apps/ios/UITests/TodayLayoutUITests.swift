@@ -95,29 +95,6 @@ final class TodayLayoutUITests: XCTestCase {
         shot("three-day")
     }
 
-    func testPhoneCalendarReturnsToTheBoard() throws {
-        try XCTSkipIf(isPad, "The tablet has a separate Calendar destination")
-        let app = launch("today", allApps: true)
-        let eli = app.buttons["Eli"].firstMatch
-        XCTAssertTrue(eli.waitForExistence(timeout: 30))
-        eli.tap()
-        XCTAssertTrue(eli.isSelected)
-        let calendar = app.buttons["Calendar"].firstMatch
-        XCTAssertTrue(calendar.waitForExistence(timeout: 30), app.debugDescription)
-        calendar.tap()
-        let back = app.tabBars.buttons["Today"].firstMatch
-        XCTAssertTrue(app.tabBars.buttons["Planner"].firstMatch.isSelected, app.debugDescription)
-        XCTAssertTrue(app.segmentedControls.buttons["Agenda"].firstMatch.isSelected)
-        let dentist = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Dentist'")).firstMatch
-        XCTAssertTrue(dentist.existsOrWait(timeout: 10))
-        shot("calendar")
-        back.tap()
-        XCTAssertTrue(app.staticTexts["Today’s schedule"].firstMatch.existsOrWait(timeout: 10))
-        XCTAssertTrue(eli.isSelected, "Back should restore the same filter")
-        checkAppsRoundTrip(in: app)
-        XCTAssertTrue(eli.isSelected)
-    }
-
     private func checkPersonFilter(in app: XCUIApplication) {
         let eli = app.buttons["Eli"].firstMatch
         XCTAssertTrue(eli.existsOrWait(timeout: 30), app.debugDescription)
@@ -131,6 +108,22 @@ final class TodayLayoutUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Pack swim bag"].firstMatch.existsOrWait(timeout: 5), app.debugDescription)
         XCTAssertFalse(app.staticTexts["Book Biscuit's grooming"].firstMatch.exists)
         shot("filtered")
+        if !isPad {
+            let calendar = app.buttons["Calendar"].firstMatch
+            XCTAssertTrue(calendar.waitForExistence(timeout: 30), app.debugDescription)
+            calendar.tap()
+            let back = app.tabBars.buttons["Today"].firstMatch
+            XCTAssertTrue(app.tabBars.buttons["Planner"].firstMatch.isSelected, app.debugDescription)
+            XCTAssertTrue(app.segmentedControls.buttons["Agenda"].firstMatch.isSelected)
+            let dentist = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Dentist'")).firstMatch
+            XCTAssertTrue(dentist.existsOrWait(timeout: 10))
+            shot("calendar")
+            back.tap()
+            XCTAssertTrue(app.staticTexts["Today’s schedule"].firstMatch.existsOrWait(timeout: 10))
+            XCTAssertTrue(eli.isSelected, "Back should restore the same filter")
+            checkAppsRoundTrip(in: app)
+            XCTAssertTrue(eli.isSelected)
+        }
         eli.tap()
         XCTAssertTrue(soccer.existsOrWait(timeout: 5))
     }
@@ -210,9 +203,7 @@ final class TodayLayoutUITests: XCTestCase {
             XCTAssertTrue(app.navigationBars["Chores"].existsOrWait(timeout: 5))
             apps.tap()
             XCTAssertTrue(photos.existsOrWait(timeout: 5))
-            app.buttons["appLibrary.lists"].firstMatch.tap()
-            XCTAssertTrue(app.tabBars.buttons["Apps"].firstMatch.isSelected)
-            XCTAssertTrue(app.navigationBars["Lists"].firstMatch.existsOrWait(timeout: 5))
+            checkListReturn(in: app, apps: apps)
         }
     }
 
@@ -366,16 +357,27 @@ final class TodayLayoutUITests: XCTestCase {
         return (!keyboardInView && buttons == 0, draft == "matched", detail)
     }
 
+    // Keep this trip separate on iPad. A tab change immediately before
+    // rotating the board can leave XCTest waiting for an animation.
     func testReturningToListsKeepsGroceries() throws {
+        try XCTSkipUnless(isPad, "The phone checks this from the unpinned Apps journey")
         let app = launch("today", allApps: true)
-        let lists = app.buttons["Apps"].firstMatch
-        XCTAssertTrue(lists.existsOrWait(timeout: 45), app.debugDescription)
-        lists.waitForTapTarget(in: app)
-        lists.tap()
+        let apps = app.buttons["Apps"].firstMatch
+        XCTAssertTrue(apps.existsOrWait(timeout: 45), app.debugDescription)
+        apps.waitForTapTarget(in: app)
+        apps.tap()
+        checkListReturn(in: app, apps: apps)
+    }
+
+    // The tablet opens the selected list alongside the index. The phone
+    // pushes a detail and can return to the index with Back.
+    private func checkListReturn(in app: XCUIApplication, apps: XCUIElement) {
         let listsTile = app.buttons["appLibrary.lists"].firstMatch
         listsTile.waitForTapTarget(in: app)
         listsTile.tap()
         if !isPad {
+            XCTAssertTrue(app.tabBars.buttons["Apps"].firstMatch.isSelected)
+            XCTAssertTrue(app.navigationBars["Lists"].firstMatch.existsOrWait(timeout: 5))
             let row = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Groceries'")).firstMatch
             XCTAssertTrue(row.existsOrWait(timeout: 10), app.debugDescription)
             row.tap()
@@ -389,9 +391,9 @@ final class TodayLayoutUITests: XCTestCase {
         app.buttons["Household"].firstMatch.tap()
         XCTAssertTrue(app.buttons["Add to Household"].firstMatch.existsOrWait(timeout: 10))
         shot("home")
-        lists.tap()
+        apps.tap()
         XCTAssertTrue(add.existsOrWait(timeout: 10), app.debugDescription)
-        XCTAssertTrue(lists.isSelected)
+        XCTAssertTrue(apps.isSelected)
         shot("groceries-back")
         if !isPad {
             app.navigationBars.buttons.firstMatch.tap()

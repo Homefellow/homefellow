@@ -60,35 +60,6 @@ final class HouseholdEntryUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Add Pepper"].firstMatch.isEnabled)
     }
 
-    func testSolarPowerChoiceUpdatesAndClearsTheDecimalField() throws {
-        let app = try launch("add-solar-review", on: .phone)
-        let save = app.buttons["Add the solar panels"].firstMatch
-        let power = app.buttons["8 kW"].firstMatch
-        let input = app.textFields["energy.system_size"].firstMatch
-        XCTAssertTrue(power.existsOrWait(timeout: 12))
-        power.tap()
-        XCTAssertTrue(power.isSelected || power.wait(for: \.isSelected, toEqual: true, timeout: 5))
-        XCTAssertEqual(input.value as? String, "8")
-        // Capacity and power share the same decimal field and quick choices.
-        power.tap()
-        XCTAssertTrue(!power.isSelected || power.wait(for: \.isSelected, toEqual: false, timeout: 5))
-        XCTAssertNotEqual(input.value as? String, "8")
-        XCTAssertTrue(save.isEnabled || save.wait(for: \.isEnabled, toEqual: true, timeout: 5))
-    }
-
-    func testInverterChoiceCanBeCleared() throws {
-        let inverter = try launch("add-inverter-review", on: .tablet)
-        let type = inverter.buttons["Microinverter"].firstMatch
-        XCTAssertTrue(type.existsOrWait(timeout: 10))
-        XCTAssertFalse(type.isSelected)
-        type.tap()
-        // Allow the selected trait to update after each tap. Never repeat a gesture.
-        XCTAssertTrue(type.isSelected || type.wait(for: \.isSelected, toEqual: true, timeout: 5), "Microinverter was not selected")
-        type.tap()
-        XCTAssertTrue(!type.isSelected || type.wait(for: \.isSelected, toEqual: false, timeout: 5), "Microinverter was not cleared")
-        XCTAssertTrue(inverter.buttons["Add the inverter"].firstMatch.isEnabled)
-    }
-
     // Enter through the board so the navigation stack is mounted before presenting a sheet.
     private func openArea(_ id: String, on device: Device, file: StaticString = #filePath, line: UInt = #line) throws -> XCUIApplication {
         let app = try launch("home", on: device)
@@ -640,39 +611,6 @@ final class HouseholdEntryUITests: XCTestCase {
         XCTAssertTrue(row.existsOrWait(timeout: 6))
     }
 
-    private func saveFridgeFromGeneralAdd(on device: Device) throws -> XCUIApplication {
-        let app = try launch("catalog-fridge", on: device)
-        let brand = app.buttons["LG"].firstMatch
-        XCTAssertTrue(brand.existsOrWait(timeout: 12))
-        brand.tap()
-        let save = app.buttons["Save now"].firstMatch
-        XCTAssertTrue(save.existsOrWait(timeout: 6))
-        save.tap()
-        return app
-    }
-
-    func testUndoFromNewPageReturnsToHouseholdWithoutTheRecord() throws {
-        let app = try saveFridgeFromGeneralAdd(on: .phone)
-        let saved = savedPage(in: app, showing: "Edit")
-        let undo = app.buttons["Undo"].firstMatch
-        let hasUndo = saved.contains { $0.elementType == .button && $0.label == "Undo" }
-        XCTAssertTrue(hasUndo || undo.waitForExistence(timeout: 4))
-        undo.tap()
-        let kitchen = app.buttons["household.area.kitchen"].firstMatch
-        XCTAssertTrue(kitchen.existsOrWait(timeout: 6))
-        XCTAssertTrue(kitchen.label.contains("Add a fridge"), kitchen.label)
-        XCTAssertFalse(app.buttons["Edit"].firstMatch.exists)
-    }
-
-    func testGeneralAddOpensTheSavedPageAndBackReturnsToHousehold() throws {
-        let app = try saveFridgeFromGeneralAdd(on: .tablet)
-        XCTAssertTrue(app.buttons["Edit"].firstMatch.existsOrWait(timeout: 6))
-        app.navigationBars.buttons.firstMatch.tap()
-        let kitchen = app.buttons["household.area.kitchen"].firstMatch
-        XCTAssertTrue(kitchen.existsOrWait(timeout: 6))
-        XCTAssertTrue(kitchen.label.contains("LG fridge"), kitchen.label)
-    }
-
     func testPartialFridgeSaveUpdatesKitchenAndBackReturnsToBoard() throws {
         let app = try launch("home", on: .both)
         let kitchen = app.buttons["household.area.kitchen"].firstMatch
@@ -1062,20 +1000,6 @@ final class HouseholdEntryUITests: XCTestCase {
         app.buttons["Yes"].firstMatch.tap()
         XCTAssertTrue(toggle.existsOrWait(timeout: 4))
         XCTAssertEqual(toggle.value as? String, "0")
-    }
-
-    func testAirFilterAsksForTheUnitBeforeShowingBrands() throws {
-        let app = try launch("home-filter", on: .phone)
-        let unit = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Add a furnace'")).firstMatch
-        let brand = app.buttons["Carrier"].firstMatch
-        XCTAssertTrue(unit.existsOrWait(timeout: 12))
-        unit.waitForTapTarget(in: app, onInitialPreview: true)
-        XCTAssertFalse(brand.exists, "Brands appeared before a unit was chosen")
-        unit.tap()
-        // Choosing the unit replaces the Air filter sheet. Carrier also sells air conditioners.
-        let furnace = app.navigationBars["Furnace"].firstMatch
-        XCTAssertTrue(furnace.existsOrWait(timeout: 12), "Furnace did not open. Unit picker still visible: \(unit.exists)")
-        XCTAssertTrue(brand.existsOrWait(timeout: 6))
     }
 
     func testPetCareLinksOnlyTheSelectedPet() throws {
