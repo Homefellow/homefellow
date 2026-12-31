@@ -179,8 +179,13 @@ final class PhoneInteractionUITests: XCTestCase {
         app.launchArguments = ["-HFPreview", "YES", "-HFPlace", "newevent"]
         app.launch()
         let tomorrow = app.buttons["Tomorrow"].firstMatch
-        XCTAssertTrue(tomorrow.existsOrWait(timeout: 15))
+        // The title field takes focus as the form appears. Wait for the day
+        // button to settle, then confirm the single tap changed the draft.
+        XCTAssertTrue(tomorrow.waitForExistence(timeout: 15))
+        tomorrow.waitForTapTarget(in: app)
+        XCTAssertFalse(tomorrow.isSelected)
         tomorrow.tap()
+        XCTAssertTrue(tomorrow.wait(for: \.isSelected, toEqual: true, timeout: 5))
         app.buttons["Cancel"].firstMatch.tap()
         let discard = app.buttons["Discard"].firstMatch
         XCTAssertTrue(discard.existsOrWait(timeout: 5))
