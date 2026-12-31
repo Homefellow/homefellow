@@ -157,7 +157,7 @@ internal suspend fun checkInterruptedVisit(mailbox: String, sam: Core, jo: Core)
             angle = it.windowManager.defaultDisplay.rotation
             it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         }
-        try {
+        val recovered = try {
             val next = if (angle == Surface.ROTATION_0 || angle == Surface.ROTATION_180)
                 UiAutomation.ROTATION_FREEZE_90 else UiAutomation.ROTATION_FREEZE_0
             check(ui.setRotation(next)) { "Unable to turn the disposable display" }
@@ -171,13 +171,15 @@ internal suspend fun checkInterruptedVisit(mailbox: String, sam: Core, jo: Core)
             check(turned != null) { "Display orientation did not change after rotation from $angle" }
             scenario.recreate()
             check(withTimeoutOrNull(10_000L) { cancelled.await() } != null) { "Old editor retained the callback" }
+            assertFalse(finished.isCompleted)
+            // Unfreezing a tablet can trigger another configuration change.
+            // Keep the replacement sheet alive through its own acknowledgement.
+            show()
+            checkControl("Finish")
+            withTimeoutOrNull(15_000L) { finished.await() } ?: error("Finish did not acknowledge the visit")
         } finally {
             ui.setRotation(UiAutomation.ROTATION_UNFREEZE)
         }
-        assertFalse(finished.isCompleted)
-        show()
-        checkControl("Finish")
-        val recovered = withTimeoutOrNull(15_000L) { finished.await() } ?: error("Finish did not acknowledge the visit")
         assertEquals(committed.entry, recovered.entry)
         assertNull(session.pending(entity))
         assertEquals(1, submissions)
