@@ -834,7 +834,11 @@ final class HouseholdEntryUITests: XCTestCase {
         let field = app.searchFields.firstMatch
         XCTAssertTrue(field.existsOrWait(timeout: 5))
         field.tap()
+        // Focusing search moves the navigation bar and opens the keyboard.
+        // Type once the field settles and check the query before using a result.
+        field.waitForTapTarget(in: app)
         field.typeText("attic")
+        XCTAssertEqual(field.value as? String, "attic")
         let unit = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Trane' AND label CONTAINS[c] 'attic'")).firstMatch
         XCTAssertTrue(unit.existsOrWait(timeout: 5))
         XCTAssertEqual(unit.label.components(separatedBy: "The furnace").count, 2)
