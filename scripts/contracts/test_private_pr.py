@@ -1,4 +1,4 @@
-"""Only a fresh, authenticated result can replace the corresponding PR jobs."""
+"""Only a fresh, authenticated result can replace the corresponding CI jobs."""
 import json
 import os
 from pathlib import Path
@@ -92,7 +92,7 @@ class PrivateWorkers(unittest.TestCase):
     def test_read_rejects_conflicting_claims_and_partial_host_plans(self):
         def row(areas):
             return dict(self.row, state="pending", context=private.context(1, 1, areas))
-        with patch.dict(os.environ, GITHUB_RUN_ID="1", GITHUB_RUN_ATTEMPT="1", GITHUB_SHA=self.sha), \
+        with patch.dict(os.environ, self.env, GITHUB_RUN_ID="1", GITHUB_SHA=self.sha), \
                 patch.object(private, "query") as query:
             query.return_value = [row({"browser"})]
             self.assertIsNone(private.read(ci.ALL))
@@ -103,6 +103,12 @@ class PrivateWorkers(unittest.TestCase):
             query.return_value = [self.row]
             self.assertEqual(private.read(ci.ALL), (ci.ALL, self.digest))
             self.assertIsNone(private.read({"ios"}))
+            os.environ["GITHUB_EVENT_NAME"] = "push"
+            self.assertIsNone(private.read(ci.ALL))
+            query.return_value = [dict(self.row, context=private.context(1, 1, ci.ALL, "push"))]
+            self.assertEqual(private.read(ci.ALL), (ci.ALL, self.digest))
+            os.environ["GITHUB_EVENT_NAME"] = "pull_request"
+            self.assertIsNone(private.read(ci.ALL))
 
     def test_plan_covers_each_selected_platform_and_requires_both_android_workers(self):
         self.assertEqual(set(private.WORKERS), ci.ALL)
@@ -115,7 +121,7 @@ class PrivateWorkers(unittest.TestCase):
             needs = test_ci.RequiredResults().needs(selected)
             for outcome in ("skipped", "success"):
                 gate = {"private-pr": dict(result=outcome, outputs={})}
-                self.assertFalse(private.verified(gate, selected))
+                self.assertEqual(private.verified(gate, selected), (set(), None))
                 ci.verify(needs, selected)
             with self.assertRaises(ValueError):
                 private.verified({"private-pr": dict(result="failure")}, selected)
@@ -141,7 +147,7 @@ class PrivateWorkers(unittest.TestCase):
                         private.verified({"private-pr": gate}, ci.ALL)
                     history.return_value = [dict(activity_type="branch_creation", actor={"id": private.REPORTER},
                                                  ref="refs/heads/test", after=self.sha)]
-                    self.assertEqual(private.verified({"private-pr": gate}, ci.ALL), ci.ALL)
+                    self.assertEqual(private.verified({"private-pr": gate}, ci.ALL), (ci.ALL, self.digest))
                 read.assert_called_with(ci.ALL, ci.ALL)
         ci.verify(needs, ci.ALL, external_jobs=private.JOBS)
         for other in set(needs) - private.JOBS:
@@ -160,8 +166,9 @@ class PrivateWorkers(unittest.TestCase):
                 needs["private-pr"] = dict(result="success", outputs={host: "true"})
                 with patch.dict(os.environ, event), patch.object(private, "wait", return_value=self.digest) as read, \
                         patch.object(private, "query", return_value=[push]):
-                    claimed = private.verified(needs, ci.ALL)
+                    claimed, proof = private.verified(needs, ci.ALL)
                     read.assert_called_once_with(ci.ALL, areas)
+                    self.assertEqual(proof, self.digest)
                 self.assertEqual(claimed, areas)
                 covered = {k for k, area in ci.JOBS.items() if area in claimed}
                 for job in covered:

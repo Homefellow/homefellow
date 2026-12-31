@@ -356,7 +356,7 @@ on supported hardware before distribution.
 
 | Workflow | Trigger | Jobs & Coverage |
 |---|---|---|
-| [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) | Every PR, merge group and push to `main` or `release/1.0` (full matrix except [guide-only main merges](environments.md)) | `fast-gate` (contracts, Swift screen inventory, `rustfmt`, `shellcheck`, `actionlint`, `cargo-deny` across all 5 workspaces, relay systemd/budget); `rust-core-and-matrix` (workspace, Ask agent and household checks), `rust-histories` (all 620 simulation seeds), `rust-checks` (Clippy, `--no-default-features`, `ask-local`, `wasm32`, standalone services); `android` and `android-arm32` (ARM libraries and bindings), `android-gradle` (JVM tests, lint and verified R8 Release APK), `android-test-apks` (x86_64 app and instrumentation packages), `android-installed` (parallel Linux phone and tablet jobs each verify both packages and run JNI tests); `ios-build` (simulator build and Release leak check outside PRs), `ios` (complete phone and tablet plans split across four Macs on hosted PRs); `macos` (native build and tests), `browser-build` (WASI, bundle and Playwright test list), `browser` (both engines), `ci-status` (required aggregator). |
+| [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) | Every PR, merge group and push to `main` or `release/1.0` (full matrix except [guide-only main merges](environments.md)) | `fast-gate` (contracts, Swift screen inventory, `rustfmt`, `shellcheck`, `actionlint`, `cargo-deny` across all 5 workspaces, relay systemd/budget); `rust-core-and-matrix` (workspace, Ask agent and household checks), `rust-histories` (all 620 simulation seeds), `rust-checks` (Clippy, `--no-default-features`, `ask-local`, `wasm32`, standalone services); `android` and `android-arm32` (ARM libraries and bindings), `android-gradle` (JVM tests, lint and verified R8 Release APK), `android-test-apks` (x86_64 app and instrumentation packages), `android-installed` (parallel Linux phone and tablet jobs each verify both packages and run JNI tests); `ios-build` (simulator build and Release leak check outside PRs), `ios` (complete phone and tablet plans split across four Macs on hosted PRs and main pushes); `macos` (native build and tests), `browser-build` (WASI, bundle and Playwright test list), `browser` (both engines), `ci-status` (required aggregator). |
 | [`.github/workflows/nightly.yml`](../.github/workflows/nightly.yml) | Manual dispatch or [opt-in schedule](environments.md) | Full CI, `sim-fuzz-and-scale` (`HOMEFELLOW_SYNC_RANDOM_RUNS=50` + calendar, foreground sync and recovery growth); `cloudflare-workers` (`services/mailbox/check.sh` & `services/wake/check.sh` under `wrangler dev`). Verify live model hosting separately before release. |
 
 
@@ -369,8 +369,8 @@ pinning an earlier client and the separation between inspection and delivery.
 A move counts as a deletion and an addition. Apple edits build both native targets.
 An empty diff or an unfamiliar input selects all jobs. The final check independently
 computes the selection, requires the planner and fast checks, and accepts a skipped platform job only when
-excluded or covered by [verified private PR work](environments.md#private-workers-for-trusted-prs).
-On a trusted first attempt, the private controller can reserve the selected
+excluded or covered by [verified private checks](environments.md#private-workers-for-trusted-prs-and-merges).
+On the first attempt for a trusted PR or its protected merge into main, the controller can reserve the selected
 Apple or Linux checks independently. The hosted gate verifies the report for
 the current merge and exact reserved worker set, plus all remaining hosted
 checks. This path cannot produce release evidence.

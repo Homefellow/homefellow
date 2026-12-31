@@ -5,6 +5,7 @@ import json
 import os
 import re
 import subprocess
+import sys
 import tarfile
 import tempfile
 import textwrap
@@ -14,6 +15,7 @@ from unittest.mock import patch
 
 import ci
 import native_cache
+import private_pr
 
 
 class Selection(unittest.TestCase):
@@ -223,6 +225,57 @@ class MergeSelection(unittest.TestCase):
             self.assertEqual(self.plan(merged, GITHUB_EVENT_NAME="push"), ci.ALL)
         with patch.object(ci, "main_base", return_value=self.head):
             self.assertEqual(self.plan(GITHUB_EVENT_NAME="push"), ci.ALL)
+
+    def test_private_integration_requires_a_trusted_merge_and_records_its_own_proof(self):
+        # An Apple-only PR must still exercise every platform on main.
+        source = self.root / "apps/ios/example.swift"
+        source.parent.mkdir(parents=True)
+        source.write_text("example")
+        self.git("restore", "--source", self.base, "--staged", "--worktree", self.path.name)
+        self.git("add", "apps")
+        head = self.commit(self.base)
+        merge = self.commit(self.base, head)
+        self.git("update-ref", "HEAD", merge)
+        owner = dict(id=private_pr.REPORTER)
+        repo = dict(id=private_pr.REPOSITORY_ID, full_name=private_pr.REPOSITORY, private=False, fork=False)
+        event = dict(ref="refs/heads/main", before=self.base, after=merge, head_commit=dict(id=merge),
+                     created=False, forced=False, deleted=False, sender=owner, repository=repo)
+        path = self.root / "event.json"
+        path.write_text(json.dumps(event))
+        needs = RequiredResults().needs(ci.ALL)
+        for job in private_pr.JOBS:
+            needs[job]["result"] = "skipped"
+        needs["private-pr"] = dict(result="success", outputs=dict(apple="true", linux="true"))
+        env = dict(GITHUB_EVENT_NAME="push", GITHUB_RUN_ID="51", GITHUB_RUN_ATTEMPT="1",
+                   GITHUB_ACTOR="owner", GITHUB_TRIGGERING_ACTOR="owner", GITHUB_ACTOR_ID=str(owner["id"]),
+                   GITHUB_REF=event["ref"], GITHUB_REF_PROTECTED="true", GITHUB_SHA=merge,
+                   GITHUB_REPOSITORY=repo["full_name"], GITHUB_REPOSITORY_ID=str(repo["id"]),
+                   GITHUB_EVENT_PATH=str(path), CI_NEEDS=json.dumps(needs), RUNNER_TEMP=str(self.root))
+        row = dict(ref=event["ref"], before=self.base, after=merge, activity_type="pr_merge", actor=owner)
+        proof = "c" * 64
+        status = dict(context=private_pr.context(51, 1, ci.ALL, "push"), creator=owner, state="success",
+                      description=f"Verified {proof} 6 workers in 513s",
+                      url=f"https://api.github.com/repos/{private_pr.REPOSITORY}/statuses/{merge}")
+        with chdir(self.root), patch.dict(os.environ, env), patch.object(sys, "argv", ["ci.py", "verify"]), \
+                patch.object(sys, "path", sys.path.copy()), patch.object(private_pr, "query") as query:
+            self.assertTrue(private_pr.eligible(event, env))
+            for change in [dict(forced=True), dict(before=head), dict(sender=dict(id=3))]:
+                self.assertFalse(private_pr.eligible({**event, **change}, env))
+            for change in [dict(GITHUB_RUN_ATTEMPT="2"), dict(GITHUB_REF_PROTECTED="false"),
+                           dict(GITHUB_REF="refs/heads/release/1.0"), dict(GITHUB_EVENT_NAME="schedule")]:
+                self.assertFalse(private_pr.eligible(event, {**env, **change}))
+            for bad in [dict(activity_type="push"), dict(actor=dict(id=2)), dict(before=head), dict(after=head)]:
+                query.side_effect = [[status], [{**row, **bad}]]
+                with self.assertRaisesRegex(ValueError, "trusted main merge"):
+                    ci.main()
+            self.assertFalse((self.root / "integration.json").exists())
+            query.side_effect = [[status], [dict(row, before=merge, after="f"*40), row]]
+            ci.main()
+            decision = json.loads((self.root / "integration.json").read_text())
+            self.assertEqual(decision["revision"], merge)
+            self.assertEqual(decision["private"], dict(areas=sorted(ci.ALL), digest=proof))
+            self.assertEqual(decision["jobs"]["changes"]["outputs"], ci.outputs(ci.ALL))
+            self.assertFalse((self.root / "verified-jobs.json").exists())
 
     def test_push_never_uses_pr_platform_selection(self):
         self.git("restore", "--staged", "--source", self.base, self.path.name)

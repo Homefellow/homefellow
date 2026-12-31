@@ -21,7 +21,10 @@ case "$1" in
 esac
 mkdir "${HF_HISTORY_RECEIPTS:?}"
 # Three ordinary tests run concurrently. The mailbox worker has just one
-# test, so use all four PR runner cores. Keep release evidence in pairs.
+# test, so use four threads for PRs and main. Keep release evidence in pairs.
 parts=2
-if [[ $1 == mailbox && ${GITHUB_EVENT_NAME:-} == pull_request ]]; then parts=4; fi
+if [[ $1 == mailbox && ( ${GITHUB_EVENT_NAME:-} == pull_request ||
+    ( ${GITHUB_EVENT_NAME:-} == push && ${GITHUB_REF:-} == refs/heads/main ) ) ]]; then
+    parts=4
+fi
 HF_HISTORY_PARTS=$parts "${tests[@]}" --test all -- --exact "${cases[@]}"

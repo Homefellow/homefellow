@@ -1,11 +1,16 @@
-"""Read the trusted PR verifier's result for this exact PR merge and attempt."""
+"""Read the trusted verifier's result for this exact PR or main merge and attempt."""
 import json
 import os
 from pathlib import Path
 import re
 import subprocess
+import sys
 import time
 from urllib.parse import urlencode
+
+if __name__ == "__main__":
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+import ci
 
 REPOSITORY = "Homefellow/homefellow"
 REPOSITORY_ID = 1511930208
@@ -37,19 +42,35 @@ def worker_names(areas):
 
 
 def eligible(event, env):
-    pr = event.get("pull_request", {})
-    return (
-        env.get("GITHUB_EVENT_NAME") == "pull_request"
-        and env.get("GITHUB_REPOSITORY") == REPOSITORY
-        and env.get("GITHUB_RUN_ATTEMPT") == "1"
-        and env.get("GITHUB_ACTOR") == env.get("GITHUB_TRIGGERING_ACTOR")
-        and pr["user"]["id"] in TRUSTED and event["sender"]["id"] in TRUSTED
-        and str(event["sender"]["id"]) == env.get("GITHUB_ACTOR_ID")
-        and event["repository"]["id"] == REPOSITORY_ID
-        and pr["base"]["ref"] == "main"
-        and pr["base"]["repo"]["id"] == pr["head"]["repo"]["id"] == REPOSITORY_ID
-        and event["action"] in {"opened", "synchronize", "reopened"}
-    )
+    try:
+        if (env["GITHUB_REPOSITORY"] != REPOSITORY or env["GITHUB_RUN_ATTEMPT"] != "1"
+                or env["GITHUB_ACTOR"] != env["GITHUB_TRIGGERING_ACTOR"]
+                or event["sender"]["id"] not in TRUSTED
+                or str(event["sender"]["id"]) != env["GITHUB_ACTOR_ID"]
+                or event["repository"]["id"] != REPOSITORY_ID):
+            return False
+        if env["GITHUB_EVENT_NAME"] == "push":
+            revision = env["GITHUB_SHA"]
+            base = ci.push_base(event, env, revision)
+            return bool(base and ci.reviewed_merge(base, revision))
+        pr = event["pull_request"]
+        return (env["GITHUB_EVENT_NAME"] == "pull_request"
+                and pr["user"]["id"] in TRUSTED and pr["base"]["ref"] == "main"
+                and pr["base"]["repo"]["id"] == pr["head"]["repo"]["id"] == REPOSITORY_ID
+                and event["action"] in {"opened", "synchronize", "reopened"})
+    except (KeyError, TypeError, OSError, subprocess.SubprocessError):
+        return False
+
+
+def trusted_merge(events, base, revision, actor):
+    """Another ordinary merge can land while this exact integration is testing."""
+    matches = [row for row in events if row.get("after") == revision]
+    if len(matches) != 1:
+        return False
+    row = matches[0]
+    return (row.get("ref") == "refs/heads/main" and row.get("activity_type") == "pr_merge"
+            and row.get("before") == base and actor in TRUSTED
+            and (row.get("actor") or {}).get("id") == actor)
 
 
 def trusted_pushes(events, branch, head):
@@ -65,8 +86,9 @@ def trusted_pushes(events, branch, head):
     return False
 
 
-def context(run_id, attempt, areas):
-    return f"private-pr/v3/{run_id}/{attempt}/" + ",".join(sorted(worker_names(areas)))
+def context(run_id, attempt, areas, event="pull_request"):
+    prefix = {"pull_request": "private-pr/v3", "push": "private-main/v1"}[event]
+    return f"{prefix}/{run_id}/{attempt}/" + ",".join(sorted(worker_names(areas)))
 
 
 def status(rows, key, sha):
@@ -104,7 +126,7 @@ def read(selected):
     matches = []
     for plan in plans:
         if plan:
-            result = status(rows, context(run_id, attempt, plan), sha)
+            result = status(rows, context(run_id, attempt, plan, os.environ["GITHUB_EVENT_NAME"]), sha)
             if result:
                 matches.append((plan, result))
     if len(matches) > 1:
@@ -140,7 +162,7 @@ def verified(needs, selected):
     gate = needs.pop("private-pr")
     outputs = gate.get("outputs", {})
     if gate["result"] not in ("success", "skipped"):
-        raise ValueError("Private PR verification did not complete")
+        raise ValueError("Private verification did not complete")
     claimed = set()
     for host, members in HOSTS.items():
         value = outputs.get(host, "")
@@ -149,19 +171,27 @@ def verified(needs, selected):
                 raise ValueError("Unexpected private host selection")
             claimed.update(members & selected)
     if not claimed:
-        return set()
+        return set(), None
     event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
     if gate["result"] != "success" or not selected <= WORKERS.keys() or not eligible(event, os.environ):
-        raise ValueError("Ineligible private PR evidence")
+        raise ValueError("Ineligible private evidence")
+    main = os.environ["GITHUB_EVENT_NAME"] == "push"
+    if main and selected != ci.ALL:
+        raise ValueError("A private main run requires the full integration plan")
     proof = wait(selected, claimed)
     if not proof or not re.fullmatch(r"[0-9a-f]{64}", proof):
-        raise ValueError("Missing private PR evidence")
-    head = event["pull_request"]["head"]
-    history = query("activity?" + urlencode(dict(ref="refs/heads/" + head["ref"], per_page=100)))
-    if not trusted_pushes(history, head["ref"], head["sha"]):
-        raise ValueError("Untrusted or superseded PR branch")
+        raise ValueError("Missing private evidence")
+    ref = event["ref"] if main else "refs/heads/" + event["pull_request"]["head"]["ref"]
+    history = query("activity?" + urlencode(dict(ref=ref, per_page=100)))
+    if main:
+        if not trusted_merge(history, event["before"], event["after"], event["sender"]["id"]):
+            raise ValueError("Missing trusted main merge")
+    else:
+        head = event["pull_request"]["head"]
+        if not trusted_pushes(history, head["ref"], head["sha"]):
+            raise ValueError("Untrusted or superseded PR branch")
     print("Verified private receipt digest", proof, "for", sorted(claimed))
-    return claimed
+    return claimed, proof
 
 
 if __name__ == "__main__":

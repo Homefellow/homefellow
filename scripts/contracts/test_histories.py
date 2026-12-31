@@ -49,13 +49,13 @@ class Coverage(unittest.TestCase):
         histories.collect(parts, self.root / "complete", "2")
         histories.verify(self.root / "complete", self.run)
         with self.assertRaises(ValueError):
-            histories.verify(self.root / "complete", self.run, pr=True)
+            histories.verify(self.root / "complete", self.run, split_mailbox=True)
         path = self.root / "complete" / duplicate.name
         receipt = json.loads(path.read_text())
         receipt["parts"] = [dict(passed=part["passed"][start:start+75], failed=[], elapsed_ms=1)
                             for part in receipt["parts"] for start in (0, 75)]
         path.write_text(json.dumps(receipt))
-        histories.verify(self.root / "complete", self.run, pr=True)
+        histories.verify(self.root / "complete", self.run, split_mailbox=True)
         with self.assertRaises(ValueError):
             histories.verify(self.root / "complete", self.run)
 

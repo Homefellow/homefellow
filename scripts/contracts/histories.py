@@ -1,4 +1,4 @@
-"""Independently verify the complete PR history set from the simulation runner."""
+"""Independently verify the complete history set from the simulation runner."""
 import argparse
 import json
 import os
@@ -47,14 +47,14 @@ def collect(groups, root, attempt):
             (folder / name).rename(root / name)
 
 
-def verify(root, expected, *, balanced=False, pr=False):
+def verify(root, expected, *, balanced=False, split_mailbox=False):
     files = {test: root / (test.replace("::", "-") + ".json") for test in HISTORIES}
     if set(root.iterdir()) != set(files.values()):
         raise ValueError("Expected exactly four history receipts")
     for test, path in files.items():
         start, total, devices = HISTORIES[test]
         parts = LOCAL_WORKERS[test] if balanced else 2
-        if pr and test == "review_q2::p_a_misbehaving_":
+        if split_mailbox and test == "review_q2::p_a_misbehaving_":
             parts = 4
         doc = json.loads(path.read_text())
         required = dict(expected, test=test, steps=150, devices=devices)
@@ -81,5 +81,6 @@ if __name__ == "__main__":
     run = context()
     if args.collect:
         collect(args.collect, args.root, run["attempt"])
-    verify(args.root, run, balanced=args.balanced,
-           pr=args.collect is not None and os.getenv("GITHUB_EVENT_NAME") == "pull_request")
+    event = os.getenv("GITHUB_EVENT_NAME")
+    split = event == "pull_request" or (event == "push" and os.getenv("GITHUB_REF") == "refs/heads/main")
+    verify(args.root, run, balanced=args.balanced, split_mailbox=args.collect is not None and split)

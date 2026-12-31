@@ -47,9 +47,9 @@ FROM=5073 RUNS=1 STEPS=150 DEVICES=3 HF_HISTORY_PARTS=1 \
 `FROM` is inclusive and `RUNS` is a positive count. `STEPS` must be positive.
 `HF_HISTORY_PARTS` splits each selected case into contiguous ranges, one
 thread per range, at most 16 and never more than the number of seeds.
-Direct Cargo runs default to one. CI checks all 620 seeds on two runners.
-One runs the 300-seed mailbox case with four threads on PRs and two on
-other events. The other runs the remaining three cases with two threads
+Direct Cargo runs default to one. CI checks all 620 seeds in two groups.
+The 300-seed mailbox case uses four threads on PRs and main pushes and
+two on other events. The other group runs three cases with two threads
 each. On hosts with at least 16 logical CPUs, `scripts/test.sh full`
 starts the four histories in separate processes alongside the other tests.
 It assigns 4, 3, 3 and 6 workers in the order above. Smaller hosts use

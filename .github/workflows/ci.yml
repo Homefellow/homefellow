@@ -47,12 +47,12 @@ jobs:
   # The private controller only makes outbound requests. This workflow cannot
   # submit commands to it. Missing capacity leaves the hosted jobs selected.
   private-pr:
-    name: Private PR verification
+    name: Private verification
     if: >-
-      github.event_name == 'pull_request' && github.run_attempt == 1 &&
-      github.repository_id == '1511930208' &&
-      github.event.pull_request.head.repo.id == github.event.repository.id &&
-      github.base_ref == 'main'
+      github.run_attempt == 1 && github.repository_id == '1511930208' &&
+      ((github.event_name == 'pull_request' && github.base_ref == 'main' &&
+        github.event.pull_request.head.repo.id == github.event.repository.id) ||
+       (github.event_name == 'push' && github.ref == 'refs/heads/main' && github.ref_protected))
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -62,8 +62,8 @@ jobs:
       apple: ${{ steps.verify.outputs.apple }}
       linux: ${{ steps.verify.outputs.linux }}
     steps:
-      # Start reservation alongside Detect Changed Areas. This PR-only plan
-      # needs the merge commit and both parents. CI Status checks the plan
+      # Start reservation alongside Detect Changed Areas. Both plans
+      # need the merge commit and both parents. CI Status checks the plan
       # and the exact reservation independently with full history.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:

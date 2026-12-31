@@ -34,7 +34,7 @@ def rust(folder, record, revision, run):
         if record["checks"][name]["passed"] != expected:
             raise ValueError(f"Incomplete simulation group {name}")
     root = folder / "histories"
-    histories.verify(root, dict(revision=revision, run=run["id"], attempt=run["attempt"]), pr=True)
+    histories.verify(root, dict(revision=revision, run=run["id"], attempt=run["attempt"]), split_mailbox=True)
     if record["histories"] != {path.name: json.loads(path.read_bytes()) for path in root.iterdir()}:
         raise ValueError("Rust results differ from the verified history receipts")
 

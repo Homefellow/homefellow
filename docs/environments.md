@@ -135,37 +135,49 @@ candidate before promotion or release.
 
 After verifying a main push, CI Status records the selected jobs and
 their results in `integration-checks-<attempt>/integration.json`. The record
-includes the exact revision, tree, run ID and attempt. Guide-only runs
-record their platform skips. Check the workflow conclusion, expected jobs
-and run identity before using the record. Full qualification uses separate
-`verified-jobs-<attempt>` records and the candidate artifacts.
+includes the exact revision, tree, run ID and attempt. When private workers
+cover platform jobs, the record also lists their areas and receipt digest.
+Guide-only runs record their platform skips. Check the workflow conclusion,
+expected jobs and run identity before using the record. Full qualification
+uses separate `verified-jobs-<attempt>` records and the candidate artifacts.
 
-### Private workers for trusted PRs
+### Private workers for trusted PRs and merges
 
 Push normally. All Actions jobs, including CI Status, stay on GitHub-hosted
-runners. For the first attempt on a same-repository PR into main, **Private
-PR verification** can accept results from a separately installed controller.
+runners. **Private verification** can accept results from a separately
+installed controller on the first attempt for a same-repository PR into
+main or its protected merge into main.
 It makes outbound requests only. No public workflow can send it commands.
 Keep [the controller policy](../scripts/contracts/private_pr.py) and the
 installed copy under separate review. Changes to the workflow or verification
 interfaces use hosted workers until the operator reviews and pins them locally.
 
 The controller checks the numeric repository, PR author, original and current
-run actors, and GitHub’s branch activity back to creation. It fetches the
-current merge ref and checks both parents, including the current main tip.
+run actors, and GitHub’s branch activity back to creation. For an open PR
+it fetches the current merge ref and checks both parents, including the
+current main tip.
 Agents pushing under the owner's account qualify. A different bot needs
 explicit approval by numeric account ID in both copies of the policy.
-A Git author string, PR label or bot suffix grants no access. Forks,
-unverifiable histories, reruns, merge groups, pushes and candidates use the
-hosted path. The controller has 45 seconds to reserve the selected Apple
+A Git author string, PR label or bot suffix grants no access.
+
+For main, the controller checks the merger, the original PR and its branch
+history, and GitHub's recorded PR merge from the previous main commit.
+The exact commit must be in main's history with both expected parents and
+the same tree as the up-to-date PR head. A later merge can start while
+this commit is still testing. Each code merge gets fresh checks on **all
+platforms**, including the iOS and macOS Debug and Release builds and
+checks for debug features in Release. A PR result cannot cover a main push.
+
+Forks, unverifiable histories, reruns, merge groups, other pushes and candidates
+use the hosted path. The controller has 45 seconds to reserve the selected Apple
 checks, Linux checks, or both. Unreserved checks run on GitHub immediately
 after that decision. Once reserved, a failure or lost result blocks the
 attempt. Use **Re-run all jobs** to get a fresh hosted run.
 
-Each host works on one PR at a time. The controller admits up to three PRs,
-with room for one waiting PR on the Mac and two on Linux. A new push
+Each host works on one revision at a time. The controller admits up to three runs,
+with room for one waiting run on the Mac and two on Linux. A new PR revision
 supersedes older work on the same PR. As soon as a host finishes, it can
-start its next PR even if the other host is still busy. Linux work shares
+start its next run even if the other host is still busy. Linux work shares
 a CPU budget and needs enough memory, shared memory and disk space.
 If Cargo cannot resolve the locked dependencies for offline jobs before
 acceptance, Linux checks stay hosted.
@@ -191,7 +203,7 @@ The controller checks the device inventories, allowed skips, build digests,
 destinations and [Linux results](../scripts/contracts/private_results.py).
 It retains the raw receipts privately and posts their SHA-256 digest as a
 [commit status](https://docs.github.com/en/rest/commits/statuses) on the
-tested merge. The context binds the run, attempt and exact worker set.
+tested merge. The context binds the event, run, attempt and exact worker set.
 CI Status independently checks the publisher, context, merge, push history,
 worker count and digest. It trusts the controller to verify the private
 receipts. Change detection, Fast Gate, submission checks and CI Status
@@ -199,8 +211,8 @@ always run on GitHub. Private results never qualify a build for release.
 
 ### Hosted platform jobs
 
-On hosted PRs the [iPhone and iPad suites](clients.md#installed-checks) share
-one Debug build. Each size uses two hosted Macs, one for household entry
+On hosted PRs and main pushes the [iPhone and iPad suites](clients.md#installed-checks)
+share one Debug build. Each size uses two hosted Macs, one for household entry
 and one for the rest of the tests. Each worker boots one fresh simulator.
 CI Status compares the combined results for each size with Xcode’s full
 test plan. Other events run the whole suite on one worker per size.
@@ -217,9 +229,9 @@ settings, shared steps and host setup. They omit independent jobs and
 the separate Android emulator setup. Changes to the installed Android
 test matrix, for example, leave the iOS simulator build key intact.
 On a miss, the job cleans workspace outputs from each profile and target
-before saving. A PR can populate its own merge ref. Only a push to main
-seeds shared entries. Forks, merge groups, pushes and release rehearsals
-never restore these caches.
+before saving. A PR can populate its own merge ref. Only hosted jobs on
+main pushes seed shared entries. Private workers keep their caches local.
+Forks, merge groups, pushes and release rehearsals never restore these caches.
 
 Clean builds on main also seed the native library caches for same-repository
 PRs. Each Android ABI has a separate entry. ARM64 supplies the Kotlin
