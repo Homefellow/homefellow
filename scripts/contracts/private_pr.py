@@ -22,6 +22,7 @@ WORKERS = {
     "macos": ("macos",),
     "rust": ("rust",),
 }
+HOSTS = {"apple": frozenset({"ios", "macos"}), "linux": frozenset({"rust", "android", "browser"})}
 JOBS = frozenset({
     "android", "android-arm32", "android-gradle", "android-test-apks", "android-installed",
     "browser-build", "browser", "ios-build", "ios", "macos",
@@ -63,7 +64,7 @@ def trusted_pushes(events, branch, head):
 
 
 def context(run_id, attempt, areas):
-    return f"private-pr/v2/{run_id}/{attempt}/" + ",".join(sorted(worker_names(areas)))
+    return f"private-pr/v3/{run_id}/{attempt}/" + ",".join(sorted(worker_names(areas)))
 
 
 def status(rows, key, sha):
@@ -90,61 +91,84 @@ def query(path):
     return json.loads(subprocess.check_output(["gh", "api", f"repos/{REPOSITORY}/{path}"], timeout=15))
 
 
-def read(areas):
-    key = context(os.environ["GITHUB_RUN_ID"], os.environ["GITHUB_RUN_ATTEMPT"], areas)
-    sha = os.environ["GITHUB_SHA"]
+def read(selected):
+    """Only complete host groups can be claimed, with one immutable context per attempt."""
+    run_id, attempt, sha = (os.environ[k] for k in ("GITHUB_RUN_ID", "GITHUB_RUN_ATTEMPT", "GITHUB_SHA"))
     rows = query(f"commits/{sha}/statuses?per_page=100")
-    return status(rows, key, sha)
+    plans = {frozenset(selected), *(members & selected for members in HOSTS.values())}
+    matches = []
+    for plan in plans:
+        if plan:
+            result = status(rows, context(run_id, attempt, plan), sha)
+            if result:
+                matches.append((plan, result))
+    if len(matches) > 1:
+        raise ValueError("Conflicting private reservations for one run")
+    return matches[0] if matches else None
 
 
-def wait(areas, lookup=read, clock=time.monotonic, sleep=time.sleep):
+def wait(selected, claimed=None, *, lookup=read, clock=time.monotonic, sleep=time.sleep):
+    """The planner waits for a reservation. CI Status waits for its exact result."""
     start = clock()
-    claimed = False
     while True:
         try:
-            result = lookup(areas)
+            result = lookup(selected)
         except (subprocess.SubprocessError, OSError):
             result = None
-        if result == "pending" and not claimed:
-            print("Private workers accepted", sorted(areas), flush=True)
-            claimed = True
-        if result and result != "pending":
-            return result
-        if not claimed and clock() - start >= 45:
+        if result:
+            plan, proof = result
+            if claimed is None:
+                return plan
+            if plan != claimed:
+                raise ValueError("Private plan changed during the run")
+            if proof != "pending":
+                return proof
+        if claimed is None and clock() - start >= 45:
             return None
         if clock() - start >= 30 * 60:
             raise TimeoutError("Private result missing after acceptance. Re-run all jobs on hosted runners.")
-        sleep(10 if claimed else 4)
+        sleep(6 if claimed else 3)
 
 
 def verified(needs, selected):
-    """Consume the bridge separately so protected integration evidence stays unchanged."""
+    """Recheck the exact reservation and reporter before accepting any skipped jobs."""
     gate = needs.pop("private-pr")
-    proof = gate.get("outputs", {}).get("proof")
+    outputs = gate.get("outputs", {})
     if gate["result"] not in ("success", "skipped"):
         raise ValueError("Private PR verification did not complete")
-    if not proof:
+    claimed = set()
+    for host, members in HOSTS.items():
+        value = outputs.get(host, "")
+        if value:
+            if value != "true" or not members & selected:
+                raise ValueError("Unexpected private host selection")
+            claimed.update(members & selected)
+    if not claimed:
         return set()
     event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
-    if (gate["result"] != "success" or not selected or not selected <= WORKERS.keys()
-            or not eligible(event, os.environ) or not re.fullmatch(r"[0-9a-f]{64}", proof)
-            or read(selected) != proof):
-        raise ValueError("Missing or inconsistent private PR evidence")
+    if gate["result"] != "success" or not selected <= WORKERS.keys() or not eligible(event, os.environ):
+        raise ValueError("Ineligible private PR evidence")
+    proof = wait(selected, claimed)
+    if not proof or not re.fullmatch(r"[0-9a-f]{64}", proof):
+        raise ValueError("Missing private PR evidence")
     head = event["pull_request"]["head"]
     history = query("activity?" + urlencode(dict(ref="refs/heads/" + head["ref"], per_page=100)))
     if not trusted_pushes(history, head["ref"], head["sha"]):
         raise ValueError("Untrusted or superseded PR branch")
-    print("Verified private receipt digest", proof, "for", sorted(selected))
-    return selected
+    print("Verified private receipt digest", proof, "for", sorted(claimed))
+    return claimed
 
 
 if __name__ == "__main__":
     areas = {k for k, value in json.loads(os.environ["PLAN"]).items() if value == "true"}
-    if areas and areas <= WORKERS.keys() and eligible(json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text()), os.environ):
-        proof = wait(areas)
-        if proof:
-            print("Controller verified the private receipts. SHA-256", proof)
+    event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
+    if areas and areas <= WORKERS.keys() and eligible(event, os.environ):
+        claimed = wait(areas)
+        if claimed:
+            print("Reserved private workers for", sorted(claimed))
             with open(os.environ["GITHUB_OUTPUT"], "a") as out:
-                print("proof=" + proof, file=out)
+                for host, members in HOSTS.items():
+                    if claimed & members:
+                        print(host + "=true", file=out)
         else:
             print("No private worker accepted this attempt. Running the full hosted plan.")

@@ -63,7 +63,7 @@ class PrivateWorkers(unittest.TestCase):
                 private.status([{**self.row, **bad}, self.row], self.key, self.sha)
 
     def test_unavailable_before_acceptance_falls_back_but_lost_workers_block(self):
-        def replay(entries):
+        def replay(entries, claimed=None):
             now = [0]
             def advance(duration):
                 now[0] += duration
@@ -71,11 +71,30 @@ class PrivateWorkers(unittest.TestCase):
                 if entries:
                     return entries.pop(0)
                 raise subprocess.TimeoutExpired("gh", 15)
-            return private.wait({"android"}, lookup, lambda: now[0], advance)
+            return private.wait(ci.ALL, claimed, lookup=lookup, clock=lambda: now[0], sleep=advance)
         self.assertIsNone(replay([]))
-        self.assertEqual(replay([None, "pending", self.digest]), self.digest)
+        linux = private.HOSTS["linux"]
+        self.assertEqual(replay([None, (linux, "pending")]), linux)
+        self.assertEqual(replay([(linux, "pending"), None, (linux, self.digest)], linux), self.digest)
         with self.assertRaises(TimeoutError):
-            replay(["pending"])
+            replay([(linux, "pending")], linux)
+        with self.assertRaises(ValueError):
+            replay([(ci.ALL, self.digest)], linux)
+
+    def test_read_rejects_conflicting_claims_and_partial_host_plans(self):
+        def row(areas):
+            return dict(self.row, state="pending", context=private.context(1, 1, areas))
+        with patch.dict(os.environ, GITHUB_RUN_ID="1", GITHUB_RUN_ATTEMPT="1", GITHUB_SHA=self.sha), \
+                patch.object(private, "query") as query:
+            query.return_value = [row({"browser"})]
+            self.assertIsNone(private.read(ci.ALL))
+            self.assertEqual(private.read({"browser", "ios"}), ({"browser"}, "pending"))
+            query.return_value = [row(ci.ALL), row(private.HOSTS["apple"])]
+            with self.assertRaises(ValueError):
+                private.read(ci.ALL)
+            query.return_value = [self.row]
+            self.assertEqual(private.read(ci.ALL), (ci.ALL, self.digest))
+            self.assertIsNone(private.read({"ios"}))
 
     def test_plan_covers_each_selected_platform_and_requires_both_android_workers(self):
         self.assertEqual(set(private.WORKERS), ci.ALL)
@@ -99,12 +118,12 @@ class PrivateWorkers(unittest.TestCase):
             needs[job]["result"] = "skipped"
         with self.assertRaises(ValueError):
             ci.verify(needs, ci.ALL)
-        gate = dict(result="success", outputs={"proof": self.digest})
+        gate = dict(result="success", outputs=dict(apple="true", linux="true"))
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "event"
             path.write_text(json.dumps(self.event))
-            with patch.dict(os.environ, self.env, GITHUB_EVENT_PATH=str(path)), patch.object(private, "read") as read:
-                read.return_value = "c" * 64
+            with patch.dict(os.environ, self.env, GITHUB_EVENT_PATH=str(path)), patch.object(private, "wait") as read:
+                read.return_value = None
                 with self.assertRaises(ValueError):
                     private.verified({"private-pr": gate}, ci.ALL)
                 read.return_value = self.digest
@@ -115,8 +134,31 @@ class PrivateWorkers(unittest.TestCase):
                     history.return_value = [dict(activity_type="branch_creation", actor={"id": private.REPORTER},
                                                  ref="refs/heads/test", after=self.sha)]
                     self.assertEqual(private.verified({"private-pr": gate}, ci.ALL), ci.ALL)
-                read.assert_called_with(ci.ALL)
+                read.assert_called_with(ci.ALL, ci.ALL)
         ci.verify(needs, ci.ALL, external_jobs=private.JOBS)
         for other in set(needs) - private.JOBS:
             with self.assertRaises(ValueError, msg=other):
                 ci.verify({**needs, other: {"result": "skipped"}}, ci.ALL, external_jobs=private.JOBS)
+
+
+    def test_partial_claim_requires_success_for_each_hosted_job(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "event"
+            path.write_text(json.dumps(self.event))
+            event = dict(self.env, GITHUB_EVENT_PATH=str(path))
+            push = dict(activity_type="branch_creation", actor={"id": private.REPORTER}, ref="refs/heads/test", after=self.sha)
+            for host, areas in private.HOSTS.items():
+                needs = test_ci.RequiredResults().needs(ci.ALL)
+                needs["private-pr"] = dict(result="success", outputs={host: "true"})
+                with patch.dict(os.environ, event), patch.object(private, "wait", return_value=self.digest) as read, \
+                        patch.object(private, "query", return_value=[push]):
+                    claimed = private.verified(needs, ci.ALL)
+                    read.assert_called_once_with(ci.ALL, areas)
+                self.assertEqual(claimed, areas)
+                covered = {k for k, area in ci.JOBS.items() if area in claimed}
+                for job in covered:
+                    needs[job]["result"] = "skipped"
+                ci.verify(needs, ci.ALL, external_jobs=covered)
+                for job in private.JOBS - covered:
+                    with self.assertRaises(ValueError):
+                        ci.verify({**needs, job: dict(result="skipped")}, ci.ALL, external_jobs=covered)

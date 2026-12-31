@@ -1726,8 +1726,10 @@ Motion enabled in that simulator. The Mac tests use an isolated
 bundle identifier. The device pair cases use real bindings with disposable keys,
 two loopback mailboxes and scripted grocery responses. The tablet run includes
 the shared board UI. Preview-backed cases exercise layout and presentation.
-Only size-specific UI cases and the Mac live opt-ins in `tools/harness/skips-*.txt`
-can skip. A missing mailbox fails verification.
+The lists in `tools/harness/skips-*.txt` allow skips for size-specific UI,
+household journeys assigned to the other device and Mac live opt-ins.
+Every iOS case must pass on at least one size. Both sizes run the direct
+save and navigation tests. A missing mailbox fails verification.
 
 Full Apple runs ask Xcode to enumerate the tests in the built bundles on
 that destination. Each receipt contains the planned test identifiers and

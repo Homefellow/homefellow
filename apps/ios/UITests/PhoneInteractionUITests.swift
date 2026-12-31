@@ -45,21 +45,12 @@ final class PhoneInteractionUITests: XCTestCase {
         milk.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5)).tap()
         XCTAssertTrue(milk.waitForNonExistence(timeout: 5))
         XCTAssertFalse(app.buttons["Undo"].firstMatch.exists)
-        app.buttons["list.ticked"].firstMatch.tap()
+        let drawer = app.buttons["list.ticked"].firstMatch
+        drawer.tap()
         XCTAssertTrue(milk.waitForExistence(timeout: 5))
         try shot("drawer")
-        milk.tap()
-        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label == 'Milk' AND value BEGINSWITH 'To get'")).firstMatch.waitForExistence(timeout: 5))
-        XCTAssertFalse(app.buttons["Undo"].firstMatch.exists)
-    }
 
-    func testCheckedItemSwipeAndUndo() throws {
-        let app = try groceries()
-        let drawer = app.buttons["list.ticked"].firstMatch
-        let milk = app.buttons["Milk"].firstMatch
-        milk.tap()
-        XCTAssertTrue(milk.waitForNonExistence(timeout: 5))
-        drawer.tap()
+        // Undo a swipe on a different item while Milk is still checked.
         let eggs = app.buttons["Eggs"].firstMatch
         XCTAssertTrue(eggs.waitForExistence(timeout: 5))
         eggs.swipeLeft()
@@ -71,6 +62,10 @@ final class PhoneInteractionUITests: XCTestCase {
         try shot("drawer-undo")
         undo.tap()
         XCTAssertTrue(eggs.existsOrWait(timeout: 5))
+        XCTAssertTrue(undo.waitForNonExistence(timeout: 4))
+        milk.tap()
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label == 'Milk' AND value BEGINSWITH 'To get'")).firstMatch.waitForExistence(timeout: 5))
+        XCTAssertFalse(undo.exists)
     }
 
     func testCenterAskAndApps() throws {

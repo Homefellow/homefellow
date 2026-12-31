@@ -60,15 +60,16 @@ final class TodayLayoutUITests: XCTestCase {
         XCTAssertTrue(edit.waitForExistence(timeout: 40), app.debugDescription)
         XCTAssertTrue(app.staticTexts["Today’s schedule"].firstMatch.existsOrWait(timeout: 10), app.debugDescription)
         shot("today", after: 1)
+        checkPersonFilter(in: app)
         if isPad {
             app.turn(to: .landscapeLeft)
             edit.waitForTapTarget(in: app)
             shot("today-wide")
         } else {
             app.swipeUp()
-            sleep(1)
-            shot("lists-and-stars")
+            shot("lists-and-stars", after: 1)
             app.swipeDown()
+            edit.waitForTapTarget(in: app)
         }
         edit.tap()
         let byPerson = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'By person'")).firstMatch
@@ -77,8 +78,8 @@ final class TodayLayoutUITests: XCTestCase {
         byPerson.tap()
         app.buttons["Save"].firstMatch.tap()
         XCTAssertTrue(byPerson.waitForNonExistence(timeout: 10))
-        sleep(1)
-        shot("by-person")
+        shot("by-person", after: 1)
+        edit.waitForTapTarget(in: app)
         edit.tap()
         let next = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '3-day'")).firstMatch
         XCTAssertTrue(next.waitForExistence(timeout: 10))
@@ -111,8 +112,7 @@ final class TodayLayoutUITests: XCTestCase {
         XCTAssertTrue(eli.isSelected)
     }
 
-    func testPersonFilterScopesScheduleAndTasks() {
-        let app = launch("today", allApps: true)
+    private func checkPersonFilter(in app: XCUIApplication) {
         let eli = app.buttons["Eli"].firstMatch
         XCTAssertTrue(eli.existsOrWait(timeout: 30), app.debugDescription)
         let soccer = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Soccer'")).firstMatch

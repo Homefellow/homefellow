@@ -370,9 +370,10 @@ A move counts as a deletion and an addition. Apple edits build both native targe
 An empty diff or an unfamiliar input selects all jobs. The final check independently
 computes the selection, requires the planner and fast checks, and accepts a skipped platform job only when
 excluded or covered by [verified private PR work](environments.md#private-workers-for-trusted-prs).
-On a trusted first attempt, the private controller can cover all selected
-platforms together. The hosted gate verifies the report for the current
-merge and exact worker set. This path cannot produce release evidence.
+On a trusted first attempt, the private controller can reserve the selected
+Apple or Linux checks independently. The hosted gate verifies the report for
+the current merge and exact reserved worker set, plus all remaining hosted
+checks. This path cannot produce release evidence.
 A new PR update cancels the previous run on that PR.
 Pushes, scheduled checks and manual candidates each have a separate group.
 A guide-only result cannot establish that previous code passed or qualify

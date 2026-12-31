@@ -228,7 +228,8 @@ def main():
         import private_pr
         needs = json.loads(os.environ["CI_NEEDS"])
         external = private_pr.verified(needs, selected)
-        jobs = verified_jobs(needs, selected, external_jobs=private_pr.JOBS if external else set())
+        covered = {job for job in private_pr.JOBS if JOBS[job] in external}
+        jobs = verified_jobs(needs, selected, external_jobs=covered)
         sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools/harness"))
         from fixtures import ci_run
         from receipts import verify as verify_receipts

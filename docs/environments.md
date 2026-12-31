@@ -157,19 +157,24 @@ Agents pushing under the owner's account qualify. A different bot needs
 explicit approval by numeric account ID in both copies of the policy.
 A Git author string, PR label or bot suffix grants no access. Forks,
 unverifiable histories, reruns, merge groups, pushes and candidates use the
-hosted path. If no worker claims the job in 45 seconds, CI runs the complete
-hosted plan. Once accepted, failure or a lost result blocks the attempt.
-Use **Re-run all jobs** to get a fresh hosted run.
+hosted path. The controller has 45 seconds to reserve the selected Apple
+checks, Linux checks, or both. Unreserved checks run on GitHub immediately
+after that decision. Once reserved, a failure or lost result blocks the
+attempt. Use **Re-run all jobs** to get a fresh hosted run.
 
-The controller takes the whole selected platform plan or leaves it to
-GitHub. It starts Apple checks immediately. Linux work shares a CPU budget
-and waits for enough available memory, shared memory and disk space.
-If Cargo cannot resolve the locked dependencies for the offline jobs
-before acceptance, the plan stays hosted. Each worker reuses build outputs
-but produces fresh results for this attempt.
+Each host works on one PR at a time. The controller admits up to three PRs,
+with room for one waiting PR on the Mac and two on Linux. A new push
+supersedes older work on the same PR. As soon as a host finishes, it can
+start its next PR even if the other host is still busy. Linux work shares
+a CPU budget and needs enough memory, shared memory and disk space.
+If Cargo cannot resolve the locked dependencies for offline jobs before
+acceptance, Linux checks stay hosted.
 
 - The Mac uses one incremental simulator build, six disposable clones of
-  blank devices and a separate macOS test build.
+  blank devices and a separate macOS test build. A trusted developer can
+  start the simulator build and boot the clones before pushing. Reuse
+  requires the same source tree, build inputs, tools and intact products.
+  Every attempt runs fresh tests against its own merge.
 - Android builds one APK pair for fresh phone and tablet emulators. A
   separate checkout builds both ARM libraries and the Kotlin bindings,
   runs JVM tests and lint, and verifies the unsigned release APK. Gradle
@@ -179,6 +184,8 @@ but produces fresh results for this attempt.
   The controller checks each command log and all 620 simulation seeds.
 - The browser worker runs the WASI checks, lists the cases and tests
   the same bundle in Chromium and WebKit, including invitation links.
+  The smoke journeys run concurrently across engines when at least three
+  CPU slots are available.
 
 The controller checks the device inventories, allowed skips, build digests,
 destinations and [Linux results](../scripts/contracts/private_results.py).
