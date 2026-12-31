@@ -260,7 +260,7 @@ dependencies {
     // Local reminders and scheduled notifications.
     implementation("androidx.work:work-runtime-ktx:2.10.1")
     // Live mailbox WebSocket watch (`GET /v1/watch`) with zero Play Services dependency (API 23+ & Fire OS).
-    implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    implementation("com.squareup.okhttp3:okhttp:5.5.1")
 
     testImplementation("junit:junit:4.13.2")
     // Android's own org.json is a stub on the JVM.
