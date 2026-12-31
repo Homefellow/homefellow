@@ -142,7 +142,7 @@ final class TodayLayoutUITests: XCTestCase {
 
         edit.tap()
         let code = app.secureTextFields["Grown-up code"].firstMatch
-        XCTAssertTrue(code.existsOrWait(timeout: 10), app.debugDescription)
+        XCTAssertTrue(code.waitForExistence(timeout: 10), app.debugDescription)
         let save = app.buttons["Save"].firstMatch
         XCTAssertFalse(save.isEnabled)
         let next = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '3-day'")).firstMatch
@@ -150,6 +150,8 @@ final class TodayLayoutUITests: XCTestCase {
         code.tap()
         code.typeText(previewCode)
         XCTAssertTrue(save.isEnabled)
+        // The keyboard can still be moving the sheet when Save becomes enabled.
+        save.waitForTapTarget(in: app)
         save.tap()
         XCTAssertTrue(app.staticTexts["Next 3 days"].firstMatch.existsOrWait(timeout: 10), app.debugDescription)
     }
