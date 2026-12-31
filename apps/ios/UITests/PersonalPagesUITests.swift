@@ -3,7 +3,7 @@ import XCTest
 final class PersonalPagesUITests: XCTestCase {
     override func setUp() { continueAfterFailure = false }
     override func tearDown() {
-        if pad && XCUIDevice.shared.orientation != .portrait { XCUIDevice.shared.orientation = .portrait }
+        if pad { XCUIApplication.prepareOrientation(.portrait) }
     }
 
     private var pad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
@@ -36,7 +36,7 @@ final class PersonalPagesUITests: XCTestCase {
         try shot("voice")
         back.waitForTapTarget(in: app)
         back.tap()
-        XCTAssertTrue(back.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(back.waitForDismissal(timeout: 5))
         XCTAssertTrue(app.staticTexts["Ask about the Riveras"].firstMatch.existsOrWait(timeout: 8))
         try shot("ask")
     }
@@ -56,7 +56,7 @@ final class PersonalPagesUITests: XCTestCase {
         app.staticTexts["Daily forecast"].firstMatch.expectSheetContent(in: app, after: forecast)
         try shot("weather")
         app.buttons["Done"].firstMatch.tap()
-        XCTAssertTrue(forecast.waitForExistence(timeout: 5))
+        XCTAssertTrue(forecast.existsOrWait(timeout: 5))
     }
 
     func testCalendarModesAndRotation() throws {
@@ -174,11 +174,11 @@ final class PersonalPagesUITests: XCTestCase {
         for (name, file) in [("Lists", "lists"), ("Chores", "chores"), ("Address book", "contacts"), ("Photos", "photos")] {
             apps.tap()
             let option = app.buttons["appLibrary.\(file)"].firstMatch
-            XCTAssertTrue(option.waitForExistence(timeout: 8), app.debugDescription)
+            XCTAssertTrue(option.existsOrWait(timeout: 8), app.debugDescription)
             XCTAssertEqual(option.label, name)
             option.tap()
             // The rail can stay hittable while the library hands off to the new column.
-            XCTAssertTrue(option.waitForNonExistence(timeout: 8), app.debugDescription)
+            XCTAssertTrue(option.waitForDismissal(timeout: 8), app.debugDescription)
             // The two-pane address book puts the title in its list column.
             let title = file == "contacts" ? app.staticTexts[name] : app.navigationBars[name]
             XCTAssertTrue(title.firstMatch.existsOrWait(timeout: 8), app.debugDescription)

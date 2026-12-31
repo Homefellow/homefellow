@@ -8,11 +8,16 @@ final class LinksUITests: XCTestCase {
         continueAfterFailure = false
     }
 
-    /// Opens a link as another app would, saying Open if the system asks first.
-    private func open(_ link: String, in app: XCUIApplication) {
+    /// A delivered link can show the banner before SpringBoard is queried.
+    /// Only look for a confirmation prompt while delivery is still pending.
+    private func open(_ link: String, in app: XCUIApplication, expecting note: XCUIElement,
+                      file: StaticString = #filePath, line: UInt = #line) {
         app.open(URL(string: link)!)
-        let ask = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Open"]
-        if ask.waitForExistence(timeout: 3) { ask.tap() }
+        if !note.exists {
+            let ask = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Open"]
+            if ask.waitForExistence(timeout: 3) { ask.tap() }
+            XCTAssertTrue(note.existsOrWait(timeout: 20), app.debugDescription, file: file, line: line)
+        }
     }
 
     /// Someone already in the household is told so, for the app's own link and the web's.
@@ -22,11 +27,10 @@ final class LinksUITests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.buttons["Add"].firstMatch.waitForExistence(timeout: 60), app.debugDescription)
         let note = app.staticTexts["You're already in the Riveras."]
-        open("homefellow://join?invite=hf1-abc123-def456-mailbox", in: app)
-        XCTAssertTrue(note.waitForExistence(timeout: 20), app.debugDescription)
+        XCTAssertFalse(note.exists)
+        open("homefellow://join?invite=hf1-abc123-def456-mailbox", in: app, expecting: note)
         // Wait out the first banner so it cannot satisfy the web link assertion.
         XCTAssertTrue(note.waitForNonExistence(timeout: 15), app.debugDescription)
-        open("https://homefellow.org/join#hf1-abc123-def456-mailbox", in: app)
-        XCTAssertTrue(note.waitForExistence(timeout: 20), app.debugDescription)
+        open("https://homefellow.org/join#hf1-abc123-def456-mailbox", in: app, expecting: note)
     }
 }

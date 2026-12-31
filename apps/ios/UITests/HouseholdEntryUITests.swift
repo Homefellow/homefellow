@@ -56,7 +56,7 @@ final class HouseholdEntryUITests: XCTestCase {
         if !clear.isHittable { needYear.swipeUp(velocity: .slow) }
         XCTAssertTrue(clear.existsOrWait(timeout: 5))
         clear.tap()
-        XCTAssertTrue(needYear.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(needYear.waitForDismissal(timeout: 5))
         XCTAssertTrue(app.buttons["Add Pepper"].firstMatch.isEnabled)
     }
 
@@ -384,10 +384,10 @@ final class HouseholdEntryUITests: XCTestCase {
         reminder.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.5)).tap()
         XCTAssertEqual(reminder.value as? String, "1")
         app.buttons["service.save"].firstMatch.tap()
-        XCTAssertTrue(app.buttons["service.add"].firstMatch.waitForExistence(timeout: 8))
+        XCTAssertTrue(app.buttons["service.add"].firstMatch.existsOrWait(timeout: 8))
         XCTAssertTrue(app.buttons["Undo"].firstMatch.existsOrWait(timeout: 3))
         app.buttons["service.add"].firstMatch.tap()
-        XCTAssertTrue(grooming.waitForExistence(timeout: 6))
+        XCTAssertTrue(grooming.existsOrWait(timeout: 6))
         grooming.tap()
         when.tap()
         app.buttons["service.when.today"].firstMatch.tap()
@@ -491,7 +491,7 @@ final class HouseholdEntryUITests: XCTestCase {
             XCTAssertLessThan(save.frame.maxY, app.keyboards.firstMatch.frame.minY)
         }
         save.tap()
-        XCTAssertTrue(app.buttons["service.add"].firstMatch.waitForExistence(timeout: 8))
+        XCTAssertTrue(app.buttons["service.add"].firstMatch.existsOrWait(timeout: 8))
         XCTAssertTrue(app.buttons["Undo"].firstMatch.existsOrWait(timeout: 4))
     }
 
@@ -642,7 +642,7 @@ final class HouseholdEntryUITests: XCTestCase {
         XCTAssertTrue(hasUndo || undo.waitForExistence(timeout: 4))
         undo.tap()
         let kitchen = app.buttons["household.area.kitchen"].firstMatch
-        XCTAssertTrue(kitchen.waitForExistence(timeout: 6))
+        XCTAssertTrue(kitchen.existsOrWait(timeout: 6))
         XCTAssertTrue(kitchen.label.contains("Add a fridge"), kitchen.label)
         XCTAssertFalse(app.buttons["Edit"].firstMatch.exists)
     }
@@ -652,7 +652,7 @@ final class HouseholdEntryUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Edit"].firstMatch.existsOrWait(timeout: 6))
         app.navigationBars.buttons.firstMatch.tap()
         let kitchen = app.buttons["household.area.kitchen"].firstMatch
-        XCTAssertTrue(kitchen.waitForExistence(timeout: 6))
+        XCTAssertTrue(kitchen.existsOrWait(timeout: 6))
         XCTAssertTrue(kitchen.label.contains("LG fridge"), kitchen.label)
     }
 
@@ -679,7 +679,7 @@ final class HouseholdEntryUITests: XCTestCase {
         // and undoing the model with the phone keyboard.
         if !isPad { enterAndUndoModel(addModel, in: app) }
         app.navigationBars.buttons.firstMatch.tap()
-        XCTAssertTrue(app.navigationBars["Kitchen"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Kitchen"].firstMatch.existsOrWait(timeout: 5))
         app.navigationBars.buttons.firstMatch.tap()
         XCTAssertTrue(kitchen.waitForExistence(timeout: 5))
         XCTAssertTrue(kitchen.label.contains("1 saved"), kitchen.label)
@@ -698,7 +698,7 @@ final class HouseholdEntryUITests: XCTestCase {
         }
         XCTAssertTrue(saved.contains { $0.elementType == .button && $0.label == "Add location" })
         app.buttons["Undo"].firstMatch.tap()
-        XCTAssertTrue(addModel.waitForExistence(timeout: 5))
+        XCTAssertTrue(addModel.existsOrWait(timeout: 5))
     }
 
     func testSavedVehicleReturnsToItsAreaAndKeepsBookmark() throws {
@@ -718,7 +718,7 @@ final class HouseholdEntryUITests: XCTestCase {
         honda.tap()
         XCTAssertTrue(app.buttons["Edit"].firstMatch.existsOrWait(timeout: 6))
         app.navigationBars.buttons.firstMatch.tap()
-        XCTAssertTrue(remove.waitForExistence(timeout: 6))
+        XCTAssertTrue(remove.existsOrWait(timeout: 6))
         XCTAssertTrue(app.navigationBars["Vehicles"].firstMatch.exists)
         app.navigationBars.buttons.firstMatch.tap()
         let later = app.buttons["household.later"].firstMatch
@@ -747,7 +747,7 @@ final class HouseholdEntryUITests: XCTestCase {
         let later = app.buttons["Later"].firstMatch
         XCTAssertTrue(later.existsOrWait(timeout: 4))
         later.tap()
-        XCTAssertTrue(app.staticTexts["Later"].firstMatch.waitForExistence(timeout: 4))
+        XCTAssertTrue(app.staticTexts["Later"].firstMatch.existsOrWait(timeout: 4))
         app.terminate()
         app.launch()
         let boardLater = app.buttons["household.later"].firstMatch
@@ -755,7 +755,7 @@ final class HouseholdEntryUITests: XCTestCase {
         boardLater.tap()
         XCTAssertTrue(app.buttons["Add Dishwasher"].firstMatch.existsOrWait(timeout: 4))
         kitchen.tap()
-        XCTAssertTrue(options.waitForExistence(timeout: 5))
+        XCTAssertTrue(options.existsOrWait(timeout: 5))
         options.tap()
         app.buttons["Doesn’t apply"].firstMatch.tap()
         let suggestion = app.buttons["household.add.dishwasher"].firstMatch
@@ -777,7 +777,7 @@ final class HouseholdEntryUITests: XCTestCase {
         field.typeText("erinarian")
         XCTAssertTrue(saved.waitForExistence(timeout: 5))
         field.typeText("xyz")
-        XCTAssertTrue(saved.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(saved.waitForDismissal(timeout: 5))
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS 'at home'")).firstMatch.existsOrWait(timeout: 5))
     }
 
@@ -811,7 +811,7 @@ final class HouseholdEntryUITests: XCTestCase {
         let saved = app.buttons["What details have we saved?"].firstMatch
         XCTAssertTrue(saved.existsOrWait(timeout: 6))
         subject.tap()
-        XCTAssertTrue(saved.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(saved.waitForDismissal(timeout: 5))
         XCTAssertTrue(app.buttons["What's on this weekend?"].firstMatch.existsOrWait(timeout: 5))
     }
 
@@ -822,7 +822,7 @@ final class HouseholdEntryUITests: XCTestCase {
         provider.waitForTapTarget(in: app)
         provider.tap()
         let link = app.buttons["Link people or items"].firstMatch
-        XCTAssertTrue(link.waitForExistence(timeout: 6))
+        XCTAssertTrue(link.existsOrWait(timeout: 6))
         if !link.isHittable { app.swipeUp() }
         link.tap()
         let field = app.searchFields.firstMatch
@@ -899,7 +899,7 @@ final class HouseholdEntryUITests: XCTestCase {
         _ = checkProviderDetails(in: app)
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.005, dy: 0.45))
             .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.45)))
-        XCTAssertTrue(app.buttons["household.part.filter_size"].firstMatch.waitForExistence(timeout: 6))
+        XCTAssertTrue(app.buttons["household.part.filter_size"].firstMatch.existsOrWait(timeout: 6))
         app.navigationBars.buttons.firstMatch.tap()
         XCTAssertTrue(result.existsOrWait(timeout: 6))
     }
@@ -945,7 +945,7 @@ final class HouseholdEntryUITests: XCTestCase {
         app.buttons["Discard"].firstMatch.tap()
         XCTAssertTrue(result.waitForExistence(timeout: 5))
         result.tap()
-        XCTAssertTrue(year.waitForExistence(timeout: 5))
+        XCTAssertTrue(year.existsOrWait(timeout: 5))
         XCTAssertFalse(year.isSelected)
         // An untouched shortcut goes straight back to the same results without a discard alert.
         app.navigationBars.buttons.firstMatch.tap()
@@ -984,7 +984,7 @@ final class HouseholdEntryUITests: XCTestCase {
         let reminder = app.staticTexts["A to-do on March 17, 2027, two weeks before it runs out."].firstMatch
         XCTAssertTrue(reminder.existsOrWait(timeout: 5))
         march.tap()
-        XCTAssertTrue(reminder.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(reminder.waitForDismissal(timeout: 5))
         if !app.buttons["2022, change"].firstMatch.isHittable { app.swipeDown(velocity: .slow) }
         app.buttons["2022, change"].firstMatch.tap()
         XCTAssertTrue(year.existsOrWait(timeout: 5))
@@ -1030,7 +1030,7 @@ final class HouseholdEntryUITests: XCTestCase {
         app.buttons["No"].firstMatch.tap()
         XCTAssertFalse(code.exists)
         app.buttons["Yes"].firstMatch.tap()
-        XCTAssertTrue(toggle.waitForExistence(timeout: 4))
+        XCTAssertTrue(toggle.existsOrWait(timeout: 4))
         XCTAssertEqual(toggle.value as? String, "0")
     }
 
@@ -1074,7 +1074,7 @@ final class HouseholdEntryUITests: XCTestCase {
         XCTAssertTrue(saved.waitForExistence(timeout: 5))
         saved.tap()
         let manage = app.buttons["Manage links with Biscuit"].firstMatch
-        XCTAssertTrue(manage.waitForExistence(timeout: 5))
+        XCTAssertTrue(manage.existsOrWait(timeout: 5))
 
         // Linking and unlinking both offer Undo. Let the first offer finish
         // before opening the menu so we can only act on the removal.

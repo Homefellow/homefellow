@@ -184,7 +184,7 @@ def validate_shard(shard, results):
             raise ValueError(f"Unexpected test in {shard}: {name}")
 
 
-def simulator_plan(products, env):
+def simulator_plan(products, env, *, record_video=True):
     """Keep Xcode's relative bundle paths, but use this worker's fixture ports."""
     plan, = products.glob("*.xctestrun")
     config = plistlib.loads(plan.read_bytes())
@@ -198,6 +198,12 @@ def simulator_plan(products, env):
                 if key.startswith("TEST_RUNNER_HF_")}
     for target in targets:
         target.setdefault("EnvironmentVariables", {}).update(fixtures)
+        if not record_video:
+            # Disposable workers keep the text log and test outcomes. Avoid
+            # encoding video for a bundle they discard, even on failure.
+            # Leave explicit user attachments alone.
+            target["PreferredScreenCaptureFormat"] = "screenshots"
+            target["SystemAttachmentLifetime"] = "keepNever"
     plan.write_bytes(plistlib.dumps(config))
     return plan
 
@@ -210,6 +216,8 @@ def main():
     parser.add_argument("--isolated-build", action="store_true",
                         help="Use disposable derived data for a concurrent simulator run")
     parser.add_argument("--reduced-motion", action="store_true", help="Use only in a disposable iOS simulator")
+    parser.add_argument("--no-video", action="store_true",
+                        help="Disable video and discard system attachments on a prebuilt simulator shard")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--revision", required=True)
     args = parser.parse_args()
@@ -223,6 +231,8 @@ def main():
     target = "HomefellowMacTests" if mac else "HomefellowTests"
     app = ROOT / "apps" / ("macos" if mac else "ios")
     prebuilt = args.shard != "all"
+    if args.no_video and not prebuilt:
+        parser.error("--no-video requires a prebuilt simulator shard")
     derived = app / "build"
     cached_mailbox = prebuilt or (mac and os.environ.get("HF_NATIVE_HIT") == "true")
     binary = (derived / "homefellow-mailbox" if cached_mailbox else
@@ -286,7 +296,7 @@ def main():
         # Filter execution only. Enumerate the entire unfiltered plan on the rest worker.
         selection = []
         if prebuilt:
-            plan = simulator_plan(derived / "Build/Products", env)
+            plan = simulator_plan(derived / "Build/Products", env, record_video=not args.no_video)
             options.extend(["-xctestrun", str(plan)])
             action = "only" if args.shard == "household" else "skip"
             selection.append(f"-{action}-testing:HomefellowUITests/{HOUSEHOLD}")

@@ -22,7 +22,9 @@ class Installed(unittest.TestCase):
             products = Path(temp) / "shared"
             products.mkdir()
             path = products / "Homefellow.xctestrun"
-            targets = [{"TestBundlePath": "__TESTROOT__/" + name, "EnvironmentVariables": {"OTHER": "1"}}
+            targets = [{"TestBundlePath": "__TESTROOT__/" + name, "EnvironmentVariables": {"OTHER": "1"},
+                        "PreferredScreenCaptureFormat": "screenRecording", "SystemAttachmentLifetime": "deleteOnSuccess",
+                        "UserAttachmentLifetime": "keepAlways"}
                        for name in ("Unit.xctest", "UI.xctest")]
             plan = {"TestConfigurations": [{"TestTargets": targets}]}
             path.write_bytes(plistlib.dumps(plan))
@@ -30,8 +32,12 @@ class Installed(unittest.TestCase):
             result = apple_tests.simulator_plan(products, env)
             actual = plistlib.loads(result.read_bytes())["TestConfigurations"][0]["TestTargets"]
             for target, original in zip(actual, targets, strict=True):
-                self.assertEqual(target["TestBundlePath"], original["TestBundlePath"])
-                self.assertEqual(target["EnvironmentVariables"], {"OTHER": "1", "HF_TEST_ASK_PORT": "12345"})
+                self.assertEqual(target, {**original, "EnvironmentVariables": {"OTHER": "1", "HF_TEST_ASK_PORT": "12345"}})
+            result = apple_tests.simulator_plan(products, env, record_video=False)
+            disposable = plistlib.loads(result.read_bytes())["TestConfigurations"][0]["TestTargets"]
+            for target, original in zip(disposable, actual, strict=True):
+                self.assertEqual(target, {**original, "PreferredScreenCaptureFormat": "screenshots",
+                                          "SystemAttachmentLifetime": "keepNever"})
             targets.pop()
             path.write_bytes(plistlib.dumps(plan))
             with self.assertRaises(ValueError):

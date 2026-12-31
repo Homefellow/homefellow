@@ -1,6 +1,16 @@
 import XCTest
 
 extension XCUIApplication {
+    /// Change the initial orientation between tests without rotating a previous
+    /// test's scene. XCTest can wait a minute for that scene's animation to end.
+    /// Rotations under test use turn(to:) on the running app instead.
+    static func prepareOrientation(_ orientation: UIDeviceOrientation) {
+        guard XCUIDevice.shared.orientation != orientation else { return }
+        let previous = XCUIApplication()
+        if previous.state != .notRunning { previous.terminate() }
+        XCUIDevice.shared.orientation = orientation
+    }
+
     /// An interactive Today fixture starts with its route and enabled apps in place.
     /// Startup appearance tests deliberately exercise an ordinary launch instead.
     static func interactiveToday(allApps: Bool, weather: String? = nil) -> XCUIApplication {

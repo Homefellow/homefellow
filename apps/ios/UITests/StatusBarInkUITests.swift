@@ -45,6 +45,23 @@ final class StatusBarInkUITests: XCTestCase {
         return (light, dark)
     }
 
+    // Sample the actual clock after the destination appears. Require two
+    // dark readings so a single frame of the old page cannot pass the test.
+    private func checkClock(on page: String, file: StaticString = #filePath, line: UInt = #line) {
+        var previousDark = false
+        var reading = (light: 0, dark: 0)
+        let stable = NSPredicate { _, _ in
+            reading = self.clockInk()
+            let dark = reading.dark > 150
+            defer { previousDark = dark }
+            return dark && previousDark
+        }
+        let ready = XCTNSPredicateExpectation(predicate: stable, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 5), .completed,
+                       "Expected dark clock ink on \(page) (light \(reading.light), dark \(reading.dark))",
+                       file: file, line: line)
+    }
+
     func testTheClockIsDarkOnTodayAndLists() throws {
         try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, "the phone's tabs name the ink; a large screen keeps its own")
         look = XCUIDevice.shared.appearance
@@ -55,25 +72,23 @@ final class StatusBarInkUITests: XCTestCase {
             app.launchArguments = ["-HFPreview", "YES", "-HFPlace", "today", "-HFPreviewAllApps", "YES", "-HFHour", hour]
             app.launch()
             XCTAssertTrue(app.buttons["Add"].firstMatch.existsOrWait(timeout: 60), app.debugDescription)
-            sleep(3)
-            let over = clockInk()
-            XCTAssertGreaterThan(over.dark, 150, "Expected dark clock ink over Today at \(hour):00")
+            XCTAssertTrue(app.buttons["Customize Today"].firstMatch.existsOrWait(timeout: 10))
+            checkClock(on: "Today at \(hour):00")
         }
 
         let home = app.tabBars.buttons["Household"].firstMatch
         XCTAssertTrue(home.existsOrWait(timeout: 10))
         home.tap()
-        sleep(2)
-        XCTAssertGreaterThan(clockInk().dark, 150, "Expected dark clock ink on Home")
+        XCTAssertTrue(app.buttons["Add to Household"].firstMatch.existsOrWait(timeout: 10))
+        checkClock(on: "Home")
 
         // Lists: a cream page in the light look.
         let lists = app.tabBars.buttons["Apps"].firstMatch
         XCTAssertTrue(lists.existsOrWait(timeout: 10), app.debugDescription)
         lists.tap()
         app.buttons["appLibrary.lists"].firstMatch.tap()
-        sleep(2)
-        let cream = clockInk()
+        XCTAssertTrue(app.navigationBars["Lists"].firstMatch.existsOrWait(timeout: 10))
         // The cream under it is light itself: the clock's own ink is what tells.
-        XCTAssertGreaterThan(cream.dark, 150, "the clock is not dark on the Lists page (light \(cream.light), dark \(cream.dark))")
+        checkClock(on: "Lists")
     }
 }
