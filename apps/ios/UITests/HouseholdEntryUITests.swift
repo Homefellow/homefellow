@@ -597,12 +597,12 @@ final class HouseholdEntryUITests: XCTestCase {
         kitchen.waitForTapTarget(in: app)
         kitchen.tap()
         let fridge = app.buttons["household.add.fridge"].firstMatch
-        XCTAssertTrue(fridge.existsOrWait(timeout: 6))
+        XCTAssertTrue(fridge.waitForExistence(timeout: 6))
         fridge.tap()
         let close = app.buttons["Close"].firstMatch
         XCTAssertTrue(close.existsOrWait(timeout: 6))
         close.tap()
-        XCTAssertTrue(fridge.existsOrWait(timeout: 6))
+        XCTAssertTrue(fridge.waitForExistence(timeout: 6))
         fridge.tap()
         app.buttons["Room"].firstMatch.tap()
         let room = app.buttons["Garage"].firstMatch
@@ -663,7 +663,7 @@ final class HouseholdEntryUITests: XCTestCase {
         XCTAssertTrue(kitchen.label.contains("Add a fridge"))
         kitchen.tap()
         let fridge = app.buttons["household.add.fridge"].firstMatch
-        XCTAssertTrue(fridge.existsOrWait(timeout: 6))
+        XCTAssertTrue(fridge.waitForExistence(timeout: 6))
         fridge.tap()
         app.buttons["LG"].firstMatch.tap()
         let save = app.buttons["Save now"].firstMatch
