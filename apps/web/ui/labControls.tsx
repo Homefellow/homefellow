@@ -109,6 +109,9 @@ export function LabControls({
             aria-controls="preview-options"
             title={expanded ? 'Fewer preview controls' : 'More preview controls'}
             onClick={() => open(!expanded)}
+            onKeyDown={(e) => {
+              if (expanded && e.key === 'Escape') open(false)
+            }}
           >
             <SlidersHorizontal />
             Preview
