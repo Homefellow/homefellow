@@ -145,11 +145,16 @@ final class HouseholdFormMountedTests: XCTestCase {
             }
             try await screen.activate("Cancel")
             try await screen.wait(for: "Cancelling the renewal did not restore the masked policy") {
-                self.row("••••4471", in: screen) != nil
+                screen.window.rootViewController?.presentedViewController == nil &&
+                    self.row("••••4471", in: screen) != nil
             }
             try await screen.activate("Link to policy")
             try await screen.wait(for: "Missing the empty coverage matches") {
-                screen.button("Show all records") != nil &&
+                // Searching the underlying policy can block the main actor
+                // while SwiftUI is still scheduling the link sheet.
+                guard let sheet = screen.window.rootViewController?.presentedViewController,
+                      !sheet.isBeingPresented, sheet.viewIfLoaded?.window === screen.window else { return false }
+                return screen.button("Show all records") != nil &&
                     screen.element { $0.accessibilityLabel == "No other matches for this coverage." } != nil
             }
             XCTAssertNil(self.row("The whole household", in: screen), "Car insurance offered household coverage")
@@ -159,7 +164,8 @@ final class HouseholdFormMountedTests: XCTestCase {
             }
             try await screen.activate("Cancel")
             try await screen.wait(for: "Cancelling the link did not restore the masked policy") {
-                self.row("••••4471", in: screen) != nil && screen.button(prefix: "The Honda") != nil
+                screen.window.rootViewController?.presentedViewController == nil &&
+                    self.row("••••4471", in: screen) != nil && screen.button(prefix: "The Honda") != nil
             }
             let policyPath = screen.router.homePath
             let honda = try XCTUnwrap(screen.store.lists.vehicles.first { $0.name == "The Honda" })

@@ -77,26 +77,19 @@ final class PersonalPagesUITests: XCTestCase {
         let planner = (pad ? app.buttons["Planner"] : app.tabBars.buttons["Planner"]).firstMatch
         let timeout = max(0, deadline - 1 - ProcessInfo.processInfo.systemUptime)
         if pad {
-            // After an unavailable check, require two tappable checks in a row
-            // before the only tap. Log the timing without exposing screen content.
-            let started = ProcessInfo.processInfo.systemUptime
-            var previouslyUnavailable = false
-            let ready = NSPredicate { _, _ in
-                let hittable = planner.isHittable
-                let elapsed = Int((ProcessInfo.processInfo.systemUptime - started) * 1_000)
-                print("calendar-selector dock-hittable=\(hittable) elapsed-ms=\(elapsed)")
-                defer { previouslyUnavailable = !hittable }
-                return hittable && !previouslyUnavailable
-            }
-            let target = XCTNSPredicateExpectation(predicate: ready, object: nil)
-            XCTAssertEqual(XCTWaiter.wait(for: [target], timeout: timeout), .completed, calendarSelectorDiagnostic(app))
+            // A dock button can report a hit while Today is still laying out.
+            // Confirm two matching frames even when the first lookup succeeds.
+            planner.waitForTapTarget(in: app, timeout: timeout)
         } else {
             XCTAssertTrue(planner.wait(for: \.isHittable, toEqual: true, timeout: timeout), calendarSelectorDiagnostic(app))
         }
         planner.tap()
+        let selectionTime = max(0, deadline - ProcessInfo.processInfo.systemUptime)
+        XCTAssertTrue(planner.wait(for: \.isSelected, toEqual: true, timeout: selectionTime),
+                      "Planner did not become selected. " + calendarSelectorDiagnostic(app))
         let modes = app.segmentedControls.firstMatch
         let remaining = max(0, deadline - ProcessInfo.processInfo.systemUptime)
-        XCTAssertTrue(modes.waitForExistence(timeout: remaining), calendarSelectorDiagnostic(app))
+        XCTAssertTrue(modes.existsOrWait(timeout: remaining), calendarSelectorDiagnostic(app))
         if pad {
             app.turn(to: .landscapeLeft)
         }
