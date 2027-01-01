@@ -20,6 +20,7 @@ test('Preview collapses from the keyboard and groups personal and shared presets
 }) => {
   await start(p)
   const preview = btn(p, 'Preview'),
+    layout = p.getByLabel('Layout', { exact: true }),
     screens = p.getByLabel('Screen', { exact: true }),
     app = view(p)
   await expect(preview).toHaveAttribute('aria-expanded', 'true')
@@ -33,11 +34,27 @@ test('Preview collapses from the keyboard and groups personal and shared presets
     .stats()
   expect(face.channels[0].mean).toBeLessThan(110)
   expect(face.channels[0].max).toBeGreaterThan(200)
+  await layout.press('Escape')
+  await expect(preview).toHaveAttribute('aria-expanded', 'true')
   await preview.press('Space')
   await expect(preview).toHaveAttribute('aria-expanded', 'false')
   await expect(screens).toBeHidden()
-  await expect(p.getByLabel('Layout', { exact: true })).toBeVisible()
+  await expect(layout).toBeVisible()
   await preview.press('Enter')
+  await expect(screens).toBeVisible()
+  await p.keyboard.press('Enter')
+  await expect(preview).toHaveAttribute('aria-expanded', 'false')
+  await expect(screens).toBeHidden()
+  await p.keyboard.press('Space')
+  await expect(screens).toBeVisible()
+  for (let i = 0; i < 2; i++) {
+    await p.keyboard.press('Escape')
+    await expect(preview).toHaveAttribute('aria-expanded', 'false')
+    await expect(screens).toBeHidden()
+    await expect(preview).toBeFocused()
+  }
+  await p.keyboard.press('Space')
+  await expect(screens).toBeVisible()
   await expect(screens.locator('optgroup[label="Home"] option[value="biscuit"]')).toHaveText('Biscuit')
   await expect(screens.locator('optgroup[label="Ask"]')).toHaveCount(1)
   await expect(screens.locator('option[value="privateList"]')).toHaveCount(1)
