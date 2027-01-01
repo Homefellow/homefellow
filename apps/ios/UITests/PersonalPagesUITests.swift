@@ -64,32 +64,22 @@ final class PersonalPagesUITests: XCTestCase {
     }
 
     func testCalendarModesAndRotation() throws {
-        // A direct preview launch can leave Today selected. Open Planner from
-        // the visible dock or tab bar within the same 25-second budget.
         let app = XCUIApplication.interactiveToday(allApps: true)
-        let deadline = ProcessInfo.processInfo.systemUptime + 25
         // Both the dock and tab bar can appear while Today is still loading.
         // TodayBoard enables Customize when the first board is available.
         let customize = app.buttons["Customize Today"].firstMatch
         let loaded = customize.wait(for: \.isEnabled, toEqual: true, timeout: 24)
         XCTAssertTrue(loaded, "Today did not load. " + calendarSelectorDiagnostic(app))
 
+        // A cold accessibility query can consume the entire startup timeout.
+        // Wait for a stable tab or dock button, then observe the single tap separately.
         let planner = (pad ? app.buttons["Planner"] : app.tabBars.buttons["Planner"]).firstMatch
-        let timeout = max(0, deadline - 1 - ProcessInfo.processInfo.systemUptime)
-        if pad {
-            // A dock button can report a hit while Today is still laying out.
-            // Confirm two matching frames even when the first lookup succeeds.
-            planner.waitForTapTarget(in: app, timeout: timeout)
-        } else {
-            XCTAssertTrue(planner.wait(for: \.isHittable, toEqual: true, timeout: timeout), calendarSelectorDiagnostic(app))
-        }
+        planner.waitForTapTarget(in: app, timeout: 10)
         planner.tap()
-        let selectionTime = max(0, deadline - ProcessInfo.processInfo.systemUptime)
-        XCTAssertTrue(planner.wait(for: \.isSelected, toEqual: true, timeout: selectionTime),
+        XCTAssertTrue(planner.wait(for: \.isSelected, toEqual: true, timeout: 10),
                       "Planner did not become selected. " + calendarSelectorDiagnostic(app))
         let modes = app.segmentedControls.firstMatch
-        let remaining = max(0, deadline - ProcessInfo.processInfo.systemUptime)
-        XCTAssertTrue(modes.existsOrWait(timeout: remaining), calendarSelectorDiagnostic(app))
+        XCTAssertTrue(modes.existsOrWait(timeout: 5), calendarSelectorDiagnostic(app))
         if pad {
             app.turn(to: .landscapeLeft)
         }
