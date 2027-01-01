@@ -7,40 +7,6 @@ import XCTest
 @MainActor
 final class HouseholdRouteMountedTests: XCTestCase {
     #if DEBUG
-    func testBackToSearchCanResumeOrDiscardOnlyTheChangedDraft() async throws {
-        let compact = UIDevice.current.userInterfaceIdiom != .pad
-        try await MountedScreen.withPreview("add-search-pilot", compact: compact) { screen in
-            @MainActor func openPilot() async throws {
-                try await screen.wait(for: "Missing Pilot in the search results") {
-                    screen.visibleRow(screen.button(prefix: "Honda Pilot")) && screen.button("Discard") == nil
-                }
-                let pilot = try XCTUnwrap(screen.button(prefix: "Honda Pilot"))
-                XCTAssertTrue(pilot.accessibilityActivate())
-                try await screen.wait(for: "New Pilot draft already has a year") {
-                    screen.button("2022")?.accessibilityTraits.contains(.selected) == false
-                }
-            }
-            try await openPilot()
-            try await screen.activate("2022")
-            try await screen.wait(for: "Selecting 2022 did not open Review") {
-                screen.control(UINavigationBar.self) { $0.topItem?.title == "Review" } != nil
-            }
-            try screen.back()
-            for action in ["Keep editing", "Discard"] {
-                try await screen.wait(for: "Lost the year while editing") {
-                    screen.button("2022")?.accessibilityTraits.contains(.selected) == true
-                }
-                try screen.back()
-                try await screen.activate(action)
-            }
-            try await openPilot()
-            try screen.back()
-            try await screen.wait(for: "Back from an untouched draft must return to search without a prompt") {
-                screen.visibleRow(screen.button(prefix: "Honda Pilot")) && screen.button("Discard") == nil
-            }
-        }
-    }
-
     func testSearchShowsSavedPracticeBeforeNewAndClearsItOnEdit() async throws {
         try await MountedScreen.withPreview("add-search-vet", compact: true) { screen in
             @MainActor func savedPractice() -> NSObject? {

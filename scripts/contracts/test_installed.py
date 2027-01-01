@@ -254,14 +254,19 @@ class Evidence(unittest.TestCase):
             )
         return records
 
-    def test_both_plans_can_omit_the_same_mounted_journey(self):
-        records = self.ios_records()
-        missing = "TodayMountedTests/testEditingKeepsTheGroceryColumnUntilTheWindowChangesWidth()"
-        for record in records.values():
-            record["inventory"].remove("HomefellowTests/" + missing)
-            record["tests"].remove([missing, "Passed"])
-        with self.assertRaisesRegex(ValueError, "TodayMountedTests"):
-            receipts.native("ios", records)
+    def test_reject_missing_journeys_even_when_both_plans_agree(self):
+        for target, missing in (
+            ("HomefellowTests", "TodayMountedTests/testEditingKeepsTheGroceryColumnUntilTheWindowChangesWidth()"),
+            ("HomefellowUITests", "HouseholdEntryUITests/testAreaOpensAtBrandAndCloseRestoresKitchen()"),
+            ("HomefellowUITests", "HouseholdEntryUITests/testBackToSearchCanResumeOrDiscardOnlyTheChangedDraft()"),
+        ):
+            with self.subTest(missing=missing):
+                records = self.ios_records()
+                for record in records.values():
+                    record["inventory"].remove(f"{target}/{missing}")
+                    record["tests"].remove([missing, "Passed"])
+                with self.assertRaisesRegex(ValueError, missing.split("(")[0]):
+                    receipts.native("ios", records)
 
     def test_phone_and_tablet_must_cover_each_others_skips(self):
         records = self.ios_records()

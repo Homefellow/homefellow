@@ -127,9 +127,12 @@ def required(profile, *, focused=False):
         source = (ROOT / "apps/ios/Screens/Ask/AskSessionTests.swift").read_text()
         expected.add(TYPING)
         expected.update(f"AskSessionTests/{method}()" for method in re.findall(r"func (test\w+)\(", source))
-        # A mounted journey can disappear from both Xcode plans together
-        # when its file loses target membership. Check the source as well.
+        # A journey can disappear from both Xcode plans together when its
+        # file loses target membership. Keep the two installed alert paths
+        # mandatory on both sizes alongside the mounted tests.
         if not focused:
+            expected.add(f"{HOUSEHOLD}/testAreaOpensAtBrandAndCloseRestoresKitchen()")
+            expected.add(f"{HOUSEHOLD}/testBackToSearchCanResumeOrDiscardOnlyTheChangedDraft()")
             for path in (ROOT / "apps/ios/Tests").glob("*MountedTests.swift"):
                 expected.update(f"{path.stem}/{method}()" for method in re.findall(r"func (test\w+)\(", path.read_text()))
     if profile == "phone":

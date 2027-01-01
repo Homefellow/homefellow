@@ -510,6 +510,48 @@ final class HouseholdEntryUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Kitchen"].firstMatch.existsOrWait(timeout: 5))
     }
 
+    // iOS 26 exposes the discard alert to mounted tests but requires a real tap on its actions.
+    func testAreaOpensAtBrandAndCloseRestoresKitchen() throws {
+        let app = try launch("home-empty", on: .both)
+        let kitchen = app.buttons["household.area.kitchen"].firstMatch
+        XCTAssertTrue(kitchen.existsOrWait(timeout: 12))
+        XCTAssertTrue(kitchen.label.contains("Add a fridge or oven"))
+        kitchen.waitForTapTarget(in: app, onInitialPreview: true)
+        kitchen.tap()
+        let fridge = app.buttons["household.add.fridge"].firstMatch
+        XCTAssertTrue(fridge.waitForExistence(timeout: 6))
+        app.buttons["Hide suggestions"].firstMatch.tap()
+        XCTAssertTrue(fridge.waitForDismissal(timeout: 4))
+        let show = app.buttons["Show suggestions"].firstMatch
+        XCTAssertTrue(show.existsOrWait(timeout: 4))
+        show.tap()
+        XCTAssertTrue(fridge.existsOrWait(timeout: 4))
+        fridge.tap()
+        let lg = app.buttons["LG"].firstMatch
+        XCTAssertTrue(lg.existsOrWait(timeout: 6))
+        lg.tap()
+        XCTAssertTrue(app.buttons["Under 5 years"].firstMatch.existsOrWait(timeout: 6))
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(lg.existsOrWait(timeout: 6))
+        let close = app.buttons["Close"].firstMatch
+        XCTAssertTrue(close.existsOrWait(timeout: 5))
+        close.tap()
+        app.buttons["Keep editing"].firstMatch.tap()
+        XCTAssertTrue(lg.waitForExistence(timeout: 4))
+        XCTAssertTrue(lg.isSelected)
+        app.buttons["Room"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Garage"].firstMatch.existsOrWait(timeout: 5))
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(lg.existsOrWait(timeout: 5))
+        XCTAssertTrue(lg.isSelected)
+        close.tap()
+        app.buttons["Discard"].firstMatch.tap()
+        XCTAssertTrue(fridge.waitForExistence(timeout: 6))
+        XCTAssertTrue(app.navigationBars["Kitchen"].firstMatch.exists)
+        let empty = app.staticTexts.matching(NSPredicate(format: "label ==[c] 'Start with one thing'")).firstMatch
+        XCTAssertTrue(empty.existsOrWait(timeout: 5), "Discarding the fridge must leave Kitchen empty")
+    }
+
     func testPartialFridgeSaveUpdatesKitchenAndBackReturnsToBoard() throws {
         let app = try launch("home", on: .both)
         let kitchen = app.buttons["household.area.kitchen"].firstMatch
@@ -661,6 +703,37 @@ final class HouseholdEntryUITests: XCTestCase {
         XCTAssertTrue(app.buttons["household.part.filter_size"].firstMatch.existsOrWait(timeout: 6))
         app.navigationBars.buttons.firstMatch.tap()
         XCTAssertTrue(result.existsOrWait(timeout: 6))
+    }
+
+    func testBackToSearchCanResumeOrDiscardOnlyTheChangedDraft() throws {
+        let app = try launch("add-search-pilot", on: .both)
+        let result = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Honda Pilot'")).firstMatch
+        XCTAssertTrue(result.wait(for: \.isHittable, toEqual: true, timeout: 12))
+        result.tap()
+        let year = app.buttons["2022"].firstMatch
+        XCTAssertTrue(year.existsOrWait(timeout: 6))
+        XCTAssertFalse(year.isSelected)
+        year.tap()
+        XCTAssertTrue(app.navigationBars["Review"].firstMatch.existsOrWait(timeout: 5))
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(year.existsOrWait(timeout: 5))
+        XCTAssertTrue(year.isSelected)
+        app.navigationBars.buttons.firstMatch.tap()
+        let keep = app.buttons["Keep editing"].firstMatch
+        XCTAssertTrue(keep.existsOrWait(timeout: 5))
+        keep.tap()
+        XCTAssertTrue(year.waitForExistence(timeout: 5))
+        XCTAssertTrue(year.isSelected)
+        app.navigationBars.buttons.firstMatch.tap()
+        app.buttons["Discard"].firstMatch.tap()
+        XCTAssertTrue(result.waitForExistence(timeout: 5))
+        result.tap()
+        XCTAssertTrue(year.existsOrWait(timeout: 5))
+        XCTAssertFalse(year.isSelected)
+        // An untouched shortcut goes straight back to the same results without a discard alert.
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(result.wait(for: \.isHittable, toEqual: true, timeout: 6))
+        XCTAssertFalse(app.buttons["Discard"].firstMatch.exists)
     }
 
     func testCarByRecognitionAndBackFromReview() throws {

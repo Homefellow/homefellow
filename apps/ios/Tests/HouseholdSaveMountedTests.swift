@@ -27,57 +27,6 @@ final class HouseholdSaveMountedTests: XCTestCase {
         }
     }
 
-    #if DEBUG
-    func testAreaOpensAtBrandAndCloseRestoresKitchen() async throws {
-        try await MountedScreen.withPreview("home-empty", compact: true) { screen in
-            // The seeded home has the same tile before the empty fixture loads.
-            try await screen.wait(for: "Missing the empty Household introduction") {
-                screen.element { $0.accessibilityLabel?.hasPrefix("Pick an area to start.") == true } != nil
-            }
-            let restore = self.resetKitchenSuggestions(in: screen)
-            defer { restore() }
-            let kitchen = try XCTUnwrap(screen.button(prefix: "Kitchen"))
-            XCTAssertTrue(screen.visibleRow(kitchen))
-            XCTAssertTrue(kitchen.accessibilityLabel?.contains("Add a fridge or oven") == true)
-            XCTAssertTrue(kitchen.accessibilityActivate())
-            try await screen.wait(for: "Kitchen did not suggest a fridge") { screen.button("Fridge") != nil }
-            try await screen.activate("Hide suggestions")
-            try await screen.wait(for: "Hiding suggestions left the fridge visible") {
-                screen.button("Fridge") == nil && screen.button("Show suggestions") != nil
-            }
-            try await screen.activate("Show suggestions")
-            try await screen.activate("Fridge")
-            try await screen.activate("LG")
-            try await screen.wait(for: "Selecting a brand did not open the age step") {
-                screen.button("Under 5 years") != nil
-            }
-            try screen.back()
-            try await screen.wait(for: "Back did not restore the brand chooser") { screen.button("LG") != nil }
-            try await screen.activate("Close")
-            try await screen.activate("Keep editing")
-            @MainActor func brandSelected() -> Bool {
-                screen.button("LG")?.accessibilityTraits.contains(.selected) == true
-            }
-            try await screen.wait(for: "Keeping the draft lost its selected brand", brandSelected)
-            // Use the resumed draft before presenting another alert. Looking
-            // at rooms and backing out must leave the LG choice unchanged.
-            try await screen.activate("Room")
-            try await screen.wait(for: "The resumed draft did not open Room") {
-                screen.button("Garage") != nil && screen.button("LG") == nil
-            }
-            try screen.back()
-            try await screen.wait(for: "Back from Room lost the selected brand", brandSelected)
-            try await screen.activate("Close")
-            try await screen.activate("Discard")
-            try await screen.wait(for: "Discard did not restore Kitchen and its suggestions") {
-                screen.router.sheet == nil && screen.router.homePath == [.householdArea(.kitchen)] &&
-                    screen.button("Fridge") != nil && screen.control(UINavigationBar.self) { $0.topItem?.title == "Kitchen" } != nil
-            }
-            XCTAssertTrue(screen.store.householdContent(.kitchen).saved.isEmpty)
-        }
-    }
-    #endif
-
     func testRoomAloneCanBeSavedAndAnUntouchedDraftClosesImmediately() async throws {
         try await withHousehold(compact: false) { screen in
             let restore = self.resetKitchenSuggestions(in: screen)
