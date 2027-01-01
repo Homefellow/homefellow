@@ -11,7 +11,7 @@ final class PersonalPagesUITests: XCTestCase {
     private func launch(_ place: String, voice: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
         // Start on the requested page so the initial tab transition cannot
-        // overlap the voice stage or the rail test's live rotation.
+        // overlap the voice stage or the first rail tap.
         app.launchEnvironment["HFPreviewAtPlace"] = "1"
         app.launchArguments = ["-HFPreview", "YES", "-HFPreviewAllApps", "YES", "-HFPlace", place]
         if voice {
@@ -169,13 +169,15 @@ final class PersonalPagesUITests: XCTestCase {
 
     func testTheTabletRailStaysAvailableAcrossApps() throws {
         try XCTSkipUnless(pad, "The tablet has a navigation rail")
+        // Rotating a live scene can leave XCTest waiting a minute before
+        // and after every tap. Exercise the rail before the live resize.
+        XCUIApplication.prepareOrientation(.landscapeLeft)
         let app = launch("home")
         let apps = app.buttons["Apps"].firstMatch
-        // Apps is also present on Today. Confirm the household page is loaded
-        // before changing the width of the running scene.
-        XCTAssertTrue(app.buttons["household.area.kitchen"].firstMatch.existsOrWait(timeout: 25))
+        let kitchen = app.buttons["household.area.kitchen"].firstMatch
+        XCTAssertTrue(kitchen.existsOrWait(timeout: 25))
         XCTAssertTrue(apps.exists)
-        app.turn(to: .landscapeLeft)
+        XCTAssertGreaterThan(app.frame.width, app.frame.height)
         XCTAssertLessThan(apps.frame.midX, app.frame.width * 0.2, "Apps should be in the leading rail")
         try shot("wide-home")
         for (name, file) in [("Lists", "lists"), ("Chores", "chores"), ("Address book", "contacts"), ("Photos", "photos")] {
@@ -193,5 +195,15 @@ final class PersonalPagesUITests: XCTestCase {
             XCTAssertLessThan(apps.frame.midX, app.frame.width * 0.2, "Apps should stay in the leading rail in \(name)")
             try shot("wide-\(file)")
         }
+
+        app.buttons["Household"].firstMatch.tap()
+        XCTAssertTrue(kitchen.existsOrWait(timeout: 8))
+        app.turn(to: .portrait)
+        XCTAssertTrue(kitchen.exists)
+        XCTAssertGreaterThan(apps.frame.midY, app.frame.height * 0.8, "Apps should move to the dock")
+        app.turn(to: .landscapeLeft)
+        XCTAssertTrue(kitchen.exists)
+        XCTAssertTrue(apps.isHittable)
+        XCTAssertLessThan(apps.frame.midX, app.frame.width * 0.2, "Apps should return to the leading rail")
     }
 }
