@@ -8,15 +8,16 @@ final class LinksUITests: XCTestCase {
         continueAfterFailure = false
     }
 
-    /// A delivered link can show the banner before SpringBoard is queried.
-    /// Only look for a confirmation prompt while delivery is still pending.
+    /// The banner lasts eight seconds. A SpringBoard lookup can block longer
+    /// than that, so watch for direct delivery first and only then check for Open.
     private func open(_ link: String, in app: XCUIApplication, expecting note: XCUIElement,
                       file: StaticString = #filePath, line: UInt = #line) {
         app.open(URL(string: link)!)
-        if !note.exists {
+        if !note.existsOrWait(timeout: 8) {
             let ask = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Open"]
             if ask.waitForExistence(timeout: 3) { ask.tap() }
-            XCTAssertTrue(note.existsOrWait(timeout: 20), app.debugDescription, file: file, line: line)
+            XCTAssertTrue(note.existsOrWait(timeout: 12), "Missing existing-household banner after opening the invite.",
+                          file: file, line: line)
         }
     }
 
