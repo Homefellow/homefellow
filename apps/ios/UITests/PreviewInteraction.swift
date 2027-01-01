@@ -95,13 +95,11 @@ extension XCUIElement {
             defer { previous = current }
             return !current.isEmpty && current == previous
         }
-        // A directly launched preview can supply the first sample immediately.
-        // Always let XCTest take the next sample at its normal cadence. After
-        // any interaction or scroll, leave both samples on that schedule.
-        let deadline = ProcessInfo.processInfo.systemUptime + 24
+        // A cold preview's first accessibility query can block for longer
+        // than the settling window. Start that window after the initial
+        // sample so XCTest can still confirm the frame at its normal cadence.
         if onInitialPreview { _ = ready.evaluate(with: nil) }
-        let remaining = max(0, deadline - ProcessInfo.processInfo.systemUptime)
-        let result = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: ready, object: nil)], timeout: remaining)
+        let result = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: ready, object: nil)], timeout: 24)
         if result != .completed {
             XCTFail("Tap target did not settle. Foreground: \(app.state == .runningForeground), "
                 + "exists: \(exists), hittable: \(exists && isHittable), sheets: \(app.sheets.count), "

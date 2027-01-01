@@ -108,10 +108,18 @@ final class HouseholdEntryUITests: XCTestCase {
         let app = try openArea("insurance", on: .phone)
         let company = app.buttons["Add by company name"].firstMatch
         tapInsuranceAction(company, in: app)
-        let name = app.textFields["provider.name"].firstMatch
+        let names = app.textFields.matching(identifier: "provider.name")
+        let name = names.firstMatch
         name.expectSheetContent(in: app, after: company)
+        // The company field enters the accessibility tree while the sheet is
+        // still moving. Tap once it settles, then wait for the phone keyboard.
+        name.waitForTapTarget(in: app)
         name.tap()
-        name.typeText("aet")
+        XCTAssertTrue(app.keyboards.firstMatch.existsOrWait(timeout: 10), "Company field did not open the keyboard")
+        let query = "aet"
+        name.typeText(query)
+        let entered = names.matching(NSPredicate(format: "value ==[c] %@", query)).firstMatch
+        XCTAssertTrue(entered.existsOrWait(timeout: 5), "Company field did not receive the full query")
         app.buttons["Aetna"].firstMatch.tap()
         let save = app.buttons["Save company only"].firstMatch
         XCTAssertTrue(save.existsOrWait(timeout: 5))
