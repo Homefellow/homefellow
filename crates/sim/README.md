@@ -19,10 +19,35 @@ Network tests use loopback. The full histories can take several minutes.
 | `misbehave.rs` | An invented join, a replayed bundle, withheld bundles, a reordering, a bundle from before its device joined. |
 | `devices.rs` | A restored phone, a phone that lost its newest save, collecting cut off after every item, lost answers to start/invite/join, and no secret in any file or log. |
 | `random.rs` | Seeded random histories with a join and a removal. `HOMEFELLOW_SYNC_RANDOM_RUNS=<n>`, `HOMEFELLOW_SEED=<n>`. |
+| `properties.rs` | Concurrent grocery adds, lost replies, retries and Undo. Proptest shortens a failing sequence for replay. |
 | `http.rs` | Two devices over the HTTP client and server on 127.0.0.1 (one with the file key store, `simulator-file-keys`). |
 | `interrupt.rs` | From the review: secure storage failing at each write, and every request cut after each count, during join, removal and recovery. |
 | `recovery.rs` | Finishing a recovery stopped at each step; abandoning a refused one, then recovering or joining; from the second review, a refused attempt then an honest mailbox, the real recovery change rooted under the mailbox's own start, and two things accepted because numbering isn't signed. |
 | `evil_recovery.rs` | From the review: a mailbox that makes up a history for a recovering device is refused with a typed event, and nothing is sealed under its key. |
+
+## Replaying grocery actions
+
+Sam adds Pears and Jo adds Milk while each phone is offline. The mailbox
+accepts Sam’s bundle but its reply is lost. After each generated sequence the
+test syncs both phones and compares each to the expected items and authors.
+That catches a wrong answer shared by both phones. Only the author’s Undo
+can remove an item. Retrying Add must return the original receipt without
+bringing back an undone item.
+
+The usual test runs eight distinct sequences from a fixed seed. Use a
+larger budget locally for deeper exploration, or replay the single sequence
+printed on failure. Set only one of these two variables at a time.
+
+```sh
+HF_GROCERY_CASES=2048 cargo test --locked -p homefellow-sim --test all properties::grocery_retries -- --exact
+HF_GROCERY_TRACE=SXusAr cargo test --locked -p homefellow-sim --test all properties::grocery_retries -- --exact
+```
+
+Lowercase actions run on Sam’s phone, uppercase on Jo’s. Use `s` to sync,
+`r` to restart, `a` to retry Add, `u` to Undo the author’s own add and `x` to
+try to Undo the other person’s add. Proptest removes actions while retaining
+the same failing rule. The empty sequence still runs the offline adds, lost
+reply and final sync. This test runs separately from the 620 histories below.
 
 ## Replaying random histories
 

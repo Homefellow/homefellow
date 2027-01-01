@@ -7,12 +7,36 @@ final class PhoneInteractionUITests: XCTestCase {
         try XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: folder).appendingPathComponent(name + ".png"))
     }
 
+    #if DEBUG && targetEnvironment(simulator)
+    private static let session = InstalledPreviewSession(.groceries)
+
+    override func tearDown() {
+        Self.session.finish(testRun)
+        super.tearDown()
+    }
+
+    override class func tearDown() {
+        session.end()
+        super.tearDown()
+    }
+    #endif
+
     private func groceries() throws -> XCUIApplication {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "Uses the iPhone tab bar")
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchEnvironment["HFPreviewAtPlace"] = "1"
         app.launchArguments = ["-HFPreview", "YES", "-HFPreviewAllApps", "YES", "-HFPlace", "groceries"]
+        #if DEBUG && targetEnvironment(simulator)
+        if Self.session.enabled {
+            return try Self.session.open(app, at: "groceries") { fresh in
+                XCTAssertTrue(fresh.buttons["Milk"].firstMatch.existsOrWait(timeout: 15), fresh.debugDescription)
+                XCTAssertTrue(fresh.buttons["Bananas"].firstMatch.exists)
+                let stale = NSPredicate(format: "label IN {'Milk powder', 'Undo'} OR value == 'Pears'")
+                XCTAssertFalse(fresh.descendants(matching: .any).matching(stale).firstMatch.exists)
+            }
+        }
+        #endif
         app.launch()
         XCTAssertTrue(app.buttons["Milk"].firstMatch.existsOrWait(timeout: 15), app.debugDescription)
         return app

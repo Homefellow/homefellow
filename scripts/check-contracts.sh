@@ -15,6 +15,12 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$root"
 
 python3 -I -B -m unittest discover -s scripts/contracts -p "test_*.py"
+python3 -IB tools/verification/mutations/test_mutations.py
+python3 -IB tools/verification/qa/test_qa.py
+python3 -IB tools/verification/impact/test_shadow.py
+python3 -IB tools/verification/learning/test_learn.py
+python3 -IB tools/verification/throughput/test_throughput.py
+python3 -IB tools/verification/test_verify.py
 RUSTUP_AUTO_INSTALL=0 python3 -IB scripts/contracts/dependencies.py
 python3 -I scripts/contracts/clients.py
 python3 -IB scripts/contracts/inventory.py

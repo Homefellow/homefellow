@@ -19,12 +19,24 @@ class Focus(unittest.TestCase):
             ("crates/core/src/calendar/crud.rs", {"booking"}),
             ("crates/core/src/todos.rs", {"booking"}),
             ("crates/core/src/sql.rs", {"schema"}),
+            ("crates/core/src/apply.rs", {"undo", "grocery-sync", "mutations"}),
+            ("crates/sim/tests/all/properties.rs", {"grocery-sync"}),
+            ("tools/verification/model/undo.rs", {"undo"}),
         ]:
             with self.subTest(value=value):
                 self.assertTrue(wanted <= focus.suggestions([value]))
                 self.assertEqual(ci.consumers(value), ci.ALL)
         self.assertEqual(focus.suggestions(["something/unknown"]), {"guards"})
         self.assertEqual(focus.suggestions([]), {"guards"})
+
+    def test_grocery_edit_suggests_the_rust_check_and_keeps_apple_coverage(self):
+        self.assertIn("preview-author", focus.suggestions(["apps/ios/Core/Preview/PreviewRunner.swift"]))
+        path = "apps/ios/Tests/TodayMountedTests.swift"
+        self.assertIn("grocery-sync", focus.suggestions([path]))
+        self.assertEqual(ci.consumers(path), {"ios", "macos", "browser"})
+        with patch.dict("os.environ", HF_GROCERY_TRACE=""):
+            with self.assertRaisesRegex(ValueError, "HF_GROCERY_TRACE"):
+                focus.run("grocery-sync")
 
     def test_cannot_request_irrelevant_work_or_untracked_misspelling(self):
         with self.assertRaisesRegex(ValueError, "not selected"):

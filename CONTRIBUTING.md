@@ -173,6 +173,15 @@ Use `--run` to execute one suggested example. The runner reports each command
 and requires the exact named Rust tests to pass. Check the full PR impact
 separately after a simulated change.
 
+In a trusted checkout, try `scripts/test.sh verify --plan` for focused
+checks, including changed Swift tests and browser specs. Use
+`scripts/test.sh verify --watch` to run them after edits and cancel stale
+work. The [verification guide](tools/verification/README.md) covers setup,
+exit codes and checks that still need a device. Run the
+[shared grocery trip](tools/verification/scenarios/README.md) across the
+simulator, native clients and browser core with
+`scripts/test.sh verify --path tools/verification/scenarios/groceries.json`.
+
 ```sh
 scripts/test.sh focus --path crates/core/src/home/appliance.rs --run rule
 scripts/test.sh focus --path crates/ffi/tests/fixtures/appliance.json --run adapter
@@ -180,6 +189,8 @@ scripts/test.sh focus --path crates/commands/src/home.rs --run contract
 scripts/test.sh focus --path crates/core/src/ask/proposals.rs --run ask-review
 scripts/test.sh focus --path crates/core/src/todos.rs --run booking
 scripts/test.sh focus --path crates/core/src/sql.rs --run schema
+scripts/test.sh focus --path crates/core/src/family_lists.rs --run grocery-sync
+scripts/test.sh focus --path crates/core/src/apply.rs --run undo
 scripts/test.sh focus --path crates/ffi/tests/fixtures/exchanges.json --run android
 scripts/test.sh focus --path apps/apple/Sources/Values/Visit.swift --run apple
 scripts/test.sh focus --path apps/web/ui/entry.ts --run entry
@@ -189,6 +200,26 @@ scripts/test.sh focus --path apps/web/ui/service.tsx --run visit
 The Ask shortcut covers card dates, task inputs and Auto Add in Rust.
 The booking shortcut exercises linking, replacement and retries through the
 command interface. For changes to editors, also run the relevant client tests.
+
+The [grocery check](crates/sim/README.md#replaying-grocery-actions) generates
+offline edits on two devices and shortens failing sequences for replay.
+The [Undo check](tools/verification/model/README.md) explores delivery orders
+on three devices and replays representative histories against real stores.
+Both run on Linux or macOS without an installed app.
+
+When moving a journey out of installed tests, compare what it catches.
+Run the relevant [known regressions](tools/verification/mutations/README.md)
+with `--run mutations` for Rust or `--run preview-author` on an Apple silicon
+Mac. Each uses an isolated copy. Keep device-specific coverage for gestures, the keyboard,
+rotation, permissions and launches. The grocery example runs the same
+[mounted editors](apps/ios/Tests/TodayMountedTests.swift) with a preview and
+a [disposable Rust household](apps/ios/Tests/DevicePairTests.swift).
+
+For [independent QA](tools/verification/qa/README.md), give a second agent
+the requested behavior before sharing implementation details. Keep reports
+private and check their source IDs after the last edit. For a fix, compare
+the same steps before and after. Summarize the observed result and gaps in
+the PR. A report alone cannot verify which build was exercised.
 
 Both browser shortcuts run the locked build, start an isolated loopback
 server and verify one journey in Chromium and WebKit. Follow the WASI and

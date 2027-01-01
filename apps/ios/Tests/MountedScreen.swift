@@ -3,7 +3,7 @@ import UIKit
 import XCTest
 @testable import Homefellow
 
-/// A real SwiftUI shell in the test app. Each journey owns its window and preview household.
+/// A real SwiftUI shell in the test app. Each journey owns its window and household.
 @MainActor
 struct MountedScreen {
     let store: HomeStore
@@ -23,16 +23,59 @@ struct MountedScreen {
 
     static func withTabs(
         width: CGFloat, height: CGFloat = 800, compact: Bool,
+        runner: CoreRunner = PreviewRunner(),
         prepare: @MainActor (HomeStore, Router) async throws -> Void = { _, _ in },
         _ check: @MainActor (MountedScreen) async throws -> Void
     ) async throws {
-        try await withContent(width: width, height: height, compact: compact,
+        try await withContent(width: width, height: height, compact: compact, runner: runner,
                               prepare: prepare, content: { MainTabs() }, check)
     }
+
+    #if DEBUG
+    /// Launch through the same places as the installed previews. Different
+    /// households can reuse the same row IDs within this test process.
+    static func withPreview(
+        _ place: String, compact: Bool, height: CGFloat? = nil,
+        _ check: @MainActor (MountedScreen) async throws -> Void
+    ) async throws {
+        let variant = HomePreview.variant
+        let search = HomeDebug.search, name = HomeDebug.openName, sheet = HomeDebug.pageSheet
+        let setup = AddDebug.setup, query = AddDebug.query
+        let opened = PageWarming.personOpened
+        var ids = Set<RowID>()
+        var previous: [EntityPage] = []
+        defer {
+            HomePreview.variant = variant
+            HomeDebug.search = search
+            HomeDebug.openName = name
+            HomeDebug.pageSheet = sheet
+            AddDebug.setup = setup
+            AddDebug.query = query
+            PageWarming.personOpened = opened
+            PageReadAhead.remove(ids)
+            for page in previous { PageReadAhead.keep(page) }
+        }
+        HomePreview.variant = nil
+        AddDebug.query = nil
+        AddDebug.setup = nil
+        HomeDebug.search = nil
+        HomeDebug.openName = nil
+        HomeDebug.pageSheet = nil
+        let runner = PreviewRunner(input: PreviewInput(place: place, allApps: false))
+        try await withTabs(width: compact ? 390 : 820, height: height ?? (compact ? 800 : 1150),
+                           compact: compact, runner: runner, prepare: { store, router in
+            ids = Set(store.everyone.map(\.id))
+            previous = ids.compactMap { PageReadAhead.page($0) }
+            PageReadAhead.remove(ids)
+            router.go(to: place)
+        }, check)
+    }
+    #endif
 
     /// Mount just the production view under test when navigation is not part of the scenario.
     static func withContent<Content: View>(
         width: CGFloat, height: CGFloat = 800, compact: Bool,
+        runner: CoreRunner = PreviewRunner(),
         prepare: @MainActor (HomeStore, Router) async throws -> Void = { _, _ in },
         @ViewBuilder content: @MainActor () -> Content,
         _ check: @MainActor (MountedScreen) async throws -> Void
@@ -40,11 +83,18 @@ struct MountedScreen {
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap {
             $0 as? UIWindowScene
         }.first { $0.activationState == .foregroundActive })
-        let store = HomeStore(runner: PreviewRunner(), preview: true)
+        // Keep background sync and device preferences off even with a real Rust
+        // runner. The test controls delivery to its disposable second device.
+        let store = HomeStore(runner: runner, preview: true)
         await store.refresh()
         let router = Router()
         try await prepare(store, router)
 
+        // These assertions observe settled content. Keep motion and gesture
+        // tests on the ordinary animation clock outside this window's lifetime.
+        let animations = UIView.areAnimationsEnabled
+        UIView.setAnimationsEnabled(false)
+        defer { UIView.setAnimationsEnabled(animations) }
         let previousInk = StatusBarInk.shared.tabs
         let window = UIWindow(windowScene: scene)
         defer {
@@ -146,6 +196,20 @@ struct MountedScreen {
         return find(foreground)
     }
 
+    /// The accessibility tree can include rows clipped by a scroll view.
+    /// Verify the whole frame fits and a center touch lands in that viewport.
+    func visibleRow(_ row: NSObject?) -> Bool {
+        guard let row, !row.accessibilityTraits.contains(.notEnabled),
+              let coordinates = window.windowScene?.screen.coordinateSpace else { return false }
+        let frame = coordinates.convert(row.accessibilityFrame, to: window)
+        let center = CGPoint(x: frame.midX, y: frame.midY)
+        guard !frame.isEmpty, window.bounds.contains(frame),
+              let hit = window.hitTest(center, with: nil) else { return false }
+        return control(UIScrollView.self) { scroll in
+            hit.isDescendant(of: scroll) && scroll.bounds.contains(scroll.convert(frame, from: window))
+        } != nil
+    }
+
     func button(_ label: String) -> NSObject? {
         element { $0.accessibilityTraits.contains(.button) && $0.accessibilityLabel == label }
     }
@@ -161,7 +225,13 @@ struct MountedScreen {
             return target?.accessibilityTraits.contains(.notEnabled) == false
         }
         let action = try XCTUnwrap(target, file: file, line: line)
-        XCTAssertTrue(action.accessibilityActivate(), "Could not activate \(label)", file: file, line: line)
+        // A navigation bar exposes the control that owns the action and a
+        // second, decorative button. Dispatch once to the owning control.
+        if let control = action as? UIControl, control.allControlEvents.contains(.primaryActionTriggered) {
+            control.sendActions(for: .primaryActionTriggered)
+        } else {
+            XCTAssertTrue(action.accessibilityActivate(), "Could not activate \(label)", file: file, line: line)
+        }
     }
 
     /// Pop the actual stack. The test observes SwiftUI's write back to the router.

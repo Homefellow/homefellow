@@ -47,6 +47,24 @@ for each run. The [client guide](../../docs/clients.md#installed-checks)
 distinguishes simulator checks, shared Apple tests and installed builds.
 The local Debug build alone does not exercise the Release checks.
 
+### Reuse an installed preview between UI tests
+
+On a disposable Debug simulator, set `TEST_RUNNER_HF_GROCERY_SESSION=1`
+for the iPhone grocery journeys or `TEST_RUNNER_HF_HOUSEHOLD_SESSION=1`
+for compatible Household journeys. These are test runner settings. Omit
+both for a separate launch per test. Run the same selectors in both modes
+when changing the fixtures or the reset logic.
+
+Each eligible test still drives the installed app. The first one launches
+it. Later tests request a fresh in-memory household, store, router and
+view hierarchy. The runner waits for the new route and generation to
+mount. A missing reply or unexpected exit fails the test. A failed test
+or an incompatible launch ends the session.
+
+Keep real launches for startup, persistence, links, authentication,
+accessibility settings and rotation. Run new routes separately until
+their fixtures have been checked in isolation and in a different order.
+
 ## A build for real phones
 
 Physical devices need a suitable signing identity and provisioning

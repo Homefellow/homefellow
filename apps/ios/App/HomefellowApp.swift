@@ -11,7 +11,12 @@ import SwiftUI
 @MainActor
 @Observable
 final class AppModel {
+    #if DEBUG && targetEnvironment(simulator)
+    // Only the opt-in installed preview tests can replace the in-memory household.
+    fileprivate(set) static var shared = AppModel()
+    #else
     static let shared = AppModel()
+    #endif
 
     let store: HomeStore
     private(set) var router = Router()
@@ -32,6 +37,8 @@ final class AppModel {
         store.showMergeUndo = { [weak self] text, undo in self?.router.show(text, undo: undo) }
         store.accessDidChange = { [weak self] in
             guard let self else { return }
+            // The old tab view may be replaced before its change observer runs.
+            PageReadAhead.clear()
             router = Router()
             HomeNav.shared.clearAdditions()
             HomeNav.shared.formKind = nil
@@ -85,7 +92,8 @@ final class AppModel {
                 NSLog("Homefellow: setting the Riveras up failed: %@", String(describing: error))
             }
         }
-        if let place = options.place {
+        let preview = store.core.runner as? PreviewRunner
+        if let place = preview?.input.place ?? options.place {
             router.go(to: place)
             // For an installed preview test, start the stack on the requested page.
             // The normal deferred lookup in HomeScreen still handles an unread list.
@@ -116,7 +124,16 @@ struct AppRoot: View {
     @ViewBuilder private var content: some View {
         if LaunchOptions.current.preparePreview {
             ZStack {
-                if !preparingPreview { RootView() }
+                if !preparingPreview {
+                    RootView()
+                        #if targetEnvironment(simulator)
+                        .onAppear {
+                            guard let session = InstalledPreviewSession.current else { return }
+                            // Publish after the root has mounted, not from the task that creates it.
+                            DispatchQueue.main.async { session.ready(app) }
+                        }
+                        #endif
+                }
             }
         } else {
             RootView()
@@ -280,6 +297,9 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         window.rootViewController = root
         StatusBarInk.shared.attach(root)
         self.window = window
+        #if DEBUG && targetEnvironment(simulator)
+        InstalledPreviewSession.current?.window = window
+        #endif
         window.makeKeyAndVisible()
         for context in options.urlContexts { Incoming.open(context.url, store: app.store, router: app.router) }
         for activity in options.userActivities { self.scene(scene, continue: activity) }
@@ -303,6 +323,95 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     func sceneWillEnterForeground(_ scene: UIScene) { AppModel.shared.phaseChanged(to: .inactive) }
     func sceneDidEnterBackground(_ scene: UIScene) { AppModel.shared.phaseChanged(to: .background) }
 }
+
+#if DEBUG && targetEnvironment(simulator)
+/// The UI runner supplies a fresh name on launch. No listener in an ordinary preview,
+/// a device build or a real household. Darwin notifications carry no household data.
+@MainActor
+private final class InstalledPreviewSession {
+    /// No arbitrary routes, launch settings, empty household, authentication or persistence cases.
+    private enum Fixture: String, CaseIterable {
+        case groceries, home
+        case dog = "add-dog", fridge = "add-fridge-remind"
+        case search = "home-search-furnace", furnace = "page-furnace", honda = "page-honda"
+        case biscuit = "page-biscuit-service"
+
+        var allApps: Bool { self == .groceries }
+    }
+
+    static let current: InstalledPreviewSession? = {
+        let options = LaunchOptions.current
+        let store = AppModel.shared.store
+        guard options.preparePreview, !options.previewEmpty, options.seedMailbox == nil,
+              store.isPreview, let runner = store.core.runner as? PreviewRunner,
+              let fixture = Fixture(rawValue: runner.input.place ?? ""), runner.input.allApps == fixture.allApps,
+              !fixture.allApps || UIDevice.current.userInterfaceIdiom == .phone else { return nil }
+        let key = fixture == .groceries ? "HF_GROCERY_SESSION_ID" : "HF_HOUSEHOLD_SESSION_ID"
+        guard let id = ProcessInfo.processInfo.environment[key], UUID(uuidString: id) != nil else { return nil }
+        return InstalledPreviewSession(id: id, initial: fixture)
+    }()
+
+    weak var window: UIWindow?
+    private let name: String
+    private var generation = 0
+    private var loading = true
+
+    private init(id: String, initial: Fixture) {
+        name = "org.homefellow.preview.\(id)"
+        // The process keeps its own set of launch flags and a fixed list of compatible fixtures.
+        for fixture in Fixture.allCases where fixture.allApps == initial.allApps {
+            let request = "\(name).reset.\(fixture.rawValue)"
+            CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(), nil, { _, _, key, _, _ in
+                guard let key else { return }
+                let request = key.rawValue as String
+                DispatchQueue.main.async { InstalledPreviewSession.current?.reset(request) }
+            }, request as CFString, nil, .deliverImmediately)
+        }
+    }
+
+    private func reset(_ request: String) {
+        let old = AppModel.shared
+        guard !loading, old.store.isPreview, let window, window.isKeyWindow,
+              let previous = old.store.core.runner as? PreviewRunner,
+              let fixture = Fixture.allCases.first(where: { request == "\(name).reset.\($0.rawValue)" }),
+              fixture.allApps == previous.input.allApps else { return }
+        loading = true
+        generation += 1
+        window.endEditing(true)
+        window.rootViewController?.dismiss(animated: false)
+        window.rootViewController = nil
+        // Clear the same household-scoped caches as an access change. Replace both
+        // the preview runner and the view tree, including drafts and navigation.
+        old.store.accessDidChange?()
+        // Debug launch instructions can outlive an interrupted sheet or a deferred page push.
+        HomeDebug.search = nil
+        HomeDebug.openName = nil
+        HomeDebug.pageSheet = nil
+        HomeDebug.addName = nil
+        HomeDebug.addKind = nil
+        HomeDebug.addMore = false
+        AddDebug.query = nil
+        AddDebug.setup = nil
+        let input = PreviewInput(place: fixture.rawValue, allApps: fixture.allApps)
+        let app = AppModel(store: HomeStore(runner: PreviewRunner(input: input), preview: true))
+        AppModel.shared = app
+        app.phaseChanged(to: old.phase)
+        StatusBarInk.shared.launch = true
+        StatusBarInk.shared.tabs = nil
+        let root = AppRootController(rootView: AppRoot(app: app))
+        window.rootViewController = root
+        StatusBarInk.shared.attach(root)
+    }
+
+    func ready(_ app: AppModel) {
+        guard loading, app === AppModel.shared, app.store.isPreview,
+              let runner = app.store.core.runner as? PreviewRunner, let place = runner.input.place else { return }
+        loading = false
+        let reply = CFNotificationName(rawValue: "\(name).ready.\(generation).\(place)" as CFString)
+        CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(), reply, nil, nil, true)
+    }
+}
+#endif
 
 /// What the app was launched with. In debug builds only: `-HFPreview YES` (or `-HFDemoFamily YES`, the demo videos'
 /// name for it) uses the Riveras in memory (no mailbox; `-HFPreviewEmpty YES` a phone with no household),

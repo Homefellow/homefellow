@@ -92,7 +92,7 @@ def swift_only(base, candidate):
 
 
 @contextmanager
-def workspace(warm):
+def workspace(warm, *, cache_name="ios-proof"):
     if not warm:
         with tempfile.TemporaryDirectory(prefix="ios-proof-") as tmp:
             yield Path(tmp)
@@ -100,7 +100,7 @@ def workspace(warm):
 
     # A stable source path keeps Rust's path-remapping flags stable. Only Cargo
     # outputs persist. An existing work directory (even after a crash) is busy.
-    cache = Path.cwd() / ".homefellow/ios-proof"
+    cache = Path.cwd() / ".homefellow" / cache_name
     if cache.resolve() != cache:
         raise ProofError("unsafe-cache")
     marker = cache / ".proof-cache-v1"
@@ -121,7 +121,7 @@ def workspace(warm):
         shutil.rmtree(work)
 
 
-def classify(test, sources, code, tree, summary, *, source_paths=()):
+def classify(test, sources, code, tree, summary, *, source_paths=(), required_assertion=None):
     """Only one execution, with agreement across the exit status and both xcresult views."""
     target, case = test.split("/", 1)
     nodes = []
@@ -188,6 +188,8 @@ def classify(test, sources, code, tree, summary, *, source_paths=()):
         call = r"XCTAssert(?:True)?" if kind == "XCTAssertTrue" else kind
         if line > len(lines):
             return "wrong-source"
+        if required_assertion is not None and (file, line) != required_assertion:
+            return "wrong-assertion"
         source = lines[line - 1]
         if kind == "XCTAssertEqualWithAccuracy" and re.search(r"\bXCTAssertEqual\s*\(.*\baccuracy\s*:", source):
             call = "XCTAssertEqual"
@@ -207,7 +209,7 @@ def classify(test, sources, code, tree, summary, *, source_paths=()):
     return "assertion"
 
 
-def run(root, cargo, args, incremental, leg):
+def run(root, cargo, args, incremental, leg, *, required_assertion=None):
     app = root / "apps/ios"
     env = {key: os.environ[key] for key in ("PATH", "HOME", "USER", "TMPDIR", "DEVELOPER_DIR",
                                            "CARGO_HOME", "RUSTUP_HOME") if key in os.environ}
@@ -249,7 +251,8 @@ def run(root, cargo, args, incremental, leg):
         try:
             sources = {p.name: (root / p).read_text().splitlines() for p in args.source}
             return classify(args.test, sources, code, read("tests"), read("summary"),
-                            source_paths={str(root / p) for p in args.source})
+                            source_paths={str(root / p) for p in args.source},
+                            required_assertion=required_assertion)
         except (ValueError, KeyError, TypeError, AttributeError, subprocess.CalledProcessError):
             return "invalid-result"
 

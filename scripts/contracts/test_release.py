@@ -33,6 +33,8 @@ class FullRun(unittest.TestCase):
                 ({"RUNS": "1"}, "Unset RUNS"),
                 ({"HOMEFELLOW_SEED": "1"}, "Unset HOMEFELLOW_SEED"),
                 ({"HOMEFELLOW_ROUGH_RUNS": "0"}, "Unset HOMEFELLOW_ROUGH_RUNS"),
+                ({"HF_GROCERY_CASES": "1"}, "Unset HF_GROCERY_CASES"),
+                ({"HF_GROCERY_TRACE": ""}, "Unset HF_GROCERY_TRACE"),
                 ({}, "Required check unavailable: shellcheck"),
             ]:
                 with self.subTest(limits=limits):

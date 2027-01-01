@@ -289,12 +289,18 @@ final class AccessChangeTests: XCTestCase {
         let app = AppModel(store: store)
         await store.refresh()
         let old = app.router
+        let person = try XCTUnwrap(store.lists.people.first?.id)
+        let cached = try await store.read { [today = store.today] in try await $0.entityPage(person, today: today) }
+        PageReadAhead.keep(cached)
+        defer { PageReadAhead.remove([person]) }
+        XCTAssertNotNil(PageReadAhead.page(person))
         old.openApp(.lists, detail: [.list(ListRoute(id: "personal"))])
         old.sheet = .settings
         old.show("Private list changed", undo: { XCTFail("Retired undo ran") })
         await tablet.set(screen: true)
         await store.refresh()
         XCTAssertFalse(old === app.router)
+        XCTAssertNil(PageReadAhead.page(person), "The previous person's detail survived replacement of the tab view")
         XCTAssertTrue(app.router.morePaths.isEmpty)
         XCTAssertNil(app.router.sheet)
         XCTAssertNil(app.router.note)

@@ -1024,6 +1024,21 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           CI_NEEDS: ${{ toJSON(needs) }}
         run: python3 -I scripts/contracts/ci.py verify
+      # Observe potential omissions even on a failed attempt. The required
+      # verification above and the jobs it checks never read this report.
+      - name: Compare proposed dependencies with actual PR results
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          CI_NEEDS: ${{ toJSON(needs) }}
+        run: |
+          if report=$(printf '%s' "$CI_NEEDS" | timeout 10s python3 -IB tools/verification/impact/shadow.py \
+            --base "$PR_BASE" --head "$GITHUB_SHA" --needs -); then
+            echo '### Advisory test selection' >> "$GITHUB_STEP_SUMMARY"
+            printf '\n    %s\n' "$report" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning::Advisory comparison unavailable. No checks were omitted."
+          fi
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         with:

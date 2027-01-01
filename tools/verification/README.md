@@ -1,0 +1,95 @@
+# Get feedback while editing
+
+In a trusted development checkout, start from the [contributor setup](../../CONTRIBUTING.md#select-checks)
+and Python 3.11 or later. Inspect the plan before opting into a long run.
+
+```sh
+scripts/test.sh verify --plan
+scripts/test.sh verify --status
+scripts/test.sh verify --watch
+scripts/test.sh verify --path apps/web/tests/selections.spec.ts
+scripts/test.sh verify --path tools/verification/scenarios/groceries.json
+```
+
+Use `just watch` for the same foreground loop. Stop it with Ctrl+C.
+An owner-configured T3 project can launch the loop on worktree creation.
+In that setup use the project verification terminal for live output.
+The repository installs no hooks. Only one watcher can hold the worktree
+lock. Use `--status` in the same worktree to check the recorded result
+against the current checkout. A stopped watcher, a clean tree or work in
+progress returns 2. A stale result returns 3. A current pass returns 0.
+
+The comparison
+starts at HEAD and stays there across commits. Pass `--base COMMIT` to
+include earlier work. Without `--watch`, repeat `--path` to simulate a
+specific set of tracked or new, non-ignored files. Omit it to check the
+whole diff, including staged and unstaged changes.
+
+After a short quiet period, the loop selects checks, runs them in order
+and stops at the first failure. A change to HEAD, file names, modes or
+contents cancels obsolete local processes and discards their results.
+The next quiet version gets a fresh plan. A remote job can take longer to
+release its simulator. Any unmapped path makes an otherwise passing plan
+incomplete. Choose broader checks with `scripts/test.sh focus`.
+
+Owner automation can opt into the [failure inbox](learning/README.md)
+and [timing records](throughput/README.md) with `HF_VERIFY_LEARN=1` and
+`HF_VERIFY_METRICS=1`. Check the inbox with
+`python3 -IB tools/verification/learning/learn.py inbox --replay`.
+Confirm the cause before recording a defect or changing a recommendation.
+Use an existing trusted project launcher for device work. If it declines
+the checkout, leave the trust decision to the owner.
+
+| One-shot exit | Meaning |
+| --- | --- |
+| 0 | Selected checks passed or the requested dry run printed a plan |
+| 1 | Failure or setup error |
+| 2 | Incomplete selection, missing proof, unavailable helper or invalid options |
+| 3 | Source changed during verification |
+
+A local pass covers only the selected tests. Read the unmapped paths even
+when other tests pass. Required CI still checks the complete PR. The
+[dependency comparison](impact/README.md) can report proposed omissions
+and missed failures without dropping a single job.
+
+## How it selects work
+
+- Run [focused checks](../../scripts/contracts/focus.py) for mapped Rust,
+  Android, Swift package and web edits. Run [mutation experiments](mutations/README.md)
+  explicitly. They build private variants.
+- A changed browser spec runs on Chromium and WebKit after a fresh
+  [web build](../../apps/web/README.md#run-it). A changed iOS test file
+  selects its XCTest methods. Only edits confined to recognized method
+  bodies can select fewer methods. Explicit file requests select the whole
+  suite. Some screen edits select related mounted tests.
+- A [confirmed failure](learning/README.md) can move a relevant check to
+  the front or add one. Inspect the failure, then confirm the repaired case
+  with a separate passing log. Raw logs stay private.
+- The [shared grocery trip](scenarios/README.md) exercises SQLite, two
+  native clients and the browser WebAssembly client. It needs cached Cargo
+  dependencies, the browser build tools and a loopback mailbox.
+- For behavior changes, check whether [independent QA](qa/README.md) already
+  has the request. Verify the evidence on the same source before handoff.
+  A fix needs the same failing exercise on the old revision and a pass on
+  the candidate.
+
+An owner's T3 installation can also alert the active implementation agent
+when local verification or QA fails. Check the current result even when
+there was no alert. The repository watcher runs independently of T3 and
+never sends messages or starts agents.
+
+## Optional iOS checks
+
+Only in a trusted local checkout, supply `--ios-runner /absolute/path/to/ios.py`
+to use a separately installed development helper outside the repository.
+This opts into sending a snapshot of edits to tracked files to that helper's
+build host. Commit new build inputs locally first. Without the helper, iOS
+checks remain pending and other checks can still run. Never use this option
+on an outside submission or on a CI worker.
+
+The interface is `python3 -IBu /absolute/path/to/ios.py focus phone TARGET/SUITE/METHOD ... --snapshot`.
+The device can also be `tablet`. The helper must check every requested
+identifier, reject skips, duplicates and unexpected results, and release its
+isolated device. The loop requires a successful exit and a single summary
+of the form `Verified focused cases only {'Passed': 4} in ...` with the
+requested count. A local check exercises each case on one supported device.

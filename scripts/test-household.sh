@@ -32,6 +32,7 @@ if [[ $tier == extended ]]; then
 fi
 cargo build --locked "${packages[@]}"
 python3 -IB tools/harness/mixed.py "${prior[@]}"
+python3 -IB tools/verification/scenarios/groceries.py -v
 python3 -IB tools/harness/stars.py --candidate "$cli" --peer "$cli" --mailbox "$mailbox"
 if [[ $tier == extended ]]; then
     python3 -IB tools/harness/mixed.py "${extra[@]}" "${prior[@]}"

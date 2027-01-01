@@ -5,6 +5,45 @@ import XCTest
 
 @MainActor
 final class TodayMountedTests: XCTestCase {
+    func testChangingTodayPresetsSavesAndReloadsTheSchedule() async throws {
+        let previous = TodayLook.store
+        defer {
+            TodayLook.store = previous
+            TodayModel.accessChanged()
+        }
+        let runner = PreviewRunner(input: PreviewInput(place: "today", allApps: true))
+        let isPad = UIDevice.current.userInterfaceIdiom == .pad
+        try await MountedScreen.withTabs(width: isPad ? 1194 : 390, compact: !isPad, runner: runner) { screen in
+            @MainActor func choose(_ label: String, preset: String, variant: String) async throws {
+                try await screen.activate("Customize Today")
+                try await screen.wait(for: "Missing \(label) preset") { screen.button(prefix: label) != nil }
+                let choice = try XCTUnwrap(screen.button(prefix: label))
+                XCTAssertTrue(choice.accessibilityActivate(), label)
+                try await screen.wait(for: "\(label) was not selected") {
+                    screen.button(prefix: label)?.accessibilityTraits.contains(.selected) == true
+                }
+                try await screen.activate("Save")
+                try await screen.wait(for: "Save did not return to Today") { screen.button("Customize Today") != nil }
+                let board = try await screen.store.read { try await $0.todayBoard() }
+                XCTAssertEqual(board.preset, preset)
+                XCTAssertEqual(board.activeWidgets.first { $0.id == "schedule" }?.variant, variant)
+            }
+
+            try await screen.wait(for: "The initial timeline is missing tomorrow") {
+                screen.element { $0.accessibilityLabel == "Tomorrow" } != nil
+            }
+            try await choose("By person", preset: "nori", variant: "person")
+            try await screen.wait(for: "Sam's schedule column did not replace the timeline") {
+                screen.element { $0.accessibilityLabel == "Tomorrow" } == nil &&
+                    screen.element { $0.accessibilityLabel == "Sam" && !$0.accessibilityTraits.contains(.button) } != nil
+            }
+            try await choose("3-day", preset: "skylight", variant: "threeday")
+            try await screen.wait(for: "Missing three-day schedule after changing presets") {
+                screen.element { $0.accessibilityLabel == "Next 3 days" } != nil
+            }
+        }
+    }
+
     /// A keyboard can shrink the scroll viewport below the grid's stacking threshold.
     /// Replacing the editing column at that point dismisses the keyboard mid-entry.
     func testEditingKeepsTheGroceryColumnUntilTheWindowChangesWidth() async throws {
@@ -40,9 +79,13 @@ final class TodayMountedTests: XCTestCase {
         }
     }
 
-    /// Exercise the real Today tile and its revision-driven reads, including the
-    /// handoff between the editor and the preview household after pressing Return.
     func testHidingAndRestoringTheGroceryCardKeepsTheDraftAndSubmitsItOnce() async throws {
+        try await Self.submitGroceryDraft(runner: PreviewRunner(), revised: "Rivera picnic apples and pears")
+    }
+
+    /// Exercise the same Today and Lists editors against the preview and a
+    /// joined Rust device, including the handoff after pressing Return.
+    static func submitGroceryDraft(runner: CoreRunner, revised: String) async throws {
         let visible = TodayBoard(preset: nil, widgets: [
             WidgetPlacement(id: "groceries", on: true, variant: "list", size: .medium)
         ])
@@ -56,8 +99,8 @@ final class TodayMountedTests: XCTestCase {
             TodayLook.store = previous
             TodayModel.accessChanged()
         }
-        try await MountedScreen.withTabs(width: 375, compact: true, prepare: { store, _ in
-            try await store.changeApp(.lists, enabled: true)
+        try await MountedScreen.withTabs(width: 375, compact: true, runner: runner, prepare: { store, _ in
+            if !store.listsEnabled { try await store.changeApp(.lists, enabled: true) }
             try await store.change { try await $0.setTodayBoard(board: visible) }
             store.listDraft(ListsLook.groceries).text = item
         }) { screen in
@@ -72,9 +115,24 @@ final class TodayMountedTests: XCTestCase {
                 screen.editor(text: item) == nil
             }
             XCTAssertEqual(draft.text, item)
+
+            // While the card is hidden only Lists can display the shared draft.
+            // Returning to Today must pick up later edits, even if Lists stays mounted.
+            screen.router.openApp(.lists, detail: [.list(ListRoute(id: before.id))])
+            try await screen.wait(for: "Lists lost the hidden card's draft") {
+                screen.editor(text: item, requireHit: true) != nil
+            }
+            draft.text = revised
+            try await screen.wait(for: "Lists did not show the revised draft") {
+                screen.editor(text: revised, requireHit: true) != nil
+            }
+            screen.router.tapTab(.today)
+            try await screen.wait(for: "The Lists editor stayed visible on Today") {
+                screen.router.place == .today && screen.editor(text: revised) == nil
+            }
             try await store.change { try await $0.setTodayBoard(board: visible) }
             try await screen.wait(for: "Restored card lost its editable draft") {
-                screen.editor(text: item, requireHit: true) != nil
+                screen.editor(text: revised, requireHit: true) != nil
             }
             let revision = store.revision
             draft.text += "\n"
@@ -83,7 +141,9 @@ final class TodayMountedTests: XCTestCase {
             }
             let after = try await store.read { try await $0.familyList(nil) }
             XCTAssertEqual(after.toGet.count, before.toGet.count + 1)
-            XCTAssertEqual(after.toGet.filter { $0.text == item }.count, 1)
+            XCTAssertEqual(after.toGet.filter { $0.text == revised }.count, 1)
+            XCTAssertFalse(after.toGet.contains { $0.text == item })
+            XCTAssertEqual(after.toGet.first { $0.text == revised }?.added?.person, store.me)
             XCTAssertTrue(draft.unsent.isEmpty)
         }
     }

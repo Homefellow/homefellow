@@ -104,6 +104,17 @@ class Results(unittest.TestCase):
         case["nodeIdentifier"] = "OtherTests/testDraft()"
         self.assertEqual(result(), "wrong-test")
 
+    def test_targeted_mutations_require_the_exact_assertion_even_in_the_same_test(self):
+        tree, summary, case = evidence(True)
+        sources = {SOURCE.name: [*SOURCES[SOURCE.name], 'XCTAssertEqual(other, "new")']}
+
+        def result():
+            return ios_proof.classify(TEST, sources, 65, tree, summary, required_assertion=(SOURCE.name, 4))
+
+        self.assertEqual(result(), "assertion")
+        case["children"][0]["name"] = f"RegressionTests.swift:7: {FAILURE}"
+        self.assertEqual(result(), "wrong-assertion")
+
     def test_bare_failed_message_requires_an_explicit_xctfail_on_that_line(self):
         tree, summary, case = evidence(True)
         case["children"][0]["name"] = "RegressionTests.swift:4: failed - example"

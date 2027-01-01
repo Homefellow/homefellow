@@ -116,18 +116,23 @@ native test suites and simulator behavior.
 
 The app-hosted tests exercise real SwiftUI views in one simulator process.
 Use `MountedScreen.withTabs` for navigation, Undo and changes of household
-member. Use `MountedScreen.withContent` to mount a single production view,
+member. Use `MountedScreen.withPreview` to open a named Household preview
+and restore its shared page cache and launch settings after the test.
+Use `MountedScreen.withContent` to mount a single production view,
 such as the event editor or an appliance form. Each check gets a fresh
 window, preview household and router. Wait for the intended visible state
 and check the resulting draft or saved record. Keep the installed UI tests
-for gestures, the system keyboard, rotation, prompts and app restarts.
+for gestures, the system keyboard, rotation, device authentication and app
+restarts. Mounted checks use settled views with UIKit animations disabled.
 
 Use `try await screen.activate("Save now")` for a SwiftUI button that the
 frontmost view exposes to UIKit. The host enables accessibility, finds the
 enabled button and invokes its action once. Wait for the result with
 `screen.wait` and look up controls again after each change. A successful
-activation does not test where a touch would land. Some SwiftUI scroll
-views expose no children here. Keep those checks in the installed suite.
+activation does not test where a touch would land. Keep physical hit tests
+for controls that can be clipped or obscured. The simulator harness enables
+app accessibility before XCTest starts so SwiftUI scroll views expose their
+children even when the mounted suite runs by itself.
 
 When moving a journey, check what the installed tests still exercise. For
 example, General Add tests can check the saved record and navigation in
@@ -145,6 +150,9 @@ text length and Dynamic Type. Omit it for the standard cases.
 ```sh
 (
   set -eu
+  xcrun simctl bootstatus "${SIMULATOR_UDID:?}" -b
+  xcrun simctl spawn "$SIMULATOR_UDID" defaults write com.apple.Accessibility \
+    ApplicationAccessibilityEnabled -bool true
   cd apps/ios
   xcodegen generate --quiet
   set --

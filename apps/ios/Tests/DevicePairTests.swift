@@ -383,6 +383,48 @@ final class DevicePairTests: XCTestCase {
         _ = try await second.sync()
     }
 
+    @MainActor
+    func testGroceryDraftPreservesCreditAcrossSyncAndUndo() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let (sam, jo, status) = try await makePair(in: root, setupMailbox: true)
+        let author = try XCTUnwrap(status.person)
+        let words = "Rivera picnic apples and pears"
+
+        #if os(iOS)
+        try await TodayMountedTests.submitGroceryDraft(runner: jo.runner, revised: words)
+        #else
+        let store = HomeStore(runner: jo.runner, preview: true)
+        await store.refresh()
+        let groceries = try await jo.familyList()
+        let draft = store.listDraft(groceries.id)
+        draft.text = words
+        try await store.saveItem(XCTUnwrap(draft.take()), from: draft)
+        #endif
+        let local = try await jo.familyList()
+        XCTAssertEqual(local.toGet.map(\.text), [words])
+        let item = try XCTUnwrap(local.toGet.first)
+        XCTAssertEqual(item.added?.person, author)
+        let offline = try await sam.familyList()
+        XCTAssertTrue(offline.toGet.isEmpty)
+
+        // Delivery, including a second round, preserves the original item and author.
+        try await deliver(jo, to: sam)
+        try await deliver(jo, to: sam)
+        let received = try await sam.familyList()
+        XCTAssertEqual(received.toGet, [item])
+
+        let tick = try await sam.tickListItem(item.id, ticked: true)
+        try await deliver(sam, to: jo)
+        let checked = try await jo.familyList()
+        XCTAssertEqual(checked.ticked.map(\.id), [item.id])
+        try await sam.undo(XCTUnwrap(tick.entry))
+        try await deliver(sam, to: jo)
+        let restored = try await jo.familyList()
+        XCTAssertTrue(restored.ticked.isEmpty)
+        XCTAssertEqual(restored.toGet, [item])
+    }
+
     func testSpentChoreStarsStaySpentAcrossChildMergeAndUndo() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }

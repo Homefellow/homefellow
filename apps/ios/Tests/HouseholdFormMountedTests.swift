@@ -73,6 +73,115 @@ final class HouseholdFormMountedTests: XCTestCase {
             XCTAssertEqual(screen.router.sheet, .catalog(.appliance(kind: "furnace", brand: nil), subject: nil))
         }
     }
+
+    func testFamilyCanShowEveryoneWithoutSwiping() async throws {
+        try await MountedScreen.withPreview("home", compact: true) { screen in
+            try await screen.wait(for: "The family row did not offer expansion") {
+                screen.button(prefix: "Show all (") != nil
+            }
+            let collapsed = try XCTUnwrap(screen.button(prefix: "Show all (")?.accessibilityLabel)
+            try await screen.activate(collapsed)
+            try await screen.wait(for: "Biscuit is out of reach in the expanded family") {
+                screen.button("Show less") != nil && screen.visibleRow(self.row("Biscuit", in: screen))
+            }
+            try await screen.activate("Show less")
+            try await screen.wait(for: "The family row stayed expanded") {
+                screen.button(collapsed) != nil && screen.button("Show less") == nil
+            }
+        }
+    }
+
+    func testChangingOnlyTheFiltersLocationCanBeCancelledAndUndone() async throws {
+        try await MountedScreen.withPreview("page-furnace", compact: false, height: 1400) { screen in
+            let id = try XCTUnwrap(screen.store.lists.appliances.first { $0.make == "Carrier" }?.id)
+            let today = screen.store.today
+            @MainActor func checkLocation(_ expected: String) async throws {
+                try await screen.wait(for: "Expected filter location \(expected)") {
+                    screen.button("Filter location, " + expected) != nil
+                }
+                XCTAssertNotNil(screen.button("16 × 25 × 1"))
+                let page = try await screen.store.read { try await $0.entityPage(id, today: today) }
+                XCTAssertEqual(page.typed.first { $0.id == "filter_location" }?.value.text, expected)
+                XCTAssertEqual(page.typed.first { $0.id == "filter_size" }?.value.text, "16 × 25 × 1")
+            }
+            try await screen.wait(for: "Missing the furnace, its provider or maintenance action") {
+                screen.button(prefix: "River Heating") != nil && screen.button("Log maintenance") != nil
+            }
+            let provider = try XCTUnwrap(screen.button(prefix: "River Heating"))
+            let log = try XCTUnwrap(screen.button("Log maintenance"))
+            XCTAssertEqual(provider.accessibilityLabel?.components(separatedBy: "River Heating").count, 2)
+            XCTAssertLessThan(provider.accessibilityFrame.minY, log.accessibilityFrame.minY)
+            for action in ["Cancel", "Save"] {
+                if UIDevice.current.userInterfaceIdiom == .pad {
+                    try await screen.wait(for: "Filter location is out of reach") {
+                        screen.visibleRow(screen.button("Filter location, Hall closet"))
+                    }
+                }
+                try await screen.activate("Filter location, Hall closet")
+                try await screen.activate("Return grille")
+                try await screen.wait(for: "The location choice did not reach the editor") {
+                    screen.editor(text: "Return grille") != nil
+                }
+                try await screen.activate(action)
+                try await checkLocation(action == "Cancel" ? "Hall closet" : "Return grille")
+            }
+            XCTAssertNotNil(screen.element { $0.accessibilityLabel == "Carrier, in the basement." })
+            try await screen.activate("Undo")
+            try await checkLocation("Hall closet")
+            XCTAssertNotNil(screen.element { $0.accessibilityLabel == "Last changed · August 2025" })
+        }
+    }
+
+    func testCancellingRenewalAndExpandedPolicyLinksKeepsTheOriginalCoverage() async throws {
+        let compact = UIDevice.current.userInterfaceIdiom != .pad
+        try await MountedScreen.withPreview("page-policy", compact: compact, height: 1400) { screen in
+            try await screen.wait(for: "Missing the renewal month") {
+                screen.visibleRow(self.row("April 2027", in: screen))
+            }
+            let renewal = try XCTUnwrap(self.row("April 2027", in: screen))
+            XCTAssertTrue(renewal.accessibilityActivate())
+            try await screen.wait(for: "April did not open the renewal editor") {
+                screen.control(UINavigationBar.self) { $0.topItem?.title == "Next renewal" } != nil
+            }
+            try await screen.activate("Cancel")
+            try await screen.wait(for: "Cancelling the renewal did not restore the masked policy") {
+                self.row("••••4471", in: screen) != nil
+            }
+            try await screen.activate("Link to policy")
+            try await screen.wait(for: "Missing the empty coverage matches") {
+                screen.button("Show all records") != nil &&
+                    screen.element { $0.accessibilityLabel == "No other matches for this coverage." } != nil
+            }
+            XCTAssertNil(self.row("The whole household", in: screen), "Car insurance offered household coverage")
+            try await screen.activate("Show all records")
+            try await screen.wait(for: "Show all records did not offer household coverage") {
+                self.row("The whole household", in: screen) != nil
+            }
+            try await screen.activate("Cancel")
+            try await screen.wait(for: "Cancelling the link did not restore the masked policy") {
+                self.row("••••4471", in: screen) != nil && screen.button(prefix: "The Honda") != nil
+            }
+            let policyPath = screen.router.homePath
+            let honda = try XCTUnwrap(screen.store.lists.vehicles.first { $0.name == "The Honda" })
+            let link = try XCTUnwrap(screen.button(prefix: "The Honda"))
+            XCTAssertTrue(link.accessibilityActivate())
+            try await screen.wait(for: "Cancelling the editors broke navigation to the insured vehicle") {
+                screen.router.homePath == policyPath + [.page(honda.id)] &&
+                    screen.element { $0.accessibilityLabel == honda.name && !$0.accessibilityTraits.contains(.button) } != nil
+            }
+            try screen.back()
+            try await screen.wait(for: "Back did not restore the masked policy after cancellation") {
+                screen.router.homePath == policyPath && self.row("••••4471", in: screen) != nil
+            }
+            XCTAssertNotNil(self.row("April 2027", in: screen))
+            XCTAssertNil(self.row("The whole household", in: screen))
+            XCTAssertNil(self.row("RIV", in: screen))
+        }
+    }
+
+    private func row(_ text: String, in screen: MountedScreen) -> NSObject? {
+        screen.element { $0.accessibilityTraits.contains(.button) && $0.accessibilityLabel?.contains(text) == true }
+    }
     #endif
 
     func testFilterSwitchOptsInOnlyForTheDisplayedAppliance() async throws {

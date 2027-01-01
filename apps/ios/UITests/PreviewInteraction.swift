@@ -109,3 +109,72 @@ extension XCUIElement {
         }
     }
 }
+
+#if DEBUG && targetEnvironment(simulator)
+/// A suite may keep its process while asking for a new preview runner, model and view tree.
+/// A failed handoff must fail the test. Never hide a crash by silently launching again.
+final class InstalledPreviewSession {
+    enum Group: String {
+        case groceries = "HF_GROCERY_SESSION"
+        case household = "HF_HOUSEHOLD_SESSION"
+    }
+
+    private enum Failure: Error {
+        case unexpectedExit(String)
+        case missingReply(String, Int)
+    }
+
+    private let flag: String
+    private var active: (app: XCUIApplication, id: String, generation: Int)?
+    private var used = false
+
+    init(_ group: Group) { flag = group.rawValue }
+
+    var enabled: Bool { ProcessInfo.processInfo.environment[flag] == "1" }
+
+    func finish(_ run: XCTestRun?) {
+        defer { used = false }
+        // A skip for the other device didn't launch anything.
+        if run?.totalFailureCount != 0 || (!used && run?.skipCount == 0) { end() }
+    }
+
+    func end() { active = nil }
+
+    func open(_ configured: XCUIApplication, at place: String,
+              verify: (XCUIApplication) throws -> Void = { _ in }) throws -> XCUIApplication {
+        let previous = active
+        active = nil
+        let app = previous?.app ?? configured
+        let id = previous?.id ?? UUID().uuidString
+        let generation = (previous?.generation ?? -1) + 1
+        let name = "org.homefellow.preview.\(id)"
+        let center = CFNotificationCenterGetDarwinNotifyCenter()
+        let reply = "\(name).ready.\(generation).\(place)"
+        // Register before launch. Forward the generation-specific reply to XCTest
+        // without passing any Swift object pointers through the C callback.
+        let ready = XCTNSNotificationExpectation(name: Notification.Name(reply))
+        CFNotificationCenterAddObserver(center, nil, { _, _, key, _, _ in
+            guard let key else { return }
+            NotificationCenter.default.post(name: Notification.Name(key.rawValue as String), object: nil)
+        }, reply as CFString, nil, .deliverImmediately)
+        defer { CFNotificationCenterRemoveObserver(center, nil, CFNotificationName(rawValue: reply as CFString), nil) }
+
+        if previous == nil {
+            app.launchEnvironment[flag + "_ID"] = id
+            app.launch()
+        } else {
+            guard app.state == .runningForeground else { throw Failure.unexpectedExit(place) }
+            let reset = CFNotificationName(rawValue: "\(name).reset.\(place)" as CFString)
+            CFNotificationCenterPostNotification(center, reset, nil, nil, true)
+        }
+        guard XCTWaiter.wait(for: [ready], timeout: 15) == .completed else {
+            throw Failure.missingReply(place, generation)
+        }
+        try verify(app)
+        used = true
+        active = (app, id, generation)
+        print("\(flag) \(generation == 0 ? "boot" : "reset") \(id) \(generation)")
+        return app
+    }
+}
+#endif
