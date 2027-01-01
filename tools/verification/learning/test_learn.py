@@ -235,8 +235,11 @@ class Inbox(unittest.TestCase):
             self.assertEqual(self.rust("ok", source=learn.source_id(checkout)), [])
             self.assertEqual(self.rust("ok"), [])  # No imported log can supply this repair.
             self.assertEqual(learn.inbox(state=self.state), [failed])
+            # A same-length edit can land in the same filesystem clock tick.
+            stamp = path.lstat()
             path.write_text("two")
-            after = learn.source_id(checkout)
+            with patch.object(Path, "lstat", return_value=stamp):
+                after = learn.source_id(checkout)
             self.assertNotEqual(before, after)
             self.assertEqual(self.rust("ok", source=after)[0]["status"], "recheck")
             path.write_text("three")

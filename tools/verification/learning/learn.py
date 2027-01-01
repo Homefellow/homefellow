@@ -2,7 +2,6 @@
 import argparse
 from collections import Counter, defaultdict
 import fcntl
-from functools import lru_cache
 import hashlib
 import json
 import os
@@ -224,14 +223,6 @@ def confirm(before, after, case, paths, kind, *, state=None):
         os.replace(temp.name, folder / f"{name}.json")
 
 
-@lru_cache(maxsize=8192)
-def file_digest(path, stamp):
-    # Stat data is a cache key only. Touching a file or committing identical
-    # bytes must not turn a retry into a proposed repair.
-    with path.open("rb") as file:
-        return hashlib.file_digest(file, "sha256").digest()
-
-
 def source_id(root):
     """Identify checked-out bytes independently of HEAD, the index and the PR base."""
     root = Path(root).resolve()
@@ -254,8 +245,9 @@ def source_id(root):
         if stat.S_ISLNK(info.st_mode):
             content = b"link" + hashlib.sha256(os.fsencode(os.readlink(path))).digest()
         elif stat.S_ISREG(info.st_mode):
-            stamp = (info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns)
-            content = b"file" + file_digest(path, stamp)
+            # Same-size edits can share timestamps. Approval depends on the bytes.
+            with path.open("rb") as file:
+                content = b"file" + hashlib.file_digest(file, "sha256").digest()
         else:
             raise ValueError("Unsupported source entry")
         digest.update(name + b"\0" + content)
