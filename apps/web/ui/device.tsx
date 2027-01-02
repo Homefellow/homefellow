@@ -94,7 +94,7 @@ export function Device({
   const feedback = useFeedback(reading)
   const { toast, alert } = feedback
   const { prefs, pref, setPref } = useDevicePreferences(home, status.device)
-  const stack = usePageStack(shared, active, jump?.scene, toast)
+  const stack = usePageStack(shared, active, jump?.scene === 'ask' ? jump.number : undefined, toast)
   const {
     filter,
     setFilter,

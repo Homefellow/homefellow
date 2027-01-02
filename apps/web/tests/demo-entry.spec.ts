@@ -13,6 +13,44 @@ test('Only the exact trip link offers the recording on a fresh visitor page', as
   await clean(page)
 })
 
+test.describe('Returning to Ask with a keyboard', () => {
+  test.use({ viewport: { width: 1440, height: 900 }, isMobile: false, hasTouch: false })
+
+  test('The first available question field keeps focus for the next keystroke', async ({ page }) => {
+    const link = '/?scene=tryAsk&example=trip&inspect=1'
+    const pane = view(page)
+    const question = pane.getByLabel('Question', { exact: true })
+    await openDemo(page, link)
+    await expect(question).toBeVisible()
+
+    // Focus as soon as the returning household accepts input. A later locator
+    // fill would silently refocus a replacement field and miss lost keystrokes.
+    await page.addInitScript(() => {
+      const observer = new MutationObserver(() => {
+        const field = document.querySelector<HTMLTextAreaElement>(
+          '.stage[aria-busy="false"] .pane textarea[aria-label="Question"]',
+        )
+        if (!field || field.closest('[inert]')) return
+        observer.disconnect()
+        field.focus()
+      })
+      observer.observe(document, {
+        childList: true,
+        subtree: true,
+        attributeFilter: ['aria-busy', 'inert'],
+      })
+    })
+    await openDemo(page, link)
+    await expect(pane.getByRole('group', { name: 'Suggested questions' })).toBeVisible()
+    const text = 'When is the next appointment?'
+    await page.keyboard.insertText(text)
+    await expect(question).toHaveValue(text)
+    await expect(question).toBeFocused()
+    await expect(btn(pane, 'Set up Ask')).toBeEnabled()
+    await clean(page)
+  })
+})
+
 test('The proposal, Photos, Ask and Explore use one Rivera history and grocery list', async ({
   page: p,
 }) => {
