@@ -8,6 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -15,6 +16,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import java.time.LocalDate
 import java.time.ZoneOffset
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.homefellow.app.design.HomefellowTheme
@@ -25,6 +27,7 @@ import org.homefellow.app.today.AgendaItem
 import org.homefellow.app.today.Booking
 import org.homefellow.app.today.BookingSheet
 import org.homefellow.app.today.DueTodo
+import org.homefellow.app.today.SheetMotion
 import org.homefellow.app.today.TodoSheet
 import org.homefellow.app.today.TodayWords
 import org.homefellow.app.today.rememberAdaptiveSheetState
@@ -47,6 +50,7 @@ class BookingSheetTest {
         fun appointment(id: String, date: LocalDate) = AgendaItem(
             id, title = "Rose appointment", starts = "${date}T12:00", ends = "${date}T13:00",
         )
+        val earlier = appointment("earlier", week.plusDays(2))
         val moved = appointment("moved", week.plusDays(9))
         val other = appointment("other", week.plusDays(8))
         val selected = CompletableDeferred<Pair<TodoSheet, AgendaItem>>()
@@ -65,8 +69,11 @@ class BookingSheetTest {
                             home = home,
                             readWeek = { start, _ ->
                                 withFrameNanos { }
-                                if (start == week.plusWeeks(1)) AgendaData(listOf(other, moved))
-                                else AgendaData(listOf(appointment("earlier", week.plusDays(2))))
+                                when (start) {
+                                    week -> AgendaData(listOf(earlier))
+                                    week.plusWeeks(1) -> AgendaData(listOf(other, moved))
+                                    else -> AgendaData(emptyList())
+                                }
                             },
                             tie = { sheet, event ->
                                 check(selected.complete(sheet to event))
@@ -78,11 +85,24 @@ class BookingSheetTest {
                     }
                 }
             }
-            checkControl("Choose appointment")
+            // Accessibility exposes controls during the opening animation. Wait
+            // for the new sheet to appear before checking that it has settled.
+            suspend fun awaitSheet(control: String) {
+                checkControl(control, waitOnly = true)
+                withTimeout(10_000) { snapshotFlow { SheetMotion.isMoving }.first { !it } }
+            }
+            suspend fun openPicker() {
+                awaitSheet("Choose appointment")
+                checkControl("Choose appointment")
+                awaitSheet(TodayWords.whenText(earlier))
+            }
+            openPicker()
             checkControl("Next week")
+            checkControl(TodayWords.whenText(other), waitOnly = true)
             checkControl("Previous week")
+            checkControl(TodayWords.whenText(earlier), waitOnly = true)
             checkControl("Cancel")
-            checkControl("Choose appointment")
+            openPicker()
             assertFalse(selected.isCompleted)
             checkControl("Next week")
             checkControl(TodayWords.whenText(moved), scroll = true)
