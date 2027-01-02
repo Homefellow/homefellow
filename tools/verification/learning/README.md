@@ -25,7 +25,8 @@ python3 -IB "$learn" inbox --replay
    revision. For observed runs, source contents must also change. Touching
    files or committing identical bytes won't count. The failure stays open.
    A later failure replaces the proposed repair. Check the actual diff,
-   test output and device or browser.
+   test output and device or browser. For an observed browser spec, each
+   reported case must pass on both Chromium and WebKit before recheck.
 3. Approve only after review. Use the printed `id` and full `after`
    revision. Choose a reason from `product`, `assertion`, `fixture` or
    `timing`. Repeat `--path` for other files that should trigger the case.

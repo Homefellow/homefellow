@@ -15,6 +15,22 @@ outcomes separately. An early pass can still end in failure, an incomplete
 plan or supersession. Queue time requires a launcher observing an actual
 wait. None of these observations can approve a PR or replace test results.
 
+The watcher also links the first focused verdict with the final outcome for
+each distinct product snapshot that survives the quiet period. It counts
+the first observation per worktree. Restarting the watcher, saving a test or
+editing documentation alone cannot replace a missed observation. This
+cohort uses the UTC day the edit was observed, even if it finishes later.
+One-shot checks and CI do not enter it.
+
+The 30-second numerator requires a focused result for a job selected by
+the newest product edit, a final pass or failure, and no unmapped files.
+An early pass can precede a failure. Checks can cover several files at once.
+Review the actual assertion before drawing conclusions about relevance.
+Missing final outcomes, superseded edits and incomplete plans remain in
+the denominator. Missing samples during downtime cannot be reconstructed.
+Worktrees are a proxy for tasks. No daily merge target follows from these
+counts alone.
+
 ```sh
 tracker=tools/verification/throughput/throughput.py
 python3 -IB "$tracker" report
@@ -48,7 +64,7 @@ The first record wins for a given kind and key, even across days.
 
 Data stays in the owner-only directory
 `${XDG_STATE_HOME:-$HOME/.local/state}/homefellow/throughput` outside Git.
-It contains timestamps, durations, category labels, dispositions and
-one-way digests of keys. No titles, source paths, household data or raw
+It contains timestamps, durations, category and platform labels, dispositions,
+and one-way digests for deduplication. No titles, source paths, household data or raw
 runner output are needed. Measurements are best effort. A locked or
 unsafe store leaves a gap and cannot change a test outcome.

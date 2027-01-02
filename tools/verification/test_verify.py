@@ -13,6 +13,8 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import verify
+from test_mac_focus import MacFocusTests
+from test_rust_focus import RustFocus
 
 
 class Verification(unittest.TestCase):
@@ -20,12 +22,102 @@ class Verification(unittest.TestCase):
         self.enterContext(contextlib.redirect_stdout(io.StringIO()))
         self.hints = self.enterContext(patch.object(verify.learn, "recommend", return_value=[]))
 
+    def test_android_edit_selects_the_matching_jvm_class_once(self):
+        root = "apps/android/app/src/"
+        plan = verify.plan([root + "main/java/org/homefellow/app/family/Undo.kt",
+                            root + "test/java/org/homefellow/app/family/UndoTest.kt",
+                            root + "main/java/org/homefellow/app/core/WireShape.kt",
+                            root + "main/java/org/homefellow/app/missing/Undo.kt"])
+        self.assertEqual(plan["unmapped"], [root + "main/java/org/homefellow/app/missing/Undo.kt"])
+        self.assertEqual([j["name"] for j in plan["jobs"]], ["android-jvm", "android", "guards"])
+        job = plan["jobs"][0]
+        self.assertEqual(verify.commands(job, None),
+                         [["scripts/test.sh", "android", "--tests", "org.homefellow.app.family.UndoTest"]])
+        self.assertIn("replyMustReverseTheRequestedChange", job["cases"])
+
+    def test_latest_edit_gets_priority_without_dropping_prior_checks(self):
+        earlier, latest = "crates/core/src/calendar/crud.rs", "crates/core/src/schema.rs"
+        report = verify.plan([earlier, latest])
+        active = verify.prioritize(report, [latest], "HEAD")
+        self.assertEqual([j["name"] for j in report["jobs"]], ["schema", "booking"])
+        self.assertFalse(verify.timely(report["jobs"][1], [], active, True))
+        self.assertTrue(verify.timely(report["jobs"][0], [], active, True))
+        report = verify.plan(["apps/web/ui/labControls.tsx", "apps/web/tests/selections.spec.ts"])
+        active = verify.prioritize(report, ["apps/web/tests/selections.spec.ts"], "HEAD")
+        browser, = report["jobs"]
+        build, first, full = verify.commands(browser, None)
+        self.assertFalse(verify.timely(browser, build, active, False))
+        self.assertFalse(verify.timely(browser, first, active, False))
+        self.assertTrue(verify.timely(browser, full, active, True))
+
+    def test_rust_review_adds_exact_replay_and_rejects_false_success(self):
+        path = "crates/core/src/contacts_csv.rs"
+        rust, = verify.plan([path])["jobs"]
+        self.assertEqual(rust["name"], "rust-core")
+        case = rust["cases"][0]
+        self.hints.return_value = [dict(runner="rust", test=case)]
+        job = verify.plan(["apps/web/ui/labControls.tsx"])["jobs"][0]
+        self.assertEqual(verify.commands(job, None), verify.learn.replay_commands(self.hints.return_value[0]))
+        self.assertEqual(job, dict(name="rust-core", cases=[case]))
+        cmd = [sys.executable, "-c", "print('running 0 tests')"]
+        self.assertEqual(verify.run_command(cmd, job, lambda: False), "incomplete")
+        with patch.object(verify.subprocess, "Popen", side_effect=FileNotFoundError("cargo")):
+            self.assertEqual(verify.run_command(cmd, job, lambda: False), "incomplete")
+
+    def test_wrapped_checks_with_missing_cargo_give_no_feedback(self):
+        with patch.dict(os.environ, PATH=""):
+            for name in ("schema", "booking"):
+                with self.subTest(name=name):
+                    job = dict(name=name)
+                    cmd, = verify.commands(job, None)
+                    self.assertEqual(verify.run_command(cmd, job, lambda: False), "incomplete")
+
+    def test_mac_partial_rule_is_early_feedback_only(self):
+        path = "apps/macos/App/MacRouter.swift"
+        report = verify.plan([path])
+        self.assertEqual(report["unmapped"], [path])
+        mac, guards = report["jobs"]
+        self.assertEqual(mac["name"], "mac-portable")
+        self.assertEqual(guards["name"], "guards")
+        cmd = [sys.executable, "-c", "raise SystemExit(2)"]
+        self.assertEqual(verify.run_command(cmd, mac, lambda: False), "incomplete")
+        with patch.object(verify, "run_command", return_value="passed"):
+            self.assertEqual(verify.execute(report, None, lambda: False), "incomplete")
+
+    def test_unrecognized_android_test_keeps_shortcut_and_gap(self):
+        path = "apps/android/app/src/test/java/org/homefellow/app/core/NativeWireTest.kt"
+        original = Path(path).read_text()
+        for extra in ["@Ignore @Test fun later()", "@Test fun `lost case`()"]:
+            with patch.object(Path, "read_text", return_value=original + "\n    " + extra + " {}"):
+                plan = verify.plan([path])
+            self.assertEqual(plan["unmapped"], [path])
+            self.assertEqual([j["name"] for j in plan["jobs"]], ["android", "guards"])
+
+    def test_android_only_accepts_fresh_complete_class_results(self):
+        job = dict(name="android-jvm", suite="Example", cases=["a", "b"])
+        xml = ('<testsuite name="Example" tests="2" skipped="0" errors="0" failures="0">'
+               '<testcase classname="Example" name="a"/><testcase classname="Example" name="b"/></testsuite>')
+        with tempfile.TemporaryDirectory() as tmp:
+            report = Path(tmp) / "TEST-Example.xml"
+            report.write_text(xml)
+            self.assertTrue(verify.jvm_passed(report, None, job))
+            before = report.read_bytes()
+            report.chmod(0o400)
+            self.assertFalse(verify.jvm_passed(report, before, job))
+            report.chmod(0o600)
+            for bad in [xml.replace('"b"', '"a"'), xml.replace('skipped="0"', 'skipped="1"'),
+                        xml.replace('Example', 'Other'), xml.replace('"b"/>', '"b"><failure/></testcase>'),
+                        xml.replace('tests="2"', 'tests="1"'), '']:
+                report.write_text(bad)
+                self.assertFalse(verify.jvm_passed(report, None, job))
+
     def test_changed_specs_and_fresh_build(self):
         paths = ["apps/web/tests/selections.spec.ts", "apps/web/ui/labSession.ts",
                  "apps/web/tests/sample-reset.spec.ts"]
         jobs = verify.plan(paths)["jobs"]
         self.assertEqual(len(jobs), 1)
-        build, test = verify.commands(jobs[0], None)
+        build, first, test = verify.commands(jobs[0], None)
+        self.assertIn("Preview collapses from the keyboard", first[-1])
         self.assertEqual(build[-2:], ["run", "build"])
         self.assertEqual(test[-3:], ["files", "sample-reset.spec.ts", "selections.spec.ts"])
         both = verify.plan(["apps/web/tests/entry.spec.ts", "apps/web/tests/service.spec.ts",
@@ -36,6 +128,82 @@ class Verification(unittest.TestCase):
             report = verify.plan([path])
             self.assertEqual(report["jobs"], [{"name": "guards"}])
             self.assertEqual(report["unmapped"], [path])
+
+    def test_quick_journeys_keep_existing_specs_and_cannot_clear_other_gaps(self):
+        paths = ["apps/web/ui/labSession.ts", "apps/web/ui/labControls.tsx", "apps/web/ui/viewport.ts",
+                 "apps/web/ui/unmapped.ts", "crates/core/src/family_lists.rs"]
+        plan = verify.plan(paths)
+        self.assertEqual(plan["unmapped"], ["apps/web/ui/unmapped.ts"])
+        self.assertEqual([job["name"] for job in plan["jobs"]],
+                         ["grocery-sync", "grocery-trip", "browser", "guards"])
+        browser = plan["jobs"][2]
+        self.assertEqual(browser["specs"], ["sample-reset.spec.ts"])
+        self.assertEqual([case.split(" › ")[0] for case in browser["journeys"]],
+                         ["keyboard.spec.ts", "preview.spec.ts"])
+        self.assertIn("Preview collapses from the keyboard", browser["journeys"][1])
+        self.assertIn("above the keyboard", browser["journeys"][0])
+        with patch.object(verify, "run_command", return_value="passed"):
+            self.assertEqual(verify.execute(plan, None, lambda: False), "incomplete")
+
+    def test_invalid_selection_marks_watcher_incomplete_then_recovers(self):
+        args = SimpleNamespace(watch=True, plan=False, ios_runner=None)
+        broken = ("head", "editing", ["tools/verification/journeys.json"])
+        fixed = ("head", "saved", ["apps/web/ui/viewport.ts"])
+        good = Path("tools/verification/journeys.json").read_bytes()
+        for invalid in [b"{", b"[]", b'{"viewport.ts":null}', b'{"bad":"line\\nbreak"}']:
+            with patch.object(Path, "read_bytes", side_effect=[invalid, good]), \
+                    patch.object(verify, "snapshot", side_effect=[broken, broken, fixed, fixed, fixed]), \
+                    patch.object(verify.time, "sleep"), patch.object(verify, "metrics", return_value=None), \
+                    patch.object(verify, "execute", return_value="passed"), patch.object(verify, "publish") as status:
+                with self.assertRaises(StopIteration):
+                    verify.loop(args, "base", None, Path("."))
+                self.assertEqual([c.args[3] for c in status.call_args_list],
+                                 ["waiting", "incomplete", "waiting", "passed"])
+
+    def test_journey_sources_and_specs_exist_and_empty_browser_jobs_fail(self):
+        mapping = json.loads(Path("tools/verification/journeys.json").read_bytes())
+        self.assertIn("Cancel or crop", mapping["fitPicture.tsx"])
+        for source, test in mapping.items():
+            path = Path("apps/web/ui") / source
+            self.assertTrue(path.is_file() and not path.is_symlink(), source)
+            spec, title = test.split(" › ", 1)
+            self.assertRegex(spec, r"^[a-z0-9-]+\.spec\.ts$")
+            self.assertTrue(title and (Path("apps/web/tests") / spec).is_file(), test)
+        with self.assertRaises(ValueError):
+            verify.commands(dict(name="browser", specs=[]), None)
+
+    def test_removed_or_linked_ui_files_stay_incomplete(self):
+        paths = ["apps/web/ui/labControls.tsx", "apps/web/ui/viewport.ts"]
+        with patch.object(Path, "is_symlink", return_value=True):
+            report = verify.plan(paths)
+        self.assertEqual(sorted(report["unmapped"]), paths)
+        browser, = [job for job in report["jobs"] if job["name"] == "browser"]
+        self.assertEqual(browser, dict(name="browser", specs=["sample-reset.spec.ts"]))
+
+    def test_early_browser_feedback_does_not_approve_a_later_failure(self):
+        plan = verify.plan(["apps/web/ui/labControls.tsx"])
+        for outcomes, status in [(["passed", "passed", "failed"], "failed"),
+                                 (["passed", "failed"], "failed"),
+                                 (["passed", "passed", "superseded"], "superseded")]:
+            with patch.object(verify, "metrics") as metrics, \
+                    patch.object(verify, "run_command", side_effect=outcomes) as run:
+                result = verify.execute(plan, None, lambda: False, observed=0)
+                self.assertEqual(result, status)
+                self.assertEqual(run.call_count, len(outcomes))
+                metrics.return_value.feedback.assert_called_once()
+                self.assertEqual(metrics.return_value.feedback.call_args.args[1], outcomes[1])
+
+    def test_watcher_retains_failed_job_only_on_the_current_revision(self):
+        args = SimpleNamespace(watch=False, plan=False, ios_runner=None)
+        first = ("head", "digest", ["crates/core/src/family_lists.rs"])
+        for final, expected in [(first, "grocery-trip"), (("head", "other", []), None)]:
+            with tempfile.TemporaryDirectory() as tmp, patch.object(verify, "metrics", return_value=None), \
+                    patch.object(verify, "snapshot", side_effect=[first, first, first, final]), \
+                    patch.object(verify, "run_command", side_effect=["passed", "failed"]):
+                verify.loop(args, "base", None, Path(tmp))
+                record = json.loads((Path(tmp) / "homefellow-verify.json").read_text())
+                self.assertEqual(record["job"], expected)
+                self.assertEqual(record["status"], "failed" if expected else "superseded")
 
     def test_learned_case_keeps_current_checks(self):
         name = "tests::adding::appliance_estimates_cover_every_interval_from_a_leap_year_month_end"

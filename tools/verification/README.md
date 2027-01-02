@@ -26,7 +26,9 @@ specific set of tracked or new, non-ignored files. Omit it to check the
 whole diff, including staged and unstaged changes.
 
 After a short quiet period, the loop selects checks, runs them in order
-and stops at the first failure. A change to HEAD, file names, modes or
+and stops at the first failure. Checks for the latest stable edit get
+priority. The loop keeps the other checks for the cumulative diff.
+A change to HEAD, file names, modes or
 contents cancels obsolete local processes and discards their results.
 The next quiet version gets a fresh plan. A remote job can take longer to
 release its simulator. Any unmapped path makes an otherwise passing plan
@@ -57,6 +59,36 @@ and missed failures without dropping a single job.
 - Run [focused checks](../../scripts/contracts/focus.py) for mapped Rust,
   Android, Swift package and web edits. Run [mutation experiments](mutations/README.md)
   explicitly. They build private variants.
+- Other [mapped Rust core files](rust_focus.py) select exact unit tests in
+  a single Cargo invocation. A missing, duplicate or ignored case leaves
+  the check incomplete. Some Ask tests need the agent feature and a longer
+  initial build. Try `scripts/test.sh verify --path crates/core/src/contacts_csv.rs`.
+- On Linux, use `scripts/test.sh verify --path apps/macos/App/MacFront.swift`
+  to run [portable Mac XCTest methods](mac_focus.py) with Docker and the
+  locally cached Swift image. The container gets the selected Swift source
+  on stdin with no checkout mount or network access. Some files mix SwiftUI
+  and standalone rules. For these the watcher compares the declarations
+  against the base. A change outside a selected rule, an explicit whole-file
+  request for a mixed file or a missing image leaves the plan incomplete.
+  UI rendering, integration and the full app still require native macOS checks.
+- For Android JVM edits, look for a matching JUnit class in the same
+  package. For example, editing `family/Undo.kt` or its `UndoTest.kt`
+  runs the whole class once. Each method must appear in a fresh Gradle
+  report. Confirm the tests exercise the changed behavior. A matching
+  class name alone is only a suggestion. Installed UI still needs a device.
+- A [mapped web UI edit](journeys.json) first runs a specific interaction on
+  Chromium and WebKit. This gives early feedback while retaining the full
+  specs for changed tests, existing mappings and reviewed failures. A
+  missing, skipped or retried case cannot pass. When renaming tests, update
+  the map and run `node tools/verification/journeys.mjs --check` from the
+  repository root with web dependencies installed. That command only
+  checks names. Use `scripts/test.sh verify --path apps/web/ui/labControls.tsx`
+  to build and exercise a selection.
+- When adding a mapping, check that the interaction actually reaches the
+  edited component and asserts what the person should see. For example,
+  exercise cropping and the saved picture for a photo fitting edit. A test
+  that chooses a painted portrait can pass without ever opening the cropper.
+  Try breaking the behavior in a disposable copy to check the selection.
 - A changed browser spec runs on Chromium and WebKit after a fresh
   [web build](../../apps/web/README.md#run-it). A changed iOS test file
   selects its XCTest methods. Only edits confined to recognized method

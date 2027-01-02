@@ -8,6 +8,7 @@ import json
 import math
 import os
 from pathlib import Path
+import re
 import sqlite3
 import statistics
 import time
@@ -16,6 +17,11 @@ UTC = timezone.utc
 OUTCOMES = ("passed", "failed", "superseded", "incomplete")
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2] if HERE.name == "throughput" else HERE
+PRODUCT = re.compile(
+    r"(?:apps/(?:(?:ios|macos)/(?:Screens|Core|App|Design|Turn|ShareExtension)|"
+    r"apple/Sources|android/app/src/main|web/(?:src|ui))|crates/(?!sim/)[\w-]+/src)/"
+    r"(?!.*(?:\b[Tt]ests?/|(?:\b|_)tests?\.rs$|Tests?\.(?:swift|kt)$|\.spec\.|\.test\.))"
+    r"[\w./-]+\.(?:swift|rs|kt|xml|tsx?|css|html)$")
 
 
 def storage():
@@ -43,6 +49,9 @@ def database():
     try:
         db.execute("CREATE TABLE IF NOT EXISTS events "
                    "(stamp REAL, kind TEXT, seconds REAL, outcome TEXT, ref TEXT UNIQUE)")
+        db.execute("CREATE TABLE IF NOT EXISTS edits "
+                   "(stamp REAL, tree TEXT, revision TEXT UNIQUE, area TEXT, "
+                   "first REAL, verdict TEXT, final TEXT, duration REAL, gaps INTEGER)")
     except sqlite3.Error:
         db.close()
         raise
@@ -74,10 +83,10 @@ def record(kind, *, seconds=None, outcome=None, key=None, stamp=None):
 
 
 def observe(kind, seconds, outcome=None):
-    if os.environ.get("HF_VERIFY_METRICS") == "1" and not os.environ.get("CI"):
+    if os.environ.get("HF_VERIFY_METRICS") == "1" and not os.environ.get("CI") and not os.environ.get("GITHUB_ACTIONS"):
         try:
             record(kind, seconds=seconds, outcome=outcome)
-        except (OSError, sqlite3.Error, ValueError, OverflowError):
+        except (OSError, sqlite3.Error, ValueError, OverflowError, RuntimeError):
             pass  # A busy or inaccessible metrics store cannot fail a check.
 
 
@@ -92,6 +101,61 @@ def finished(outcome, *, watch):
 
 def queue(elapsed_seconds, host):
     observe(host, elapsed_seconds)
+
+
+def stable_edit(folder, paths, product_state, observed):
+    """Reserve the first observation, including edits whose watcher stops mid-run."""
+    if os.getenv("HF_VERIFY_METRICS") != "1" or os.getenv("CI") or os.getenv("GITHUB_ACTIONS"):
+        return None
+    product = sorted(p for p in paths if PRODUCT.fullmatch(p))
+    if not product:
+        return None
+    areas = {"rust" if p.startswith("crates/") else p.split("/")[1] for p in product}
+    area = next(iter(areas)) if len(areas) == 1 else "mixed"
+    try:
+        info = folder.stat()
+        tree = reference("tree", (str(folder), info.st_dev, info.st_ino))
+        # An edit to docs or a watcher restart must not turn an earlier miss into a pass.
+        key = reference(tree, product_state)
+        stamp = time.time() - (time.monotonic() - observed)
+        with closing(database()) as db, db:
+            cursor = db.execute("INSERT OR IGNORE INTO edits(stamp, tree, revision, area) VALUES (?,?,?,?)",
+                                (stamp, tree, key, area))
+            return key if cursor.rowcount else None
+    except (OSError, sqlite3.Error, ValueError, OverflowError, RuntimeError):
+        return None
+
+
+def edit_result(key, elapsed, outcome, *, gaps=None):
+    """A first result and the final outcome belong to one stable snapshot."""
+    if (not key or outcome not in OUTCOMES or not math.isfinite(elapsed) or elapsed < 0
+            or os.getenv("HF_VERIFY_METRICS") != "1" or os.getenv("CI") or os.getenv("GITHUB_ACTIONS")):
+        return
+    try:
+        with closing(database()) as db, db:
+            if gaps is None and outcome in ("passed", "failed"):
+                db.execute("UPDATE edits SET first=?, verdict=? WHERE revision=? AND first IS NULL AND final IS NULL",
+                           (elapsed, outcome, key))
+            elif gaps is not None:
+                db.execute("UPDATE edits SET duration=?, final=?, gaps=? WHERE revision=? AND final IS NULL",
+                           (elapsed, outcome, int(bool(gaps)), key))
+    except (OSError, sqlite3.Error, ValueError, OverflowError, RuntimeError):
+        pass
+
+
+def edit_summary(rows):
+    complete = [(first, final) for _, _, first, _, final, _, gaps in rows
+                if first is not None and final in ("passed", "failed") and not gaps]
+    return dict(stable=len(rows), worktrees=len({r[0] for r in rows}),
+                areas=dict(Counter(r[1] for r in rows)),
+                within_30s=sum(first <= 30 for first, _ in complete),
+                no_feedback=sum(r[2] is None for r in rows),
+                unrecorded_final=sum(r[4] is None for r in rows),
+                outcomes=dict(Counter(r[4] for r in rows if r[4])),
+                early_pass_then_failed=sum(r[3] == "passed" and r[4] == "failed" for r in rows),
+                gaps=sum(bool(r[6]) for r in rows),
+                first=times(first for first, _ in complete),
+                final=times(r[5] for r in rows if r[4] in ("passed", "failed") and not r[6]))
 
 
 def midnight(day):
@@ -118,6 +182,8 @@ def report(day, *, merges=None, attempts=None, first=None, workers=None, sources
         rows = list(db.execute("SELECT kind, seconds, outcome FROM events WHERE stamp >= ? AND stamp < ?",
                                (start, start + 86400)))
         requests = dict(db.execute("SELECT ref, stamp FROM events WHERE kind = 'request'"))
+        edits = list(db.execute("SELECT tree, area, first, verdict, final, duration, gaps FROM edits "
+                                "WHERE stamp >= ? AND stamp < ?", (start, start + 86400)))
     checks = Counter(result for kind, _, result in rows if kind in {"watch-result", "once-result"})
     totals = Counter(kind for kind, _, _ in rows)
     timing = {kind: times(s for k, s, result in rows if k == kind and result in (None, "passed", "failed"))
@@ -132,7 +198,7 @@ def report(day, *, merges=None, attempts=None, first=None, workers=None, sources
     return dict(day=day.isoformat(), sources=list(sources), seconds=timing,
                 merged=len(merged) if merges is not None else None, check_outcomes=dict(checks),
                 attempts=rate(attempts), first_pr=rate(first), defects_before_pr=totals.get("qa"),
-                escaped=totals.get("escaped"))
+                escaped=totals.get("escaped"), edits=edit_summary(edits) if edits else None)
 
 
 def render(data):
@@ -172,6 +238,20 @@ def render(data):
                        ("ci_apple", "Apple CI reservation to worker start"), ("ci_linux", "Linux CI reservation to worker start"),
                        ("open_to_merge", "PR opened to merge"), ("request_to_merge", "Request to merge")):
         lines.append(f"| {label} | {elapsed(key)} |")
+    edits = data.get("edits")
+    lines.extend(["", "## Stable product edits observed by watchers", ""])
+    if edits:
+        lines.extend([
+            f"- First focused result within 30 s on a completed plan — {edits['within_30s']}/{edits['stable']}",
+            f"- Observed worktrees — {edits['worktrees']}",
+            "- Edits by area — " + ", ".join(f"{k} {n}" for k, n in sorted(edits["areas"].items())),
+            f"- No first result — {edits['no_feedback']}. Missing final result — {edits['unrecorded_final']}. "
+            f"Unmapped changes — {edits['gaps']}.",
+            f"- Early passes followed by a failure — {edits['early_pass_then_failed']}",
+            "Timing alone cannot establish relevance. One worktree may contain multiple tasks.",
+        ])
+    else:
+        lines.append("No stable product edits recorded. Feedback speed is unknown.")
     lines.extend(["", "Missing observations stay unknown. Cancelled runs and unknown results are outside the pass fraction."])
     return "\n".join(lines + data["sources"])
 
