@@ -15,7 +15,7 @@
   "ask/workings.tsx": "ask-workings.spec.ts › Version unlocks local measurements. Only an explicit Copy includes a question, lookups and an answer",
   "book.tsx": "handoff.spec.ts › Incoming CSV previews on a personal device and respects file size, role and enabled apps",
   "calendar.tsx": "agenda.spec.ts › Add from Agenda, another week and a chosen month uses the matching day, preserving each segment",
-  "calendarHours.tsx": "agenda.spec.ts › Week weather is a labeled example. A tablet rotates between rows and hours without losing the week",
+  "calendarHours.tsx": "android-planner.spec.ts › Tablet keeps event details and the chosen date across portrait, landscape and the expanded rail",
   "calendarNotes.tsx": "calendar-source.spec.ts › The calendar editor moves a source event while the other phone adds a family note",
   "calendarSource.ts": "calendar-source.spec.ts › The calendar editor moves a source event while the other phone adds a family note",
   "cardKit.tsx": "card-kit.spec.ts › The share sheet takes exactly the current files after a greeting change, a cleared selection or a cancelled share",

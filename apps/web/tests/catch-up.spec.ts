@@ -14,6 +14,13 @@ const item = (p: Page, name: string) => view(p).getByRole('checkbox', { name, ex
 // on release, including encrypted delivery in both directions.
 async function delay(p: Page, refused = false) {
   await p.addInitScript((refused) => {
+    // A successful worker message can still be discarded. Observe the page's
+    // WASI commands separately so a foreground retry cannot mask that failure.
+    const encode = TextEncoder.prototype.encode
+    TextEncoder.prototype.encode = function (input) {
+      if (input?.startsWith('{"op":"sync",')) document.documentElement.dataset.foregroundSync = 'yes'
+      return encode.call(this, input)
+    }
     window.Worker = class extends Worker {
       constructor(url: string | URL, options?: WorkerOptions) {
         if (refused && String(url).endsWith('/catchUp.js'))
@@ -73,6 +80,7 @@ test('While catching up, read saved Today and browse Household before two local 
   await expect(p.locator('html')).toHaveAttribute('data-delivered', 'yes')
   await expect(note).toHaveCount(0)
   await saved(p)
+  await expect(p.locator('html')).not.toHaveAttribute('data-foreground-sync', 'yes')
   await device(p, 1)
   await expect(item(p, 'Golden pears')).toBeVisible()
   await p.reload()
@@ -122,6 +130,7 @@ test('If this browser cannot start a delivery worker the same mailbox still catc
 }) => {
   await reopen(p, true)
   await expect(item(p, 'Fig jam')).toBeVisible()
+  await expect(p.locator('html')).toHaveAttribute('data-foreground-sync', 'yes')
   await device(p, 1)
   await expect(item(p, 'Golden pears')).toBeVisible()
   await clean(p)
