@@ -34,7 +34,7 @@ hex = "0.4"
 # The tunnel for phones away from home: the same iroh as side by side (crates/near), pinned alike.
 iroh = "=1.4.1"
 # Webhook signatures.
-hmac = "0.12"
+hmac = "0.13"
 # Calendar feeds' wall-clock times and zones: the zone database bundled, as the core has it.
 jiff = { version = "1", default-features = false, features = ["std", "tzdb-bundle-always"] }
 rand_core = { version = "0.6", features = ["getrandom"] }
