@@ -8,15 +8,16 @@ import type { Feedback } from './deviceNotices'
 export function usePageStack(
   shared: boolean,
   active: boolean,
-  firstScene: string | undefined,
+  askJump: number | undefined,
   toast: Feedback['toast'],
 ) {
   const [filter, setFilter] = useState('')
   const parked = useRef(new Map<string, PageRoute[]>()).current
   const lastApp = useRef<BuiltInApp | undefined>(undefined)
-  // A direct Ask visit should never mount Today's photo card on the way in.
+  // Open Ask directly with the same scroll key the link will resolve to.
+  // Replacing a ready composer here loses focus before the first keystroke.
   const [paths, nav] = useState<PageRoute[]>([
-    { name: firstScene === 'ask' && !shared ? 'ask' : 'today' },
+    askJump !== undefined && !shared ? { name: 'ask', jump: askJump } : { name: 'today' },
   ])
   const [sheets, modal] = useState<Layer[]>([])
   const previousSheets = useRef<Layer[]>([])
