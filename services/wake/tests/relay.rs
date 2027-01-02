@@ -248,11 +248,24 @@ fn many_429s_pause_all_sending() {
     );
     apple.answer(a.token(), 429, "TooManyRequests");
     apple.answer(b.token(), 429, "TooManyRequests");
-    ring(Some(&ns), Some(config), &wa);
+    // Simulate time in flight before each refusal. The pause must still last
+    // four seconds from the second answer, even if the ring started earlier.
+    let delayed_ring = |address: &str| {
+        let sent = (now_ms() - 1500).to_string();
+        let reply = post_with(
+            address,
+            Some(&ns),
+            Some(config),
+            &[("wake-test-now", &sent)],
+            "",
+        );
+        assert_eq!(reply.status, 204);
+    };
+    delayed_ring(&wa);
     apple.wait_for(a.token(), 1, Duration::from_secs(5));
-    ring(Some(&ns), Some(config), &wb);
-    let paused_at = apple.wait_for(b.token(), 1, Duration::from_secs(5))[0].at;
     apple.answer(a.token(), 200, "");
+    delayed_ring(&wb);
+    let paused_at = apple.wait_for(b.token(), 1, Duration::from_secs(5))[0].at;
     apple.answer(b.token(), 200, "");
     thread::sleep(Duration::from_millis(300));
     ring(Some(&ns), Some(config), &wc);
@@ -260,7 +273,8 @@ fn many_429s_pause_all_sending() {
     assert_eq!(apple.pushes(c.token()).len(), 0, "paused after two 429s");
     let got = apple.wait_for(c.token(), 1, Duration::from_secs(8));
     assert_eq!(got.len(), 1);
-    assert!(got[0].at.duration_since(paused_at) >= Duration::from_millis(3800));
+    let held = got[0].at.duration_since(paused_at);
+    assert!(held >= Duration::from_millis(3800), "{held:?}");
 }
 
 #[test]
