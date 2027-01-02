@@ -13,6 +13,8 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import verify
+from test_mac_focus import MacFocusTests
+from test_rust_focus import RustFocus
 
 
 class Verification(unittest.TestCase):
@@ -32,6 +34,47 @@ class Verification(unittest.TestCase):
         self.assertEqual(verify.commands(job, None),
                          [["scripts/test.sh", "android", "--tests", "org.homefellow.app.family.UndoTest"]])
         self.assertIn("replyMustReverseTheRequestedChange", job["cases"])
+
+    def test_latest_edit_gets_priority_without_dropping_prior_checks(self):
+        earlier, latest = "crates/core/src/calendar/crud.rs", "crates/core/src/schema.rs"
+        report = verify.plan([earlier, latest])
+        active = verify.prioritize(report, [latest], "HEAD")
+        self.assertEqual([j["name"] for j in report["jobs"]], ["schema", "booking"])
+        self.assertFalse(verify.timely(report["jobs"][1], [], active, True))
+        self.assertTrue(verify.timely(report["jobs"][0], [], active, True))
+        report = verify.plan(["apps/web/ui/labControls.tsx", "apps/web/tests/selections.spec.ts"])
+        active = verify.prioritize(report, ["apps/web/tests/selections.spec.ts"], "HEAD")
+        browser, = report["jobs"]
+        build, first, full = verify.commands(browser, None)
+        self.assertFalse(verify.timely(browser, build, active, False))
+        self.assertFalse(verify.timely(browser, first, active, False))
+        self.assertTrue(verify.timely(browser, full, active, True))
+
+    def test_rust_review_adds_exact_replay_and_rejects_false_success(self):
+        path = "crates/core/src/contacts_csv.rs"
+        rust, = verify.plan([path])["jobs"]
+        self.assertEqual(rust["name"], "rust-core")
+        case = rust["cases"][0]
+        self.hints.return_value = [dict(runner="rust", test=case)]
+        job = verify.plan(["apps/web/ui/labControls.tsx"])["jobs"][0]
+        self.assertEqual(verify.commands(job, None), verify.learn.replay_commands(self.hints.return_value[0]))
+        self.assertEqual(job, dict(name="rust-core", cases=[case]))
+        cmd = [sys.executable, "-c", "print('running 0 tests')"]
+        self.assertEqual(verify.run_command(cmd, job, lambda: False), "incomplete")
+        with patch.object(verify.subprocess, "Popen", side_effect=FileNotFoundError("cargo")):
+            self.assertEqual(verify.run_command(cmd, job, lambda: False), "incomplete")
+
+    def test_mac_partial_rule_is_early_feedback_only(self):
+        path = "apps/macos/App/MacRouter.swift"
+        report = verify.plan([path])
+        self.assertEqual(report["unmapped"], [path])
+        mac, guards = report["jobs"]
+        self.assertEqual(mac["name"], "mac-portable")
+        self.assertEqual(guards["name"], "guards")
+        cmd = [sys.executable, "-c", "raise SystemExit(2)"]
+        self.assertEqual(verify.run_command(cmd, mac, lambda: False), "incomplete")
+        with patch.object(verify, "run_command", return_value="passed"):
+            self.assertEqual(verify.execute(report, None, lambda: False), "incomplete")
 
     def test_unrecognized_android_test_keeps_shortcut_and_gap(self):
         path = "apps/android/app/src/test/java/org/homefellow/app/core/NativeWireTest.kt"

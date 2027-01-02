@@ -20,7 +20,7 @@ class Throughput(unittest.TestCase):
         root = self.enterContext(tempfile.TemporaryDirectory())
         self.home = Path(root).resolve()
         self.state = self.home / "homefellow/throughput"
-        self.enterContext(patch.dict(os.environ, {"XDG_STATE_HOME": str(self.home), "CI": "",
+        self.enterContext(patch.dict(os.environ, {"XDG_STATE_HOME": str(self.home), "CI": "", "GITHUB_ACTIONS": "",
                                                  "HF_VERIFY_METRICS": "1"}, clear=False))
         self.clock = self.enterContext(patch.object(t.time, "time", return_value=START))
 
@@ -108,6 +108,66 @@ class Throughput(unittest.TestCase):
         self.assertFalse(marker.exists())
         with self.assertRaises(ValueError):
             t.report(DAY)
+
+    def test_first_result_and_final_outcome_stay_with_one_product_edit(self):
+        paths = ["apps/web/ui/Fictional.tsx", "README.md", "crates/core/src/tests/mod.rs"]
+        snapshot = "disposable snapshot"
+        with patch.object(t.time, "monotonic", return_value=100):
+            self.assertIsNone(t.stable_edit(self.home, paths[1:], snapshot, 100))
+            key = t.stable_edit(self.home, paths, snapshot, 100)
+            self.assertTrue(key)
+            self.assertIsNone(t.stable_edit(self.home, paths[:1], snapshot, 100))
+        t.edit_result(key, 20, "passed")
+        t.edit_result(key, 3, "failed")
+        self.clock.return_value += 86400
+        t.edit_result(key, 47, "failed", gaps=False)
+        t.edit_result(key, 50, "passed", gaps=False)
+        self.assertIsNone(t.report(DAY + timedelta(days=1))["edits"])
+        result = t.report(DAY)["edits"]
+        self.assertEqual(result["areas"], {"web": 1})
+        self.assertEqual(result["early_pass_then_failed"], 1)
+        self.assertEqual(result["first"]["median_seconds"], 20)
+        self.assertEqual(result["final"]["median_seconds"], 47)
+        self.assertEqual(result["outcomes"], {"failed": 1})
+        raw = (self.state / "observations.sqlite").read_bytes()
+        for private in [b"Fictional", b"disposable snapshot", os.fsencode(self.home)]:
+            self.assertNotIn(private, raw)
+
+    def test_lost_stale_and_incomplete_edits_stay_in_the_denominator(self):
+        self.clock.return_value += 180
+        for index, (first, final, gaps) in enumerate([
+                (None, None, False), (2, "superseded", False), (15, "incomplete", True),
+                (3, "failed", True), (31, "passed", False), (30, "failed", False)]):
+            paths = ["apps/macos/App/One.swift", "crates/core/src/task.rs"]
+            key = t.stable_edit(self.home, paths, index, t.time.monotonic())
+            if first:
+                t.edit_result(key, first, "passed")
+            if final:
+                t.edit_result(key, 44, final, gaps=gaps)
+        data = t.report(DAY)
+        result = data["edits"]
+        self.assertEqual(result["areas"], {"mixed": 6})
+        self.assertEqual(result["worktrees"], 1)
+        self.assertEqual(result["within_30s"], 1)
+        self.assertEqual(result["no_feedback"], 1)
+        self.assertEqual(result["unrecorded_final"], 1)
+        self.assertEqual(result["gaps"], 2)
+        self.assertIn("1/6", t.render(data))
+
+    def test_stable_edit_tracking_is_opt_in_and_best_effort(self):
+        for flags in ({"HF_VERIFY_METRICS": ""}, {"CI": "true"}, {"GITHUB_ACTIONS": "true"}):
+            with patch.dict(os.environ, flags):
+                self.assertIsNone(t.stable_edit(self.home, ["apps/ios/App/Start.swift"], str, 1))
+        with patch.object(t, "database", side_effect=PermissionError):
+            self.assertIsNone(t.stable_edit(self.home, ["apps/android/app/src/main/main.kt"], str, 1))
+            t.edit_result("missing", 1, "passed")
+        self.assertFalse(self.state.exists())
+
+    def test_link_loop_cannot_prevent_final_verdict(self):
+        self.state.parent.mkdir()
+        self.state.symlink_to(self.state)
+        t.finished("passed", watch=True)
+        self.assertIsNone(t.stable_edit(self.home, ["apps/web/ui/main.tsx"], "revision", 1))
 
 
 if __name__ == "__main__":

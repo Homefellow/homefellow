@@ -15,7 +15,9 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "scripts/contracts"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import focus
+import rust_focus
 
 KINDS = ("regression", "test", "flake")
 REASONS = ("product", "assertion", "fixture", "timing")
@@ -26,6 +28,8 @@ RUST.update({
     "tests::promises::an_undo_that_arrives_before_its_entry_waits_for_it": "mutations",
     "tests::sending::replaying_calendar_sharing_does_not_undo_a_newer_choice": "mutations",
 })
+for case in rust_focus.CASES:
+    RUST.setdefault(case, "rust-core")
 TARGETS = {"HomefellowTests": "Tests", "HomefellowUITests": "UITests"}
 XC = re.compile(r"Test Case '-\[(Homefellow(?:UI)?Tests)\.(\w+) (test\w+)\]' "
                 r"(started|passed|failed|skipped)(?: \([0-9.]+ seconds?\))?\.")
@@ -455,6 +459,8 @@ def replay_commands(row):
     """Print argument lists from reviewed recipes. Never evaluate the original output."""
     test = row["test"]
     if row["runner"] == "rust":
+        if RUST[test] == "rust-core":
+            return [rust_focus.command([test])]
         return focus.COMMANDS[RUST[test]]
     if row["runner"] == "playwright":
         return [["npm", "--prefix", "apps/web", "run", "build"],

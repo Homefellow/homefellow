@@ -18,10 +18,13 @@ import xml.etree.ElementTree as ET
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
+sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(ROOT / "scripts/contracts"))
 sys.path.insert(0, str(HERE / "learning"))
 import focus
 import learn
+import mac_focus
+import rust_focus
 
 # Use the existing checked runners. The two mutation experiments build private
 # variants and are deliberately separate from the per-edit loop.
@@ -44,7 +47,7 @@ WEB = {
     "apps/web/ui/labWarnings.tsx": "sample-reset.spec.ts",
     "apps/web/ui/recoverySettings.tsx": "recovery.spec.ts",
 }
-JOURNEY_RUNNER = ["node", "tools/verification/journeys.mjs"]
+JOURNEY_RUNNER = ["node", str(HERE / "journeys.mjs")]
 KOTLIN = re.compile(r"apps/android/app/src/(main|test)/java/(org/homefellow/app/(?:\w+/)*)(\w+)\.kt")
 
 
@@ -122,7 +125,7 @@ def swift_cases(path, base=None):
 
 def web_journeys():
     # An installed watcher may serve older checkouts without this map.
-    file = Path("tools/verification/journeys.json")
+    file = HERE / "journeys.json"
     if not file.exists():
         return {}
     try:
@@ -142,6 +145,8 @@ def plan(paths, base=None):
     """Keep a changed file's own tests even if a prior failure points elsewhere."""
     hints = learn.recommend(paths)
     swift, specs = set(), set()
+    rust = set()
+    mac = set()
     jvm = {}
     journeys = set()
     web = web_journeys()
@@ -150,6 +155,16 @@ def plan(paths, base=None):
     for path in paths:
         selected = focus.suggestions([path]) - MANUAL - {"guards"}
         checks.update(selected)
+        if not selected and (cases := rust_focus.select(path)):
+            rust.update(cases)
+            continue
+        if path.startswith("apps/macos/"):
+            supported, complete = mac_focus.scope(path, base)
+            if supported:
+                mac.add(path)
+            if not complete:
+                unmapped.append(path)
+            continue
         if suite := jvm_suite(path):
             jvm[suite["suite"]] = suite
             continue
@@ -193,7 +208,10 @@ def plan(paths, base=None):
             priority.add("browser")
         elif runner == "rust" and case in learn.RUST:
             check = learn.RUST[case]
-            if check not in MANUAL:
+            if check == "rust-core":
+                rust.add(case)
+                priority.add(check)
+            elif check not in MANUAL:
                 checks.add(check)
                 priority.add(check)
 
@@ -210,6 +228,10 @@ def plan(paths, base=None):
         group = "household" if suite == "HouseholdEntryUITests" else "rest"
         devices[(device, group)].append(case)
     jobs = [jvm[key] for key in sorted(jvm)]
+    if rust:
+        jobs.append(dict(name="rust-core", cases=sorted(rust)))
+    if mac:
+        jobs.append(dict(name="mac-portable", paths=sorted(mac)))
     for (device, group), cases in devices.items():
         name = f"ios-{device}-{group}"
         if priority.intersection(cases):
@@ -225,7 +247,8 @@ def plan(paths, base=None):
             if file in specs:
                 checks.discard(shortcut)
     jobs.extend(dict(name=name) for name in sorted(checks))
-    jobs.sort(key=lambda job: (job["name"] not in priority, job["name"] not in focus.RUST))
+    jobs.sort(key=lambda job: (job["name"] not in priority,
+                               job["name"] != "rust-core" and job["name"] not in focus.RUST))
     if unmapped:
         jobs.append(dict(name="guards"))
     return dict(jobs=jobs, unmapped=unmapped, hints=hints)
@@ -233,6 +256,10 @@ def plan(paths, base=None):
 
 def commands(job, ios_runner):
     name = job["name"]
+    if name == "rust-core":
+        return [rust_focus.command(job["cases"])]
+    if name == "mac-portable":
+        return [[sys.executable, "-IBu", str(HERE / "mac_focus.py"), *job["paths"]]]
     if name == "android-jvm":
         return [["scripts/test.sh", "android", "--tests", job["suite"]]]
     if name == "browser":
@@ -265,6 +292,10 @@ def snapshot(base):
     """Hash changed contents as well as names, including unstaged and new files."""
     head = focus.resolve("HEAD")
     paths = focus.inputs(None, base)
+    return head, fingerprint(paths), paths
+
+
+def fingerprint(paths):
     stamp = hashlib.sha256()
     for path in paths:
         p = Path(path)
@@ -281,7 +312,7 @@ def snapshot(base):
         except FileNotFoundError:
             stamp.update(b"changing")
         stamp.update(b"\0")
-    return head, stamp.hexdigest(), paths
+    return stamp.hexdigest()
 
 
 def cancel(child):
@@ -306,6 +337,8 @@ def local_learning(path, job, code, revision, changed, source):
     name = job["name"]
     if "device" in job:
         runner, expected = "xctest", job["cases"]
+    elif name == "rust-core":
+        runner, expected = "rust", job["cases"]
     elif name in focus.RUST:
         runner, expected = "rust", focus.RUST[name][2]
     else:
@@ -326,7 +359,7 @@ def run_command(cmd, job, changed, revision=None, source=None):
     print("Running", shlex.join(cmd), flush=True)
     # Keep focused Rust and XCTest evidence only until the command returns.
     # Other checks stream their output and handle their own reports.
-    diagnose = apple or job.get("name") in focus.RUST
+    diagnose = apple or job.get("name") in focus.RUST or job.get("name") == "rust-core"
     named = cmd[:2] == JOURNEY_RUNNER
     if job.get("name") == "android-jvm":
         report = focus.REPORT.with_name("TEST-" + job["suite"] + ".xml")
@@ -341,7 +374,11 @@ def run_command(cmd, job, changed, revision=None, source=None):
             env["HF_VERIFY_PLAYWRIGHT"] = str(playwright)
         if apple:
             env["HF_WATCH_HEAD"] = focus.resolve("HEAD")
-        child = subprocess.Popen(cmd, start_new_session=True, stdout=output if diagnose else None, env=env)
+        try:
+            child = subprocess.Popen(cmd, start_new_session=True, stdout=output if diagnose else None, env=env)
+        except OSError as error:
+            print(f"Could not start {job['name']}.", error, flush=True)
+            return "incomplete"
         try:
             while child.poll() is None:
                 try:
@@ -354,6 +391,8 @@ def run_command(cmd, job, changed, revision=None, source=None):
                 cancel(child)
         if changed():
             return "superseded"
+        if job.get("name") == "mac-portable" and child.returncode == 2:
+            return "incomplete"
         if diagnose:
             output.seek(0)
             log = output.read().decode(errors="replace")
@@ -361,6 +400,9 @@ def run_command(cmd, job, changed, revision=None, source=None):
             if child.returncode:
                 for row in learn.inspect(Path(output.name)):
                     print(json.dumps(dict(row, replay=learn.replay_commands(row))), flush=True)
+        if job.get("name") == "rust-core" and child.returncode == 0 and not rust_focus.passed(log, job["cases"]):
+            print("Missing or incomplete Rust core results.", flush=True)
+            return "incomplete"
         if apple:
             if child.returncode == 75:
                 return "busy"
@@ -388,7 +430,7 @@ def run_command(cmd, job, changed, revision=None, source=None):
 
 
 def metrics():
-    if os.getenv("HF_VERIFY_METRICS") == "1" and not os.getenv("CI"):
+    if os.getenv("HF_VERIFY_METRICS") == "1" and not os.getenv("CI") and not os.getenv("GITHUB_ACTIONS"):
         sys.path.insert(0, str(HERE / "throughput"))
         try:
             import throughput
@@ -398,7 +440,31 @@ def metrics():
     return None
 
 
-def execute(report, ios_runner, changed, *, revision=None, watch=False, observed=None, notify=None):
+def job_id(job):
+    return job["name"], job.get("suite")
+
+
+def prioritize(report, recent, base):
+    """The cumulative diff can still contain checks for an earlier, unrelated edit."""
+    active = {job_id(job): job for job in plan(recent, base)["jobs"] if job["name"] != "guards"}
+    report["jobs"].sort(key=lambda job: job_id(job) not in active)
+    return active
+
+
+def timely(job, cmd, active, last):
+    if job["name"] == "guards":
+        return False
+    target = job if active is None else active.get(job_id(job))
+    if not target:
+        return False
+    if job["name"] == "browser":
+        # A quick interaction for an older change can precede the latest edit's full spec.
+        return bool(target.get("journeys")) if cmd[:2] == JOURNEY_RUNNER else "test:smoke" in cmd
+    return last
+
+
+def execute(report, ios_runner, changed, *, revision=None, watch=False, observed=None, notify=None,
+            edit=None, active=None):
     start = time.monotonic()
     recorder = metrics()
     source = None
@@ -425,10 +491,12 @@ def execute(report, ios_runner, changed, *, revision=None, watch=False, observed
                 pending.append(name)
                 print(f"Pending {name}. No simulator available.", flush=True)
                 break
-            if observed is not None and name != "guards" and (
-                    cmd == commands_for_job[-1] or cmd[:2] == JOURNEY_RUNNER):
+            if observed is not None and timely(job, cmd, active, cmd == commands_for_job[-1]):
                 if recorder:
-                    recorder.feedback(time.monotonic() - observed, result, watch=watch)
+                    elapsed = time.monotonic() - observed
+                    recorder.feedback(elapsed, result, watch=watch)
+                    if edit:
+                        recorder.edit_result(edit, elapsed, result)
                 observed = None
             if result != "passed":
                 print(f"{name} {result} after {time.monotonic() - start:.2f}s.", flush=True)
@@ -507,15 +575,19 @@ def verify(args):
 
 def loop(args, base, requested, folder=None):
     last = None
+    previous = {}
     while True:
         version = snapshot(base)
         observed = time.monotonic()
+        edit = None
+        active = None
         if args.watch:
             if last == version:
                 time.sleep(1)
                 continue
             if not version[2]:
                 last = version
+                previous = {}
                 publish(folder, base, version, "clean")
                 print("Worktree clean relative to base. No checks pending.", flush=True)
                 continue
@@ -525,7 +597,19 @@ def loop(args, base, requested, folder=None):
                 last = None
                 continue
         try:
+            if args.watch:
+                current = {path: fingerprint([path]) for path in version[2]}
+                recent = [path for path, value in current.items() if previous.get(path) != value]
+                previous = current
+                if recorder := metrics():
+                    product = [path for path in recent if recorder.PRODUCT.fullmatch(path)]
+                    if product:
+                        recent = product
+                        product_state = [(p, v) for p, v in current.items() if recorder.PRODUCT.fullmatch(p)]
+                        edit = recorder.stable_edit(folder, product, product_state, observed)
             report = plan(requested or version[2], None if requested else base)
+            if args.watch and recent != version[2]:
+                active = prioritize(report, recent, base)
         except (OSError, ValueError) as error:
             if not args.watch:
                 raise
@@ -533,6 +617,8 @@ def loop(args, base, requested, folder=None):
             publish(folder, base, version, "incomplete", unmapped=len(version[2]))
             if recorder := metrics():
                 recorder.finished("incomplete", watch=True)
+                if edit:
+                    recorder.edit_result(edit, time.monotonic() - observed, "incomplete", gaps=True)
             last = version
             continue
         revision = revision_id(version, base)
@@ -554,11 +640,13 @@ def loop(args, base, requested, folder=None):
                 publish(folder, base, version, state, job, len(report["unmapped"]))
 
         result = execute(report, args.ios_runner, changed, revision=revision, watch=args.watch,
-                         observed=observed, notify=notify)
+                         observed=observed, notify=notify, edit=edit, active=active)
         if changed():
             result = "superseded"
         if recorder := metrics():
             recorder.finished(result, watch=args.watch)
+            if edit:
+                recorder.edit_result(edit, time.monotonic() - observed, result, gaps=report["unmapped"])
         notify(result, active_job if result == "failed" else None)
         print(f"Verification {result} for {revision[:12]}", flush=True)
         if not args.watch:
