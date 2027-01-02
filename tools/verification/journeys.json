@@ -25,7 +25,7 @@
   "eventDay.tsx": "day-access.spec.ts › Day in larger type › phone uses one readable schedule and full event details at the largest text size",
   "faceTray.tsx": "face-tray.spec.ts › Phone portraits › Choose a painted bike for Biscuit through All faces. The preview is private until save and can be cleared across devices",
   "facts.tsx": "vehicle.spec.ts › Android vehicle details › A small phone starts at one month and steps across 99 weeks",
-  "fitPicture.tsx": "join.spec.ts › New grown-up answers by name and can change the letter, painted face and colour before skipping calendars",
+  "fitPicture.tsx": "portrait-camera.spec.ts › A phone portrait stops before fitting. Cancel or crop before saving Biscuit. Jo sees only the fitted photo",
   "frame.tsx": "wall.spec.ts › Frame rotates sample paintings, moves the clock and keeps personal albums off the wall",
   "framePhotos.tsx": "photo-frame.spec.ts › Try an example album on Kitchen. Its own photo returns when the hub is offline and after removal. Night stays dark",
   "handoff.tsx": "handoff.spec.ts › Incoming CSV previews on a personal device and respects file size, role and enabled apps",

@@ -99,6 +99,8 @@ try {
   compare(build, await verify())
   if (code === 0) {
     const result = JSON.parse(readFileSync(report, 'utf8'))
+    assert.equal(result.stats.expected, expected.size, 'Incomplete browser summary')
+    assert.equal(result.stats.skipped, 0, 'Skipped browser case')
     validateResult(result, expected)
     for (const { run } of cases(result).values()) assert.equal(run.results[0].retry, 0)
   }

@@ -70,10 +70,14 @@ def jvm_suite(path):
 
 
 def jvm_passed(path, previous, job):
-    if path.is_symlink() or not path.is_file() or focus.report_version(path) == previous:
+    if path.is_symlink() or not path.is_file():
         return False
     try:
-        root = ET.parse(path).getroot()
+        # A chmod or touch changes file metadata without running any tests.
+        data = path.read_bytes()
+        if data == previous:
+            return False
+        root = ET.fromstring(data)
     except (OSError, ET.ParseError):
         return False
     tests = root.findall("testcase")
@@ -116,16 +120,31 @@ def swift_cases(path, base=None):
     return [f"{target}/{match[2]}/{name}" for name in names]
 
 
+def web_journeys():
+    # An installed watcher may serve older checkouts without this map.
+    file = Path("tools/verification/journeys.json")
+    if not file.exists():
+        return {}
+    try:
+        mapping = json.loads(file.read_bytes(), object_pairs_hook=learn.unique_fields)
+        if not isinstance(mapping, dict) or not mapping:
+            raise ValueError
+        for source, test in mapping.items():
+            if (not re.fullmatch(r"(?:[\w-]+/)*[\w-]+\.tsx?", source) or not isinstance(test, str)
+                    or not re.fullmatch(r"[a-z0-9-]+\.spec\.ts › [^\r\n\0]+", test)):
+                raise ValueError
+    except (OSError, ValueError) as error:
+        raise ValueError(f"Invalid browser selection. Check {file}.") from error
+    return mapping
+
+
 def plan(paths, base=None):
     """Keep a changed file's own tests even if a prior failure points elsewhere."""
     hints = learn.recommend(paths)
     swift, specs = set(), set()
     jvm = {}
     journeys = set()
-    # The watcher can serve older checkouts. Read the selection that goes
-    # with the current checkout, including edits made while watching.
-    mapping = Path("tools/verification/journeys.json")
-    web = json.loads(mapping.read_bytes()) if mapping.is_file() else {}
+    web = web_journeys()
     checks = set()
     unmapped = []
     for path in paths:
@@ -133,6 +152,11 @@ def plan(paths, base=None):
         checks.update(selected)
         if suite := jvm_suite(path):
             jvm[suite["suite"]] = suite
+            continue
+        if path.startswith("apps/android/app/src/test/") and path.endswith(".kt"):
+            # An existing single-method shortcut cannot cover edits to
+            # other methods in an unrecognized or disabled test class.
+            unmapped.append(path)
             continue
         spec = SPEC.fullmatch(path)
         example = web.get(path.removeprefix("apps/web/ui/")) if path.startswith("apps/web/ui/") else None
@@ -306,7 +330,7 @@ def run_command(cmd, job, changed, revision=None, source=None):
     named = cmd[:2] == JOURNEY_RUNNER
     if job.get("name") == "android-jvm":
         report = focus.REPORT.with_name("TEST-" + job["suite"] + ".xml")
-        previous = focus.report_version(report)
+        previous = report.read_bytes() if report.is_file() and not report.is_symlink() else None
     browser = named or job.get("name") in {"entry", "visit"} or "test:smoke" in cmd
     with tempfile.NamedTemporaryFile() as output, tempfile.TemporaryDirectory() as folder:
         env = os.environ.copy()
@@ -500,7 +524,17 @@ def loop(args, base, requested, folder=None):
             if snapshot(base) != version:
                 last = None
                 continue
-        report = plan(requested or version[2], None if requested else base)
+        try:
+            report = plan(requested or version[2], None if requested else base)
+        except (OSError, ValueError) as error:
+            if not args.watch:
+                raise
+            print("Verification incomplete.", error, flush=True)
+            publish(folder, base, version, "incomplete", unmapped=len(version[2]))
+            if recorder := metrics():
+                recorder.finished("incomplete", watch=True)
+            last = version
+            continue
         revision = revision_id(version, base)
         print(json.dumps(dict(report, head=version[0], changes=version[1], revision=revision),
                          sort_keys=True), flush=True)

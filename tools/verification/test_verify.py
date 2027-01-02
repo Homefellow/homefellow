@@ -33,6 +33,15 @@ class Verification(unittest.TestCase):
                          [["scripts/test.sh", "android", "--tests", "org.homefellow.app.family.UndoTest"]])
         self.assertIn("replyMustReverseTheRequestedChange", job["cases"])
 
+    def test_unrecognized_android_test_keeps_shortcut_and_gap(self):
+        path = "apps/android/app/src/test/java/org/homefellow/app/core/NativeWireTest.kt"
+        original = Path(path).read_text()
+        for extra in ["@Ignore @Test fun later()", "@Test fun `lost case`()"]:
+            with patch.object(Path, "read_text", return_value=original + "\n    " + extra + " {}"):
+                plan = verify.plan([path])
+            self.assertEqual(plan["unmapped"], [path])
+            self.assertEqual([j["name"] for j in plan["jobs"]], ["android", "guards"])
+
     def test_android_only_accepts_fresh_complete_class_results(self):
         job = dict(name="android-jvm", suite="Example", cases=["a", "b"])
         xml = ('<testsuite name="Example" tests="2" skipped="0" errors="0" failures="0">'
@@ -41,7 +50,10 @@ class Verification(unittest.TestCase):
             report = Path(tmp) / "TEST-Example.xml"
             report.write_text(xml)
             self.assertTrue(verify.jvm_passed(report, None, job))
-            self.assertFalse(verify.jvm_passed(report, verify.focus.report_version(report), job))
+            before = report.read_bytes()
+            report.chmod(0o400)
+            self.assertFalse(verify.jvm_passed(report, before, job))
+            report.chmod(0o600)
             for bad in [xml.replace('"b"', '"a"'), xml.replace('skipped="0"', 'skipped="1"'),
                         xml.replace('Example', 'Other'), xml.replace('"b"/>', '"b"><failure/></testcase>'),
                         xml.replace('tests="2"', 'tests="1"'), '']:
@@ -82,8 +94,24 @@ class Verification(unittest.TestCase):
         with patch.object(verify, "run_command", return_value="passed"):
             self.assertEqual(verify.execute(plan, None, lambda: False), "incomplete")
 
+    def test_invalid_selection_marks_watcher_incomplete_then_recovers(self):
+        args = SimpleNamespace(watch=True, plan=False, ios_runner=None)
+        broken = ("head", "editing", ["tools/verification/journeys.json"])
+        fixed = ("head", "saved", ["apps/web/ui/viewport.ts"])
+        good = Path("tools/verification/journeys.json").read_bytes()
+        for invalid in [b"{", b"[]", b'{"viewport.ts":null}', b'{"bad":"line\\nbreak"}']:
+            with patch.object(Path, "read_bytes", side_effect=[invalid, good]), \
+                    patch.object(verify, "snapshot", side_effect=[broken, broken, fixed, fixed, fixed]), \
+                    patch.object(verify.time, "sleep"), patch.object(verify, "metrics", return_value=None), \
+                    patch.object(verify, "execute", return_value="passed"), patch.object(verify, "publish") as status:
+                with self.assertRaises(StopIteration):
+                    verify.loop(args, "base", None, Path("."))
+                self.assertEqual([c.args[3] for c in status.call_args_list],
+                                 ["waiting", "incomplete", "waiting", "passed"])
+
     def test_journey_sources_and_specs_exist_and_empty_browser_jobs_fail(self):
         mapping = json.loads(Path("tools/verification/journeys.json").read_bytes())
+        self.assertIn("Cancel or crop", mapping["fitPicture.tsx"])
         for source, test in mapping.items():
             path = Path("apps/web/ui") / source
             self.assertTrue(path.is_file() and not path.is_symlink(), source)
