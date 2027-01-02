@@ -5,8 +5,20 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import os
 from queue import Empty, Queue
 import re
+from socketserver import TCPServer
 import subprocess
 from threading import Event, Thread
+
+
+class LoopbackHTTPServer(ThreadingHTTPServer):
+    """Bind a fresh local port without waiting for HTTPServer's reverse DNS lookup."""
+
+    def __init__(self, handler):
+        super().__init__(("127.0.0.1", 0), handler)
+
+    def server_bind(self):
+        TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address
 
 
 def ci_run(revision):
@@ -111,7 +123,7 @@ def held_mailbox(binary, db, *, drop_reply=False):
                         return
                 self.answer(reply.status, body)
 
-        with ThreadingHTTPServer(("127.0.0.1", 0), Reply) as gate:
+        with LoopbackHTTPServer(Reply) as gate:
             server = Thread(target=gate.serve_forever, daemon=True)
             server.start()
             try:

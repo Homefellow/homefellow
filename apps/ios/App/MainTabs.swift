@@ -227,24 +227,35 @@ struct PersonalApps: View {
         return LazyVGrid(columns: [column], spacing: Space.s) {
             ForEach(apps) { item in
                 if let page = Router.appPage(item.id) {
-                    NavigationLink(value: page) {
-                        VStack(alignment: .leading, spacing: Space.xxs) {
-                            HStack {
-                                appIcon(item)
-                                Spacer()
-                                Image(systemName: "chevron.right").font(.caption.bold()).foregroundStyle(Palette.ink2)
-                            }.padding(.bottom, Space.xs)
-                            Text(item.name).hfText(.item)
-                            Text(item.libraryDetail).hfText(.small).foregroundStyle(Palette.ink2)
-                                .fixedSize(horizontal: false, vertical: true)
+                    let tile = VStack(alignment: .leading, spacing: Space.xxs) {
+                        HStack {
+                            appIcon(item)
+                            Spacer()
+                            Image(systemName: "chevron.right").font(.caption.bold()).foregroundStyle(Palette.ink2)
+                        }.padding(.bottom, Space.xs)
+                        Text(item.name).hfText(.item)
+                        Text(item.libraryDetail).hfText(.small).foregroundStyle(Palette.ink2)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .multilineTextAlignment(.leading)
+                    .padding(Space.m)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(item.pickerColor.opacity(0.18))
+                    .background(Palette.row)
+                    .clipShape(RoundedRectangle(cornerRadius: 20))
+                    .contentShape(Rectangle())
+                    Group {
+                        if tier == .compact {
+                            NavigationLink(value: page) { tile }
+                        } else {
+                            // The tablet already has a column for each enabled app.
+                            // Pushing onto Apps and moving the route mid-transition
+                            // can leave an empty page when returning to the library.
+                            Button {
+                                router.stack(item.id).wrappedValue = []
+                                router.choose(.place(item.id))
+                            } label: { tile }
                         }
-                        .multilineTextAlignment(.leading)
-                        .padding(Space.m)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(item.pickerColor.opacity(0.18))
-                        .background(Palette.row)
-                        .clipShape(RoundedRectangle(cornerRadius: 20))
-                        .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(item.name)

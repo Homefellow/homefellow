@@ -98,6 +98,10 @@ def simulator(profile, reduced=False):
             simctl("shutdown", device)
             boot(device)
         print(profile, model["name"], runtime["name"], "reduced motion" if reduced else "default", flush=True)
+        # XCTest enables this for UI automation, but mounted XCTest cases run
+        # first. SwiftUI scroll views otherwise report no accessible children.
+        simctl("spawn", device, "defaults", "write", "com.apple.Accessibility",
+               "ApplicationAccessibilityEnabled", "-bool", "true")
         yield "platform=iOS Simulator,id=" + device, model["name"], runtime["name"]
     finally:
         subprocess.run(["xcrun", "simctl", "shutdown", device], check=False, timeout=90)
@@ -112,7 +116,7 @@ def cases(tree):
             yield from cases(node.get("children", []))
 
 
-def required(profile):
+def required(profile, *, focused=False):
     expected = set(REQUIRED)
     expected.add(MAC_VISIT if profile == "mac" else VISIT)
     expected.update(MAC_CARE if profile == "mac" else (*MOBILE_CARE, APPLIANCE, FILTER, VEHICLE))
@@ -123,6 +127,14 @@ def required(profile):
         source = (ROOT / "apps/ios/Screens/Ask/AskSessionTests.swift").read_text()
         expected.add(TYPING)
         expected.update(f"AskSessionTests/{method}()" for method in re.findall(r"func (test\w+)\(", source))
+        # A journey can disappear from both Xcode plans together when its
+        # file loses target membership. Keep the two installed alert paths
+        # mandatory on both sizes alongside the mounted tests.
+        if not focused:
+            expected.add(f"{HOUSEHOLD}/testAreaOpensAtBrandAndCloseRestoresKitchen()")
+            expected.add(f"{HOUSEHOLD}/testBackToSearchCanResumeOrDiscardOnlyTheChangedDraft()")
+            for path in (ROOT / "apps/ios/Tests").glob("*MountedTests.swift"):
+                expected.update(f"{path.stem}/{method}()" for method in re.findall(r"func (test\w+)\(", path.read_text()))
     if profile == "phone":
         expected.update((CAR, TAB_UNDO))
     if profile == "tablet":
@@ -158,7 +170,7 @@ def validate_plan(profile, inventory, results):
 
 
 def validate(profile, results, focused, inventory=None):
-    expected = required(profile)
+    expected = required(profile, focused=focused)
     names = {name for name, status in results if status == "Passed"}
     if len(dict(results)) != len(results) or expected - names:
         raise ValueError(f"Duplicate or missing required tests: {sorted(expected - names)}")
@@ -262,7 +274,7 @@ def main():
         else:
             env["TEST_RUNNER_HF_EXPECT_REDUCED_MOTION"] = "1" if args.reduced_motion else "0"
             if args.shard != "household":
-                # Pair tests already use ten primary and nine setup starts per run.
+                # Pair tests use the ten starts available on each mailbox per run.
                 # Keep the full setup UI independent of both rate-limit windows.
                 ui = stack.enter_context(mailbox(binary, tmp / "ui"))
                 env["TEST_RUNNER_HF_SETUP_PORT"] = ui.split(":")[-1]

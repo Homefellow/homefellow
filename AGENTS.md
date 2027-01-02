@@ -13,10 +13,34 @@ Make everyday tasks easy to understand, accessible and dependable offline.
   [Ask](docs/architecture.md#ask) uses structured tools and guidance. Preserve
   consent checks. Don't parse questions to choose actions or rewrite model prose.
 
-Use [the contributor guide](CONTRIBUTING.md) and `scripts/test.sh focus` to
-choose relevant checks. Report failures and gaps. Isolate parallel edits and
-stage only your own files. Treat feedback as local to the task unless the
-maintainer explicitly gives it wider scope.
+Isolate parallel edits and stage only your own files. Treat feedback as local
+to the task unless the maintainer explicitly gives it wider scope.
+
+## Verify your work
+
+1. In a trusted checkout, use [the contributor guide](CONTRIBUTING.md) and
+   `scripts/test.sh focus` to see the PR impact. Inspect the local selection
+   with `scripts/test.sh verify --plan`. Include `--base COMMIT` for earlier commits.
+2. For behavior changes, use [independent QA](tools/verification/qa/README.md)
+   when delegation is available and authorized. If installed, check
+   `homefellow-autoqa status` before editing. Reuse the review for this task.
+   If none started, give one reviewer the original request and a fictional
+   setup. Ask for a counterexample. For fixes, keep the original intact until
+   QA reproduces the bug. For features, QA can plan while you implement.
+3. Check `scripts/test.sh verify --status` before starting a second
+   [watcher](tools/verification/README.md). T3 may already have started one.
+   Otherwise use `--watch` while editing or `--path FILE` for a one-off run.
+   Confirm any failure alert against the current source. Run broader checks
+   for unmapped files, missing devices and incomplete results. Recheck after
+   edits. A local pass covers only its plan.
+4. For a regression, reproduce it, add a check that catches the mistake and
+   show the same check passing after repair. Review the [failure inbox](tools/verification/learning/README.md)
+   before promoting a case. A green retry alone proves no repair.
+5. Recheck QA on the exact candidate (`homefellow-autoqa check` for an automatic
+   review). Report commands, outcomes, counterexamples
+   and gaps. Keep logs and private evidence local. In T3, use the linked PR
+   watch while awaiting checks or reviews. Investigate failures on the current
+   head and record [confirmed defects](tools/verification/throughput/README.md).
 
 ## Scope of authorization
 

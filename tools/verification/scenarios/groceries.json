@@ -1,0 +1,62 @@
+[
+  {
+    "checkpoint": "offline adds",
+    "actions": [
+      ["offline", "Sam"], ["offline", "Jo"],
+      ["add", "Sam", "Pears"], ["add", "Jo", "Milk"],
+      ["try_offline_sync", "Sam"], ["try_offline_sync", "Jo"]
+    ],
+    "expect": {
+      "Sam": {"unsent": 1, "to_get": [["Pears", "Sam"]]},
+      "Jo":  {"unsent": 1, "to_get": [["Milk", "Jo"]]}
+    }
+  },
+  {
+    "checkpoint": "reopened without a reply",
+    "actions": [["lose_reply_and_reopen", "Sam"]],
+    "expect": {
+      "Sam": {"unsent": 1, "to_get": [["Pears", "Sam"]]},
+      "Jo":  {"unsent": 1, "to_get": [["Milk", "Jo"]]}
+    }
+  },
+  {
+    "checkpoint": "Jo received Pears before Sam retried",
+    "actions": [["sync", "Jo"]],
+    "expect": {
+      "Sam": {"unsent": 1, "to_get": [["Pears", "Sam"]]},
+      "Jo":  {"unsent": 0, "to_get": [["Milk", "Jo"], ["Pears", "Sam"]]}
+    }
+  },
+  {
+    "checkpoint": "both caught up after retry",
+    "actions": [["retry_add", "Sam"], ["sync", "Sam"], ["sync", "Jo"]],
+    "expect": {
+      "Sam": {"unsent": 0, "to_get": [["Milk", "Jo"], ["Pears", "Sam"]]},
+      "Jo":  {"unsent": 0, "to_get": [["Milk", "Jo"], ["Pears", "Sam"]]}
+    }
+  },
+  {
+    "checkpoint": "Jo cannot undo Sam's add",
+    "actions": [["undo", "Jo", "Sam"], ["sync", "Jo"], ["sync", "Sam"]],
+    "expect": {
+      "Sam": {"unsent": 0, "to_get": [["Milk", "Jo"], ["Pears", "Sam"]]},
+      "Jo":  {"unsent": 0, "to_get": [["Milk", "Jo"], ["Pears", "Sam"]]}
+    }
+  },
+  {
+    "checkpoint": "Sam undid Pears offline",
+    "actions": [["offline", "Sam"], ["undo", "Sam", "Sam"], ["try_offline_sync", "Sam"]],
+    "expect": {
+      "Sam": {"unsent": 1, "to_get": [["Milk", "Jo"]]},
+      "Jo":  {"unsent": 0, "to_get": [["Milk", "Jo"], ["Pears", "Sam"]]}
+    }
+  },
+  {
+    "checkpoint": "retry after Undo",
+    "actions": [["retry_add", "Sam"], ["sync", "Sam"], ["sync", "Jo"]],
+    "expect": {
+      "Sam": {"unsent": 0, "to_get": [["Milk", "Jo"]]},
+      "Jo":  {"unsent": 0, "to_get": [["Milk", "Jo"]]}
+    }
+  }
+]

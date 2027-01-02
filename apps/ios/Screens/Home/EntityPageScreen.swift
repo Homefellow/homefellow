@@ -22,6 +22,7 @@ struct EntityPageScreen: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.widthTier) private var tier
     @State private var page: EntityPage?
+    @State private var pageAccess: Int?
 
     init(entity: RowID, warming: Bool = false) {
         self.entity = entity
@@ -935,10 +936,15 @@ struct EntityPageScreen: View {
     }
 
     private func load() async {
+        // A save can start a new task on the outgoing page during a user switch.
+        // Keep that page bound to the access under which it first opened.
+        let access = store.accessGeneration
+        if pageAccess == nil { pageAccess = access }
+        guard pageAccess == access else { return }
         let revision = store.revision
         do {
             let loaded = try await store.read { [entity, today = store.today] in try await $0.entityPage(entity, today: today) }
-            guard !Task.isCancelled, revision == store.revision else { return }
+            guard !Task.isCancelled, access == store.accessGeneration, revision == store.revision else { return }
             // A one-off ticked here has gone from the page: nothing left to strike.
             struck = struck.filter { id in loaded.todos.contains { $0.id == id && !$0.done } }
             if page.flatMap({ HomeWords.text($0, "account") }) != HomeWords.text(loaded, "account") { accountShown = false }
@@ -967,7 +973,7 @@ struct EntityPageScreen: View {
             #endif
         } catch let refusal as CoreRefusal where refusal.code == .notThere || refusal.code == .rowNotThere || refusal.code == .noEntity {
             // Taken back (the add's Undo) or deleted: there's no page to show.
-            guard !Task.isCancelled, revision == store.revision else { return }
+            guard !Task.isCancelled, access == store.accessGeneration, revision == store.revision else { return }
             PageReadAhead.remove([entity])
             router.removeMissingPages([entity])
         } catch {

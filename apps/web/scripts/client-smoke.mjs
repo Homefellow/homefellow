@@ -1,33 +1,51 @@
 // Playwright accepts a test list even if some of its titles no longer exist.
 // Check the exact result set as well as the runner's exit status.
 import assert from 'node:assert/strict'
-import { execFileSync, spawn } from 'node:child_process'
+import { execFileSync, spawn, spawnSync } from 'node:child_process'
 import { once } from 'node:events'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  constants,
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { resolve } from 'node:path'
 import { cases, validateResult } from './parity-ledger.mjs'
 import { verify, compare } from './client-state.mjs'
 
 const [suite = 'smoke', ...extra] = process.argv.slice(2)
 const part = /^[1-6]$/.test(suite)
+const files = suite === 'files'
 assert(
-  (part || ['plan', 'smoke', 'entry', 'visit'].includes(suite)) && !extra.length,
-  'Choose plan, smoke, entry, visit or a shard number from 1 to 6',
+  files
+    ? extra.length && extra.every((name) => /^[a-z0-9-]+\.spec\.ts$/.test(name))
+    : (part || ['plan', 'smoke', 'entry', 'visit'].includes(suite)) && !extra.length,
+  'Choose plan, smoke, entry, visit, files followed by spec names or a shard number from 1 to 6',
 )
 const receipt = '.build/receipts/' + suite + '.json'
 rmSync(receipt, { force: true })
 const build = await verify()
 const cli = 'node_modules/@playwright/test/cli.js'
 const selection = 'tests/client-' + suite + '.txt'
-const flags = part ? ['--shard=' + suite + '/6'] : ['--test-list', selection]
+const flags = files
+  ? extra.map((file) => '/tests/' + file.replaceAll('.', '\\.') + '$')
+  : part
+    ? ['--shard=' + suite + '/6']
+    : ['--test-list', selection]
 const env = { ...process.env }
+const observation = env.HF_VERIFY_PLAYWRIGHT
+delete env.HF_VERIFY_PLAYWRIGHT
 for (const key of Object.keys(env))
   if (/^(?:ASK_|VOICE_|HF_WEB_|HF_ASK_|PLAYWRIGHT_JSON_|PREVIEW$|BUILD_DIR$|GALLERY_DIR$)/.test(key))
     delete env[key]
 
-function named() {
+function named(path = selection) {
   const expected = new Map()
-  for (const line of readFileSync(selection, 'utf8').trim().split(/\r?\n/)) {
+  for (const line of readFileSync(path, 'utf8').trim().split(/\r?\n/)) {
     const [file, ...titles] = line.split(' › ')
     assert(file.endsWith('.spec.ts') && titles.length, 'Malformed test selection ' + line)
     for (const engine of ['chromium', 'webkit']) {
@@ -68,7 +86,24 @@ if (suite === 'plan') {
   process.exit(0)
 }
 
-const expected = part ? list(flags) : named()
+const expected = part || files ? list(flags) : named()
+if (files) {
+  const planned = new Set(
+    [...expected.values()].map(({ engine, file }) => engine + '/' + file + '.spec.ts'),
+  )
+  const requested = extra.flatMap((file) => ['chromium/' + file, 'webkit/' + file])
+  assert.deepEqual(planned, new Set(requested), 'Missing or unexpected browser spec or project')
+  // A full spec replaces the corresponding focused run. Require its
+  // named journey even if other tests remain in the same file.
+  for (const [file, shortcut] of Object.entries({
+    'entry.spec.ts': 'entry',
+    'service.spec.ts': 'visit',
+  })) {
+    if (extra.includes(file))
+      for (const key of named('tests/client-' + shortcut + '.txt').keys())
+        assert(expected.has(key), 'Missing focused browser case ' + key)
+  }
+}
 assert(expected.size, 'Empty browser test selection')
 mkdirSync('.build', { recursive: true })
 // The two long smoke journeys contend in WebKit.
@@ -112,6 +147,31 @@ try {
     },
   )
   const [code, signal] = await once(runner, 'exit')
+  // The parent owns a private temporary directory and checks that the
+  // source is still current before recording a case. Never replace a file.
+  if (
+    !hosted &&
+    observation &&
+    (files || suite === 'entry' || suite === 'visit') &&
+    existsSync(report)
+  ) {
+    try {
+      copyFileSync(report, observation, constants.COPYFILE_EXCL)
+    } catch {
+      console.warn('Could not share this report with the local verifier.')
+    }
+  }
+  if (code !== 0 && !hosted && (files || suite === 'entry' || suite === 'visit')) {
+    // Diagnose this attempt only. Keep the original failure even if a
+    // browser crash left no usable report.
+    spawnSync(
+      'python3',
+      ['-IB', '../../tools/verification/learning/learn.py', 'inspect', report, '--replay'],
+      {
+        stdio: 'inherit',
+      },
+    )
+  }
   assert.equal(code, 0, 'Browser smoke failed. See ' + dir + (signal ? ' (' + signal + ')' : ''))
   const result = JSON.parse(readFileSync(report, 'utf8'))
   assert.deepEqual(result.config.shard, part ? { current: Number(suite), total: 6 } : null)

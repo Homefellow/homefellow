@@ -13,10 +13,17 @@ sys.path.insert(0, str(Path("tools/harness").resolve()))
 import android_tests
 import apple_tests
 import receipts
-from fixtures import ci_run
+from fixtures import LoopbackHTTPServer, ci_run
 
 
 class Installed(unittest.TestCase):
+    def test_loopback_fixtures_bind_independent_ports_without_reverse_dns(self):
+        with patch("socket.getfqdn", side_effect=AssertionError("unexpected reverse lookup")):
+            with LoopbackHTTPServer(None) as first, LoopbackHTTPServer(None) as second:
+                for server in (first, second):
+                    self.assertEqual(server.socket.getsockname(), ("127.0.0.1", server.server_port))
+                self.assertNotEqual(first.server_port, second.server_port)
+
     def test_prebuilt_simulator_gets_only_the_workers_fixture_settings(self):
         with tempfile.TemporaryDirectory() as temp:
             products = Path(temp) / "shared"
@@ -246,6 +253,20 @@ class Evidence(unittest.TestCase):
                 tests=[[name, "Skipped" if name in skips else "Passed"] for name in sorted(common)],
             )
         return records
+
+    def test_reject_missing_journeys_even_when_both_plans_agree(self):
+        for target, missing in (
+            ("HomefellowTests", "TodayMountedTests/testEditingKeepsTheGroceryColumnUntilTheWindowChangesWidth()"),
+            ("HomefellowUITests", "HouseholdEntryUITests/testAreaOpensAtBrandAndCloseRestoresKitchen()"),
+            ("HomefellowUITests", "HouseholdEntryUITests/testBackToSearchCanResumeOrDiscardOnlyTheChangedDraft()"),
+        ):
+            with self.subTest(missing=missing):
+                records = self.ios_records()
+                for record in records.values():
+                    record["inventory"].remove(f"{target}/{missing}")
+                    record["tests"].remove([missing, "Passed"])
+                with self.assertRaisesRegex(ValueError, missing.split("(")[0]):
+                    receipts.native("ios", records)
 
     def test_phone_and_tablet_must_cover_each_others_skips(self):
         records = self.ios_records()

@@ -11,6 +11,10 @@ default:
 focus:
     scripts/test.sh focus
 
+# Run the first local checks again after edits
+watch:
+    scripts/test.sh verify --watch
+
 # Rust development checks and guards
 dev:
     scripts/test.sh dev

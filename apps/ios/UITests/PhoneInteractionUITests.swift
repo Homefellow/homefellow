@@ -7,12 +7,36 @@ final class PhoneInteractionUITests: XCTestCase {
         try XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: folder).appendingPathComponent(name + ".png"))
     }
 
+    #if DEBUG && targetEnvironment(simulator)
+    private static let session = InstalledPreviewSession(.groceries)
+
+    override func tearDown() {
+        Self.session.finish(testRun)
+        super.tearDown()
+    }
+
+    override class func tearDown() {
+        session.end()
+        super.tearDown()
+    }
+    #endif
+
     private func groceries() throws -> XCUIApplication {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "Uses the iPhone tab bar")
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchEnvironment["HFPreviewAtPlace"] = "1"
         app.launchArguments = ["-HFPreview", "YES", "-HFPreviewAllApps", "YES", "-HFPlace", "groceries"]
+        #if DEBUG && targetEnvironment(simulator)
+        if Self.session.enabled {
+            return try Self.session.open(app, at: "groceries") { fresh in
+                XCTAssertTrue(fresh.buttons["Milk"].firstMatch.existsOrWait(timeout: 15), fresh.debugDescription)
+                XCTAssertTrue(fresh.buttons["Bananas"].firstMatch.exists)
+                let stale = NSPredicate(format: "label IN {'Milk powder', 'Undo'} OR value == 'Pears'")
+                XCTAssertFalse(fresh.descendants(matching: .any).matching(stale).firstMatch.exists)
+            }
+        }
+        #endif
         app.launch()
         XCTAssertTrue(app.buttons["Milk"].firstMatch.existsOrWait(timeout: 15), app.debugDescription)
         return app
@@ -136,24 +160,6 @@ final class PhoneInteractionUITests: XCTestCase {
         app.buttons["Done"].firstMatch.tap()
     }
 
-    func testSearchInAppsOpensAListAndKeepsTheIndexInBackHistory() throws {
-        let app = try groceries()
-        app.tabBars.buttons["Apps"].firstMatch.waitForTapTarget(in: app)
-        app.tabBars.buttons["Apps"].firstMatch.tap()
-        let search = app.searchFields.firstMatch
-        XCTAssertTrue(search.waitForExistence(timeout: 5))
-        search.tap()
-        search.typeText("grocer")
-        let result = app.buttons["Groceries"].firstMatch
-        // Groceries is also a shortcut before filtering. Let the search
-        // update settle before opening the result and checking Back.
-        XCTAssertTrue(result.waitForExistence(timeout: 5))
-        result.tap()
-        XCTAssertTrue(app.buttons["Milk"].firstMatch.existsOrWait(timeout: 5))
-        app.navigationBars.buttons.firstMatch.tap()
-        XCTAssertTrue(app.navigationBars["Lists"].firstMatch.existsOrWait(timeout: 5))
-    }
-
     func testActiveListShortcutAndContactSearch() throws {
         let app = try groceries()
         let apps = app.tabBars.buttons["Apps"].firstMatch
@@ -167,6 +173,8 @@ final class PhoneInteractionUITests: XCTestCase {
         shortcut.tap()
         XCTAssertTrue(app.buttons["Coffee beans"].firstMatch.existsOrWait(timeout: 5))
         apps.tap()
+        checkListSearch(in: app, shortcut: shortcut)
+        apps.tap()
         let search = app.searchFields.firstMatch
         XCTAssertTrue(search.waitForExistence(timeout: 5))
         search.tap()
@@ -176,6 +184,21 @@ final class PhoneInteractionUITests: XCTestCase {
         XCTAssertFalse(app.buttons["appLibrary.lists"].firstMatch.exists)
         contacts.tap()
         XCTAssertTrue(app.navigationBars["Address book"].firstMatch.existsOrWait(timeout: 5))
+    }
+
+    private func checkListSearch(in app: XCUIApplication, shortcut: XCUIElement) {
+        let search = app.searchFields.firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        search.tap()
+        search.typeText("grocer")
+        let result = app.buttons["Groceries"].firstMatch
+        // Groceries was already a shortcut. Check that typing actually filtered the list.
+        XCTAssertTrue(shortcut.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(result.waitForExistence(timeout: 5))
+        result.tap()
+        XCTAssertTrue(app.buttons["Milk"].firstMatch.existsOrWait(timeout: 5))
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Lists"].firstMatch.existsOrWait(timeout: 5))
     }
 
     func testInlineEditPersistsAfterSaving() throws {

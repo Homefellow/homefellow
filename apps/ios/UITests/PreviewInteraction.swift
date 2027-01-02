@@ -7,7 +7,17 @@ extension XCUIApplication {
     static func prepareOrientation(_ orientation: UIDeviceOrientation) {
         guard XCUIDevice.shared.orientation != orientation else { return }
         let previous = XCUIApplication()
-        if previous.state != .notRunning { previous.terminate() }
+        if previous.state != .notRunning {
+            previous.terminate()
+        } else {
+            // A cold simulator can accept a rotation before XCTest can read
+            // the active applications. Wait for an accessible system window.
+            let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+            guard springboard.windows.firstMatch.waitForExistence(timeout: 10) else {
+                XCTFail("SpringBoard did not expose a window before rotation")
+                return
+            }
+        }
         XCUIDevice.shared.orientation = orientation
     }
 
@@ -80,7 +90,8 @@ extension XCUIElement {
 
     /// Preview navigation can publish a destination before the first tap reaches it.
     /// Require two matching, interactive snapshots. Never send the gesture twice.
-    func waitForTapTarget(in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+    func waitForTapTarget(in app: XCUIApplication, onInitialPreview: Bool = false, timeout: TimeInterval = 24,
+                          file: StaticString = #filePath, line: UInt = #line) {
         var previous: CGRect?
         let ready = NSPredicate { _, _ in
             // Reading each attribute separately can span multiple layouts. On a busy
@@ -94,7 +105,11 @@ extension XCUIElement {
             defer { previous = current }
             return !current.isEmpty && current == previous
         }
-        let result = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: ready, object: nil)], timeout: 24)
+        // A cold preview's first accessibility query can block for longer
+        // than the settling window. Start that window after the initial
+        // sample so XCTest can still confirm the frame at its normal cadence.
+        if onInitialPreview { _ = ready.evaluate(with: nil) }
+        let result = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: ready, object: nil)], timeout: timeout)
         if result != .completed {
             XCTFail("Tap target did not settle. Foreground: \(app.state == .runningForeground), "
                 + "exists: \(exists), hittable: \(exists && isHittable), sheets: \(app.sheets.count), "
@@ -102,3 +117,72 @@ extension XCUIElement {
         }
     }
 }
+
+#if DEBUG && targetEnvironment(simulator)
+/// A suite may keep its process while asking for a new preview runner, model and view tree.
+/// A failed handoff must fail the test. Never hide a crash by silently launching again.
+final class InstalledPreviewSession {
+    enum Group: String {
+        case groceries = "HF_GROCERY_SESSION"
+        case household = "HF_HOUSEHOLD_SESSION"
+    }
+
+    private enum Failure: Error {
+        case unexpectedExit(String)
+        case missingReply(String, Int)
+    }
+
+    private let flag: String
+    private var active: (app: XCUIApplication, id: String, generation: Int)?
+    private var used = false
+
+    init(_ group: Group) { flag = group.rawValue }
+
+    var enabled: Bool { ProcessInfo.processInfo.environment[flag] == "1" }
+
+    func finish(_ run: XCTestRun?) {
+        defer { used = false }
+        // A skip for the other device didn't launch anything.
+        if run?.totalFailureCount != 0 || (!used && run?.skipCount == 0) { end() }
+    }
+
+    func end() { active = nil }
+
+    func open(_ configured: XCUIApplication, at place: String,
+              verify: (XCUIApplication) throws -> Void = { _ in }) throws -> XCUIApplication {
+        let previous = active
+        active = nil
+        let app = previous?.app ?? configured
+        let id = previous?.id ?? UUID().uuidString
+        let generation = (previous?.generation ?? -1) + 1
+        let name = "org.homefellow.preview.\(id)"
+        let center = CFNotificationCenterGetDarwinNotifyCenter()
+        let reply = "\(name).ready.\(generation).\(place)"
+        // Register before launch. Forward the generation-specific reply to XCTest
+        // without passing any Swift object pointers through the C callback.
+        let ready = XCTNSNotificationExpectation(name: Notification.Name(reply))
+        CFNotificationCenterAddObserver(center, nil, { _, _, key, _, _ in
+            guard let key else { return }
+            NotificationCenter.default.post(name: Notification.Name(key.rawValue as String), object: nil)
+        }, reply as CFString, nil, .deliverImmediately)
+        defer { CFNotificationCenterRemoveObserver(center, nil, CFNotificationName(rawValue: reply as CFString), nil) }
+
+        if previous == nil {
+            app.launchEnvironment[flag + "_ID"] = id
+            app.launch()
+        } else {
+            guard app.state == .runningForeground else { throw Failure.unexpectedExit(place) }
+            let reset = CFNotificationName(rawValue: "\(name).reset.\(place)" as CFString)
+            CFNotificationCenterPostNotification(center, reset, nil, nil, true)
+        }
+        guard XCTWaiter.wait(for: [ready], timeout: 15) == .completed else {
+            throw Failure.missingReply(place, generation)
+        }
+        try verify(app)
+        used = true
+        active = (app, id, generation)
+        print("\(flag) \(generation == 0 ? "boot" : "reset") \(id) \(generation)")
+        return app
+    }
+}
+#endif

@@ -101,11 +101,12 @@ enum PageReadAhead {
 
     /// Reads `ids` one at a time, after the screen has settled, keeping each.
     static func read(_ ids: [RowID], store: HomeStore) async {
+        let access = store.accessGeneration
         try? await Task.sleep(for: .milliseconds(600))
         for id in ids {
-            if Task.isCancelled { return }
+            if Task.isCancelled || access != store.accessGeneration { return }
             if let page = try? await store.read({ [today = store.today] in try await $0.entityPage(id, today: today) }),
-               !Task.isCancelled { pages[id] = page }
+               !Task.isCancelled, access == store.accessGeneration { pages[id] = page }
         }
     }
 }

@@ -26,7 +26,23 @@ let previewAreas: [PreviewArea.Type] = []
 private let previewGroceriesID: RowID = "11570000000000000000000000000001"
 #endif
 
+/// The route and enabled apps belong to the fixture, including answers read after launch.
+struct PreviewInput {
+    let place: String?
+    let allApps: Bool
+
+    static var launch: Self {
+        #if DEBUG
+        let defaults = UserDefaults.standard
+        return Self(place: defaults.string(forKey: "HFPlace"), allApps: defaults.bool(forKey: "HFPreviewAllApps"))
+        #else
+        return Self(place: nil, allApps: false)
+        #endif
+    }
+}
+
 final class PreviewRunner: CoreRunner, @unchecked Sendable {
+    var input: PreviewInput { riveras.input }
     var folder: URL? { nil }
     private let lock = NSLock()
     private let riveras: PreviewRiveras
@@ -34,8 +50,8 @@ final class PreviewRunner: CoreRunner, @unchecked Sendable {
     /// The Riveras, set up; or, with `empty`, a phone with no household yet. With `hub` (or, in a debug build,
     /// `-HFPreviewHub YES`), the Riveras also have an always-on home hub with a photo library, its whole library
     /// searchable by words unless `librarySearch` is false (then only its albums are searched).
-    init(empty: Bool = false, hub: Bool = false, librarySearch: Bool = true) {
-        riveras = PreviewRiveras(empty: empty)
+    init(empty: Bool = false, hub: Bool = false, librarySearch: Bool = true, input: PreviewInput = .launch) {
+        riveras = PreviewRiveras(empty: empty, input: input)
         #if DEBUG
         let hubAsked = hub || UserDefaults.standard.bool(forKey: "HFPreviewHub")
         #else
@@ -149,7 +165,10 @@ final class PreviewRiveras {
     /// The always-on home hub and its photo library, off unless asked for (Core/Preview/HubFixtures.swift).
     let hub = PreviewHub()
 
-    init(empty: Bool) {
+    let input: PreviewInput
+
+    init(empty: Bool, input: PreviewInput = .launch) {
+        self.input = input
         setUp = !empty
         let today = Day.today(in: TimeZone(identifier: "America/Chicago")!)
         func person(_ id: String, _ name: String, _ face: String?, _ role: String) -> EntitySummary {
@@ -217,19 +236,19 @@ final class PreviewRiveras {
             event("Soccer", day: 7, (17, 0), 60, kids, for: [nora], place: "Riverside field"),
         ]
         #if DEBUG
-        if UserDefaults.standard.string(forKey: "HFPlace") == "page-eli" {
+        if input.place == "page-eli" {
             let jobs = [eli, nora].map { Job(id: "link-" + $0.1, other: $0.0, otherName: $0.1, job: "dentist", jobLabel: "Dentist") }
             providers.append(EntitySummary(id: "dentist", name: "River Dental", picture: nil, kind: "dentist",
                                            kindLabel: "Dentist", entityType: .provider, jobs: jobs))
         }
-        if UserDefaults.standard.string(forKey: "HFPlace") == "page-policy" {
+        if input.place == "page-policy" {
             var policy = EntitySummary(id: "insurer", name: "Harbor Mutual", picture: nil, kind: "insurer", kindLabel: "Insurer",
                                        entityType: .provider, jobs: [Job(id: "link-car", other: vehicles[0].id, otherName: "The Honda", job: "insurer", jobLabel: "Insurer")])
             policy.providerFocus = Choice(id: "car_insurance", label: "Car insurance")
             providers.append(policy)
             policyNumbers[policy.id] = "RIV-4471"
         }
-        if UserDefaults.standard.string(forKey: "HFPlace") == "page-honda" {
+        if input.place == "page-honda" {
             let car = vehicles[0].id
             vehicles[0].entityType = .vehicle
             vehicles[0].make = "Honda"
@@ -245,11 +264,11 @@ final class PreviewRiveras {
                                                jobs: [Job(id: "link-" + job, other: car, otherName: "The Honda", job: job, jobLabel: label)]))
             }
         }
-        if ["page-furnace", "home-search-furnace"].contains(UserDefaults.standard.string(forKey: "HFPlace") ?? "") {
+        if ["page-furnace", "home-search-furnace"].contains(input.place ?? "") {
             appliances = [EntitySummary(id: furnaceID, name: "The furnace", picture: nil, kind: "furnace", kindLabel: "Furnace",
                                         entityType: .appliance, make: "Carrier", location: "Basement")]
             if UserDefaults.standard.bool(forKey: "HFPreviewBlankFilter") { filterFacts.removeAll() }
-            if UserDefaults.standard.string(forKey: "HFPlace") == "page-furnace" {
+            if input.place == "page-furnace" {
                 appliances.append(EntitySummary(id: "f0050000000000000000000000000001", name: "The furnace", picture: nil,
                                                 kind: "furnace", kindLabel: "Furnace", entityType: .appliance, make: "Trane", location: "Attic"))
             }
@@ -355,11 +374,7 @@ final class PreviewRiveras {
             appChanges[app] = enabled
             return done()
         case "household":
-            #if DEBUG
-            let enabled = UserDefaults.standard.bool(forKey: "HFPreviewAllApps")
-            #else
-            let enabled = false
-            #endif
+            let enabled = input.allApps
             // An off switch is discoverable. An omitted key represents an
             // unsupported app and cannot be offered as a setup choice.
             let apps = Dictionary(uniqueKeysWithValues: BuiltInApp.allCases.map {
@@ -623,7 +638,7 @@ final class PreviewRiveras {
                 if e.providerFocus == nil { unfilled.append(detail) } else { typed.append(detail) }
             }
             if type == .vehicle {
-                if UserDefaults.standard.string(forKey: "HFPlace") == "page-honda", id == vehicles.first?.id {
+                if input.place == "page-honda", id == vehicles.first?.id {
                     typed.append(ShownDetail(id: "oil_change_every", label: "Oil change every", value: .text("P90D"), valueLabel: nil, valueKind: "length"))
                 }
                 columns.append(ShownDetail(id: "make", label: "Make", value: e.make.map(CoreValue.text) ?? .null, valueLabel: nil))
@@ -771,7 +786,7 @@ final class PreviewRiveras {
             let list = f["list"] as? String ?? previewGroceriesID
             for text in texts {
                 let id = UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased()
-                let item = ListItem(id: id, text: text, ticked: false, added: ItemAdder(person: sam, screen: nil, at: Moment(.now)))
+                let item = ListItem(id: id, text: text, ticked: false, added: ItemAdder(person: chosenPerson ?? sam, screen: nil, at: Moment(.now)))
                 listItems[list, default: []].insert(item, at: 0)
             }
             return done()

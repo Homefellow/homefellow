@@ -2,6 +2,7 @@
 # Tiered local test runner for Homefellow. No model downloads or cloud credentials. The browser build may fetch wasi-libc on first use.
 #
 #   scripts/test.sh focus    Explain affected PR jobs and available edit checks
+#   scripts/test.sh verify   Run focused edit checks once or as files change
 #   scripts/test.sh [dev]    Rust development checks and guards (default)
 #   scripts/test.sh full     Broader Rust checks and available tools (see --help for skips)
 #   scripts/test.sh android  Kotlin bindings and Android JVM tests (no Android native library build)
@@ -12,11 +13,16 @@ set -euo pipefail
 
 usage() {
     cat <<'EOF'
-Usage: scripts/test.sh [focus|dev|full|android|browser|growth|--help]
+Usage: scripts/test.sh [focus|verify|dev|full|android|browser|growth|--help]
 
 Tiers (default: dev):
   focus [--base COMMIT | --path FILE ...] [--run CHECK]
         Explain PR selection and show edit checks. Dry run unless --run names a suggested check.
+
+  verify [--base COMMIT] [--plan | --watch | --status] [--path FILE ...] [--ios-runner PATH]
+        Run local edit checks in a trusted checkout. Use --plan for JSON without execution.
+        Use --status to check the current watcher. --watch rechecks on edits.
+        An explicit external iOS helper can sync tracked changes.
 
   dev   Rust development checks and guards:
           - cargo test --locked --workspace --exclude homefellow-sim --exclude homefellow-near --quiet
@@ -63,6 +69,10 @@ EOF
 
 tier="${1:-dev}"
 case "$tier" in
+    verify)
+        shift
+        exec python3 -IBu "$(dirname "$0")/../tools/verification/verify.py" "$@"
+        ;;
     focus)
         shift
         exec python3 -IB "$(dirname "$0")/contracts/focus.py" "$@"
@@ -176,8 +186,9 @@ unavailable() {
 
 require_inputs() {
     local key
-    for key in FROM RUNS STEPS DEVICES HOMEFELLOW_SEED HOMEFELLOW_ROUGH_RUNS HOMEFELLOW_SYNC_RANDOM_RUNS HOMEFELLOW_SIM_MAILBOX; do
-        if [ -n "${!key:-}" ]; then
+    for key in FROM RUNS STEPS DEVICES HOMEFELLOW_SEED HOMEFELLOW_ROUGH_RUNS HOMEFELLOW_SYNC_RANDOM_RUNS \
+               HOMEFELLOW_SIM_MAILBOX HF_GROCERY_CASES HF_GROCERY_TRACE; do
+        if [ -n "${!key+x}" ]; then
             echo "Full history coverage requires the default inputs. Unset $key." >&2
             exit 1
         fi
@@ -348,6 +359,7 @@ case "$tier" in
             npm run build
             npm run test:core
         )
+        node tools/verification/scenarios/browser.mjs
         ;;
 esac
 

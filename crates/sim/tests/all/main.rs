@@ -22,6 +22,7 @@ mod merge_stars;
 mod misbehave;
 mod node_role;
 mod photos;
+mod properties;
 mod random;
 mod recovery;
 mod refusals;

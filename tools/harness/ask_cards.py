@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """Run a disposable client test with the same scripted grocery and calendar cards on either platform."""
 import argparse
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler
 import json
 import os
 import subprocess
 import threading
+
+from fixtures import LoopbackHTTPServer
 
 
 class Review(BaseHTTPRequestHandler):
@@ -60,7 +62,7 @@ def main():
     args = parser.parse_args()
     if not args.command:
         parser.error("supply the command to run")
-    with ThreadingHTTPServer(("127.0.0.1", 0), Review) as server:
+    with LoopbackHTTPServer(Review) as server:
         port = str(server.server_port)
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
