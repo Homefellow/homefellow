@@ -391,7 +391,7 @@ def run_command(cmd, job, changed, revision=None, source=None):
                 cancel(child)
         if changed():
             return "superseded"
-        if job.get("name") == "mac-portable" and child.returncode == 2:
+        if child.returncode == 2 and (job.get("name") == "mac-portable" or "--check" in cmd):
             return "incomplete"
         if diagnose:
             output.seek(0)
@@ -667,7 +667,12 @@ def main():
     parser.add_argument("--check", choices=sorted(focus.COMMANDS.keys() - MANUAL), help=argparse.SUPPRESS)
     args = parser.parse_args()
     if args.check:
-        focus.run(args.check)
+        try:
+            focus.run(args.check)
+        except (OSError, ValueError) as error:
+            # Missing tools or an invalid receipt give no test verdict.
+            print(error, file=sys.stderr)
+            return 2
         return 0
     if args.status and (args.base or args.path or args.ios_runner):
         parser.error("--status reads the existing watcher only")

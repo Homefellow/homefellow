@@ -20,7 +20,8 @@ ROOT = HERE.parents[2] if HERE.name == "throughput" else HERE
 PRODUCT = re.compile(
     r"(?:apps/(?:(?:ios|macos)/(?:Screens|Core|App|Design|Turn|ShareExtension)|"
     r"apple/Sources|android/app/src/main|web/(?:src|ui))|crates/(?!sim/)[\w-]+/src)/"
-    r"(?!.*(?:\btests?/|\btests?\.rs$|\.spec\.|\.test\.))[\w./-]+\.(?:swift|rs|kt|xml|tsx?|css|html)$")
+    r"(?!.*(?:\b[Tt]ests?/|(?:\b|_)tests?\.rs$|Tests?\.(?:swift|kt)$|\.spec\.|\.test\.))"
+    r"[\w./-]+\.(?:swift|rs|kt|xml|tsx?|css|html)$")
 
 
 def storage():

@@ -109,6 +109,17 @@ class Throughput(unittest.TestCase):
         with self.assertRaises(ValueError):
             t.report(DAY)
 
+    def test_test_files_inside_source_trees_never_count_as_product_edits(self):
+        for path in ("apps/ios/Screens/Home/CardTests.swift", "apps/macos/App/NavigationTest.swift",
+                     "crates/core/src/ring_tests.rs", "apps/android/app/src/main/java/CalendarTest.kt",
+                     "apps/apple/Sources/Tests/Calendar.swift", "apps/web/ui/Calendar.test.tsx"):
+            with self.subTest(path=path):
+                self.assertIsNone(t.stable_edit(self.home, [path], path, t.time.monotonic()))
+        self.assertIsNone(t.report(DAY)["edits"])
+        for path in ("apps/ios/Screens/Home/Card.swift", "crates/core/src/ring.rs",
+                     "apps/android/app/src/main/java/Calendar.kt"):
+            self.assertTrue(t.PRODUCT.fullmatch(path))
+
     def test_first_result_and_final_outcome_stay_with_one_product_edit(self):
         paths = ["apps/web/ui/Fictional.tsx", "README.md", "crates/core/src/tests/mod.rs"]
         snapshot = "disposable snapshot"

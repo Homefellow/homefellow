@@ -64,6 +64,14 @@ class Verification(unittest.TestCase):
         with patch.object(verify.subprocess, "Popen", side_effect=FileNotFoundError("cargo")):
             self.assertEqual(verify.run_command(cmd, job, lambda: False), "incomplete")
 
+    def test_wrapped_checks_with_missing_cargo_give_no_feedback(self):
+        with patch.dict(os.environ, PATH=""):
+            for name in ("schema", "booking"):
+                with self.subTest(name=name):
+                    job = dict(name=name)
+                    cmd, = verify.commands(job, None)
+                    self.assertEqual(verify.run_command(cmd, job, lambda: False), "incomplete")
+
     def test_mac_partial_rule_is_early_feedback_only(self):
         path = "apps/macos/App/MacRouter.swift"
         report = verify.plan([path])
