@@ -71,10 +71,9 @@ final class PersonalPagesUITests: XCTestCase {
         let loaded = customize.wait(for: \.isEnabled, toEqual: true, timeout: 24)
         XCTAssertTrue(loaded, "Today did not load. " + calendarSelectorDiagnostic(app))
 
-        // A cold accessibility query can consume the entire startup timeout.
-        // Wait for a stable tab or dock button, then observe the single tap separately.
+        // Take the cold accessibility reading before timing the second matching frame.
         let planner = (pad ? app.buttons["Planner"] : app.tabBars.buttons["Planner"]).firstMatch
-        planner.waitForTapTarget(in: app, timeout: 10)
+        planner.waitForTapTarget(in: app, onInitialPreview: true, timeout: 10)
         planner.tap()
         XCTAssertTrue(planner.wait(for: \.isSelected, toEqual: true, timeout: 10),
                       "Planner did not become selected. " + calendarSelectorDiagnostic(app))
@@ -174,6 +173,11 @@ final class PersonalPagesUITests: XCTestCase {
             // The two-pane address book puts the title in its list column.
             let title = file == "contacts" ? app.staticTexts[name] : app.navigationBars[name]
             XCTAssertTrue(title.firstMatch.existsOrWait(timeout: 8), app.debugDescription)
+            if file == "chores" {
+                // The title and rail appear before the chart loads. In this adult
+                // preview, the Add menu appears once the children are available.
+                title.buttons["Add"].firstMatch.waitForTapTarget(in: app, timeout: 8)
+            }
             XCTAssertTrue(apps.wait(for: \.isHittable, toEqual: true, timeout: 8))
             XCTAssertLessThan(apps.frame.midX, app.frame.width * 0.2, "Apps should stay in the leading rail in \(name)")
             try shot("wide-\(file)")
