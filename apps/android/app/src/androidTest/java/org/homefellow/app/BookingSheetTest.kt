@@ -96,15 +96,18 @@ class BookingSheetTest {
                 checkControl("Choose appointment")
                 awaitSheet(TodayWords.whenText(earlier))
             }
+            suspend fun nextWeek() {
+                checkControl("Next week")
+                checkControl(TodayWords.whenText(other), waitOnly = true)
+            }
             openPicker()
-            checkControl("Next week")
-            checkControl(TodayWords.whenText(other), waitOnly = true)
+            nextWeek()
             checkControl("Previous week")
             checkControl(TodayWords.whenText(earlier), waitOnly = true)
             checkControl("Cancel")
             openPicker()
             assertFalse(selected.isCompleted)
-            checkControl("Next week")
+            nextWeek()
             checkControl(TodayWords.whenText(moved), scroll = true)
             assertEquals(task to moved, withTimeout(10_000) { selected.await() })
         }
