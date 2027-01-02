@@ -44,6 +44,8 @@ test('Order handles support a touch drag, tap alternatives and keyboard reorderi
   await expect(m.locator('[aria-live="polite"]')).toHaveText('To-dos moved to position 1 of 6.')
   await tasks.tap()
   await expect(btn(m, 'Move To-dos up')).toBeDisabled()
+  await expect(tasks).toBeInViewport({ ratio: 0.9 })
+  await expect(at(m, 0)).toHaveAccessibleName('To-dos')
   await btn(m, 'Move To-dos down').tap()
   await expect(tasks).toBeFocused()
   await expect(at(m, 1)).toHaveAccessibleName('To-dos')

@@ -221,6 +221,11 @@ export function CardOrder({
         }}
         onPointerCancel={cancel}
         onLostPointerCapture={cancel}
+        onTouchEnd={(e) => {
+          // The release already handled the gesture. A compatibility click
+          // can land on a newly revealed arrow instead of this handle.
+          if (ignoreClick.current && e.cancelable) e.preventDefault()
+        }}
       >
         <GripHorizontal />
       </button>
