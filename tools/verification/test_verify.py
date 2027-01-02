@@ -20,12 +20,41 @@ class Verification(unittest.TestCase):
         self.enterContext(contextlib.redirect_stdout(io.StringIO()))
         self.hints = self.enterContext(patch.object(verify.learn, "recommend", return_value=[]))
 
+    def test_android_edit_selects_the_matching_jvm_class_once(self):
+        root = "apps/android/app/src/"
+        plan = verify.plan([root + "main/java/org/homefellow/app/family/Undo.kt",
+                            root + "test/java/org/homefellow/app/family/UndoTest.kt",
+                            root + "main/java/org/homefellow/app/core/WireShape.kt",
+                            root + "main/java/org/homefellow/app/missing/Undo.kt"])
+        self.assertEqual(plan["unmapped"], [root + "main/java/org/homefellow/app/missing/Undo.kt"])
+        self.assertEqual([j["name"] for j in plan["jobs"]], ["android-jvm", "android", "guards"])
+        job = plan["jobs"][0]
+        self.assertEqual(verify.commands(job, None),
+                         [["scripts/test.sh", "android", "--tests", "org.homefellow.app.family.UndoTest"]])
+        self.assertIn("replyMustReverseTheRequestedChange", job["cases"])
+
+    def test_android_only_accepts_fresh_complete_class_results(self):
+        job = dict(name="android-jvm", suite="Example", cases=["a", "b"])
+        xml = ('<testsuite name="Example" tests="2" skipped="0" errors="0" failures="0">'
+               '<testcase classname="Example" name="a"/><testcase classname="Example" name="b"/></testsuite>')
+        with tempfile.TemporaryDirectory() as tmp:
+            report = Path(tmp) / "TEST-Example.xml"
+            report.write_text(xml)
+            self.assertTrue(verify.jvm_passed(report, None, job))
+            self.assertFalse(verify.jvm_passed(report, verify.focus.report_version(report), job))
+            for bad in [xml.replace('"b"', '"a"'), xml.replace('skipped="0"', 'skipped="1"'),
+                        xml.replace('Example', 'Other'), xml.replace('"b"/>', '"b"><failure/></testcase>'),
+                        xml.replace('tests="2"', 'tests="1"'), '']:
+                report.write_text(bad)
+                self.assertFalse(verify.jvm_passed(report, None, job))
+
     def test_changed_specs_and_fresh_build(self):
         paths = ["apps/web/tests/selections.spec.ts", "apps/web/ui/labSession.ts",
                  "apps/web/tests/sample-reset.spec.ts"]
         jobs = verify.plan(paths)["jobs"]
         self.assertEqual(len(jobs), 1)
-        build, test = verify.commands(jobs[0], None)
+        build, first, test = verify.commands(jobs[0], None)
+        self.assertIn("Preview collapses from the keyboard", first[-1])
         self.assertEqual(build[-2:], ["run", "build"])
         self.assertEqual(test[-3:], ["files", "sample-reset.spec.ts", "selections.spec.ts"])
         both = verify.plan(["apps/web/tests/entry.spec.ts", "apps/web/tests/service.spec.ts",
@@ -36,6 +65,66 @@ class Verification(unittest.TestCase):
             report = verify.plan([path])
             self.assertEqual(report["jobs"], [{"name": "guards"}])
             self.assertEqual(report["unmapped"], [path])
+
+    def test_quick_journeys_keep_existing_specs_and_cannot_clear_other_gaps(self):
+        paths = ["apps/web/ui/labSession.ts", "apps/web/ui/labControls.tsx", "apps/web/ui/viewport.ts",
+                 "apps/web/ui/unmapped.ts", "crates/core/src/family_lists.rs"]
+        plan = verify.plan(paths)
+        self.assertEqual(plan["unmapped"], ["apps/web/ui/unmapped.ts"])
+        self.assertEqual([job["name"] for job in plan["jobs"]],
+                         ["grocery-sync", "grocery-trip", "browser", "guards"])
+        browser = plan["jobs"][2]
+        self.assertEqual(browser["specs"], ["sample-reset.spec.ts"])
+        self.assertEqual([case.split(" › ")[0] for case in browser["journeys"]],
+                         ["keyboard.spec.ts", "preview.spec.ts"])
+        self.assertIn("Preview collapses from the keyboard", browser["journeys"][1])
+        self.assertIn("above the keyboard", browser["journeys"][0])
+        with patch.object(verify, "run_command", return_value="passed"):
+            self.assertEqual(verify.execute(plan, None, lambda: False), "incomplete")
+
+    def test_journey_sources_and_specs_exist_and_empty_browser_jobs_fail(self):
+        mapping = json.loads(Path("tools/verification/journeys.json").read_bytes())
+        for source, test in mapping.items():
+            path = Path("apps/web/ui") / source
+            self.assertTrue(path.is_file() and not path.is_symlink(), source)
+            spec, title = test.split(" › ", 1)
+            self.assertRegex(spec, r"^[a-z0-9-]+\.spec\.ts$")
+            self.assertTrue(title and (Path("apps/web/tests") / spec).is_file(), test)
+        with self.assertRaises(ValueError):
+            verify.commands(dict(name="browser", specs=[]), None)
+
+    def test_removed_or_linked_ui_files_stay_incomplete(self):
+        paths = ["apps/web/ui/labControls.tsx", "apps/web/ui/viewport.ts"]
+        with patch.object(Path, "is_symlink", return_value=True):
+            report = verify.plan(paths)
+        self.assertEqual(sorted(report["unmapped"]), paths)
+        browser, = [job for job in report["jobs"] if job["name"] == "browser"]
+        self.assertEqual(browser, dict(name="browser", specs=["sample-reset.spec.ts"]))
+
+    def test_early_browser_feedback_does_not_approve_a_later_failure(self):
+        plan = verify.plan(["apps/web/ui/labControls.tsx"])
+        for outcomes, status in [(["passed", "passed", "failed"], "failed"),
+                                 (["passed", "failed"], "failed"),
+                                 (["passed", "passed", "superseded"], "superseded")]:
+            with patch.object(verify, "metrics") as metrics, \
+                    patch.object(verify, "run_command", side_effect=outcomes) as run:
+                result = verify.execute(plan, None, lambda: False, observed=0)
+                self.assertEqual(result, status)
+                self.assertEqual(run.call_count, len(outcomes))
+                metrics.return_value.feedback.assert_called_once()
+                self.assertEqual(metrics.return_value.feedback.call_args.args[1], outcomes[1])
+
+    def test_watcher_retains_failed_job_only_on_the_current_revision(self):
+        args = SimpleNamespace(watch=False, plan=False, ios_runner=None)
+        first = ("head", "digest", ["crates/core/src/family_lists.rs"])
+        for final, expected in [(first, "grocery-trip"), (("head", "other", []), None)]:
+            with tempfile.TemporaryDirectory() as tmp, patch.object(verify, "metrics", return_value=None), \
+                    patch.object(verify, "snapshot", side_effect=[first, first, first, final]), \
+                    patch.object(verify, "run_command", side_effect=["passed", "failed"]):
+                verify.loop(args, "base", None, Path(tmp))
+                record = json.loads((Path(tmp) / "homefellow-verify.json").read_text())
+                self.assertEqual(record["job"], expected)
+                self.assertEqual(record["status"], "failed" if expected else "superseded")
 
     def test_learned_case_keeps_current_checks(self):
         name = "tests::adding::appliance_estimates_cover_every_interval_from_a_leap_year_month_end"

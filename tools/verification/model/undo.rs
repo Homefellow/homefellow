@@ -6,6 +6,7 @@ pub enum Device {
     SamPhone,
     SamTablet,
     JoPhone,
+    JoTablet,
 }
 
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
@@ -13,10 +14,14 @@ pub enum Change {
     SamTick,
     SamUndo,
     JoTick,
+    JoUndoesSam,
 }
 
 use Change::*;
 use Device::*;
+
+pub const CHANGES: [Change; 4] = [SamTick, SamUndo, JoTick, JoUndoesSam];
+const DEVICES: [Device; 4] = [SamPhone, SamTablet, JoPhone, JoTablet];
 
 impl Change {
     pub fn origin(self) -> Device {
@@ -24,6 +29,7 @@ impl Change {
             SamTick => SamPhone,
             SamUndo => SamTablet,
             JoTick => JoPhone,
+            JoUndoesSam => JoTablet,
         }
     }
 }
@@ -35,12 +41,12 @@ pub struct Step(pub Device, pub Change);
 
 #[derive(Clone, Copy, Debug, Default, Eq, Hash, PartialEq)]
 pub struct Replica {
-    seen: [bool; 3],
+    seen: [bool; CHANGES.len()],
     pub sam: bool,
     pub jo: bool,
 }
 
-type State = [Replica; 3];
+type State = [Replica; DEVICES.len()];
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Rule {
@@ -48,6 +54,7 @@ pub enum Rule {
     ForgetEarlyUndo,
     RepeatUndoneSave,
     UndoBoth,
+    IgnoreAuthor,
 }
 
 impl Replica {
@@ -73,12 +80,18 @@ impl Replica {
                 }
             }
             JoTick => self.jo = true,
+            // Jo can record an Undo naming Sam's tick. Only Sam can take it back.
+            JoUndoesSam => {
+                if rule == Rule::IgnoreAuthor {
+                    self.sam = false;
+                }
+            }
         }
     }
 }
 
 // Independent of arrival order, the visible rows must equal the two original
-// ticks minus the one entry that Sam's Undo names. Check even on self-loops.
+// ticks minus the one taken back by its own author. Check even on self-loops.
 fn violation(before: Replica, after: Replica, change: Change) -> Option<&'static str> {
     if before.has(change) && before != after {
         return Some("retry changed the replica");
@@ -116,12 +129,12 @@ pub fn explore(
     let mut counts = Counts::default();
     while let Some((state, path)) = queue.pop_front() {
         counts.states += 1;
-        for device in [SamPhone, SamTablet, JoPhone] {
+        for device in DEVICES {
             let before = state[device as usize];
-            for change in [SamTick, SamUndo, JoTick] {
+            for change in CHANGES {
                 if device == change.origin() {
-                    // Sam must first see the tick on the tablet to select it.
-                    if change == SamUndo && !before.has(SamTick) {
+                    // Both tablet owners must first see the tick to select it.
+                    if matches!(change, SamUndo | JoUndoesSam) && !before.has(SamTick) {
                         continue;
                     }
                 } else if !state[change.origin() as usize].has(change) {
@@ -155,16 +168,21 @@ fn all_reachable_states() {
     // A mistakenly disabled action must not turn the check into a smaller pass.
     assert_eq!(
         (counts.states, counts.transitions, counts.retries),
-        (65, 484, 324)
+        (1809, 25722, 17160)
     );
 }
 
 #[test]
 fn shortest_counterexamples() {
-    for (rule, expected_failure) in [
-        (Rule::ForgetEarlyUndo, "Sam's tick disagrees with the log"),
-        (Rule::RepeatUndoneSave, "retry changed the replica"),
-        (Rule::UndoBoth, "Jo's tick disagrees with the log"),
+    for (rule, expected_failure, steps) in [
+        (
+            Rule::ForgetEarlyUndo,
+            "Sam's tick disagrees with the log",
+            5,
+        ),
+        (Rule::RepeatUndoneSave, "retry changed the replica", 5),
+        (Rule::UndoBoth, "Jo's tick disagrees with the log", 5),
+        (Rule::IgnoreAuthor, "Sam's tick disagrees with the log", 3),
     ] {
         let (problem, trace) = explore(rule, |_, _, _| {}).unwrap_err();
         println!(
@@ -172,6 +190,6 @@ fn shortest_counterexamples() {
             trace.len()
         );
         assert_eq!(problem, expected_failure);
-        assert_eq!(trace.len(), 5);
+        assert_eq!(trace.len(), steps);
     }
 }

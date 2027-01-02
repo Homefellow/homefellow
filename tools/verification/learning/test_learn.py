@@ -262,6 +262,25 @@ class Inbox(unittest.TestCase):
             self.record(swift("passed") + swift("failed"), 0, runner="xctest")
         self.assertEqual(self.record(swift("passed"), 0, runner="xctest")[0]["status"], "recheck")
 
+    def test_browser_spec_repair_needs_both_engines_for_each_case(self):
+        def attempt(report, code=0):
+            return self.record(report, code, runner="playwright", expected=["agenda.spec.ts"])
+
+        failed, = attempt(browser("failed"), 1)
+        report = json.loads(browser("passed"))
+        specs = report["suites"][0]["suites"][0]["specs"]
+        with self.assertRaises(ValueError):
+            attempt(json.dumps(report))
+        other = json.loads(browser("passed", "webkit"))["suites"][0]["suites"][0]["specs"][0]
+        report["stats"]["expected"] = 2
+        specs.append(dict(other, id=TEST_ID[::-1]))
+        with self.assertRaises(ValueError):
+            attempt(json.dumps(report))
+        self.assertEqual(learn.inbox(state=self.state), [failed])
+        specs.pop()
+        specs[0]["tests"].extend(other["tests"])
+        self.assertEqual(attempt(json.dumps(report))[0]["status"], "recheck")
+
     def test_browser_binds_project_and_never_counts_a_retry(self):
         failed, = self.record(browser("timedOut"), 1, runner="playwright", expected=["agenda.spec.ts"])
         self.assertEqual(failed["outcome"], "timeout")

@@ -57,6 +57,18 @@ and missed failures without dropping a single job.
 - Run [focused checks](../../scripts/contracts/focus.py) for mapped Rust,
   Android, Swift package and web edits. Run [mutation experiments](mutations/README.md)
   explicitly. They build private variants.
+- For Android JVM edits, look for a matching JUnit class in the same
+  package. For example, editing `family/Undo.kt` or its `UndoTest.kt`
+  runs the whole class once. Each method must appear in a fresh Gradle
+  report. These checks cover JVM behavior. Installed UI still needs a device.
+- A [mapped web UI edit](journeys.json) first runs a specific interaction on
+  Chromium and WebKit. This gives early feedback while retaining the full
+  specs for changed tests, existing mappings and reviewed failures. A
+  missing, skipped or retried case cannot pass. When renaming tests, update
+  the map and run `node tools/verification/journeys.mjs --check` from the
+  repository root with web dependencies installed. That command only
+  checks names. Use `scripts/test.sh verify --path apps/web/ui/labControls.tsx`
+  to build and exercise a selection.
 - A changed browser spec runs on Chromium and WebKit after a fresh
   [web build](../../apps/web/README.md#run-it). A changed iOS test file
   selects its XCTest methods. Only edits confined to recognized method

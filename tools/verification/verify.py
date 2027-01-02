@@ -14,6 +14,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import xml.etree.ElementTree as ET
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -43,6 +44,44 @@ WEB = {
     "apps/web/ui/labWarnings.tsx": "sample-reset.spec.ts",
     "apps/web/ui/recoverySettings.tsx": "recovery.spec.ts",
 }
+JOURNEY_RUNNER = ["node", "tools/verification/journeys.mjs"]
+KOTLIN = re.compile(r"apps/android/app/src/(main|test)/java/(org/homefellow/app/(?:\w+/)*)(\w+)\.kt")
+
+
+def jvm_suite(path):
+    """Select only a conventional whole JUnit class in the same package."""
+    match = KOTLIN.fullmatch(path)
+    if not match or not Path(path).is_file() or Path(path).is_symlink():
+        return None
+    tree, folder, stem = match.groups()
+    name = stem + "Test" if tree == "main" else stem
+    file = Path(f"apps/android/app/src/test/java/{folder}{name}.kt")
+    if not name.endswith("Test") or not file.is_file() or file.is_symlink():
+        return None
+    package = folder.rstrip("/").replace("/", ".")
+    text = file.read_text()
+    methods = re.findall(r"^    @Test(?:\(expected = \w+::class\))?\s+fun (\w+)\(\)", text, re.M)
+    if (not methods or len(methods) != text.count("@Test") or "@Ignore" in text
+            or (tree == "main" and re.findall(r"^package (\S+)$", Path(path).read_text(), re.M) != [package])
+            or re.findall(r"^package (\S+)$", text, re.M) != [package]
+            or re.findall(r"^class (\w+)\s*\{", text, re.M) != [name]):
+        return None
+    return dict(name="android-jvm", suite=package + "." + name, cases=sorted(methods))
+
+
+def jvm_passed(path, previous, job):
+    if path.is_symlink() or not path.is_file() or focus.report_version(path) == previous:
+        return False
+    try:
+        root = ET.parse(path).getroot()
+    except (OSError, ET.ParseError):
+        return False
+    tests = root.findall("testcase")
+    return (root.tag == "testsuite" and root.get("name") == job["suite"]
+            and root.get("tests") == str(len(tests)) and bool(tests)
+            and all(root.get(key) == "0" for key in ("skipped", "errors", "failures"))
+            and all(test.get("classname") == job["suite"] and not len(test) for test in tests)
+            and sorted(test.get("name", "") for test in tests) == job["cases"])
 
 
 # Only narrow a test file if it follows the suite's indentation convention
@@ -81,14 +120,29 @@ def plan(paths, base=None):
     """Keep a changed file's own tests even if a prior failure points elsewhere."""
     hints = learn.recommend(paths)
     swift, specs = set(), set()
+    jvm = {}
+    journeys = set()
+    # The watcher can serve older checkouts. Read the selection that goes
+    # with the current checkout, including edits made while watching.
+    mapping = Path("tools/verification/journeys.json")
+    web = json.loads(mapping.read_bytes()) if mapping.is_file() else {}
     checks = set()
     unmapped = []
     for path in paths:
         selected = focus.suggestions([path]) - MANUAL - {"guards"}
         checks.update(selected)
+        if suite := jvm_suite(path):
+            jvm[suite["suite"]] = suite
+            continue
         spec = SPEC.fullmatch(path)
-        if path in WEB:
-            specs.add(WEB[path])
+        example = web.get(path.removeprefix("apps/web/ui/")) if path.startswith("apps/web/ui/") else None
+        if example or path in WEB:
+            if path in WEB:
+                specs.add(WEB[path])
+            if not Path(path).is_file() or Path(path).is_symlink():
+                unmapped.append(path)
+            elif example:
+                journeys.add(example)
             continue
         if spec and Path(path).is_file() and not Path(path).is_symlink():
             specs.add(spec[1])
@@ -131,14 +185,17 @@ def plan(paths, base=None):
             raise ValueError(f"Both devices skip {case}")
         group = "household" if suite == "HouseholdEntryUITests" else "rest"
         devices[(device, group)].append(case)
-    jobs = []
+    jobs = [jvm[key] for key in sorted(jvm)]
     for (device, group), cases in devices.items():
         name = f"ios-{device}-{group}"
         if priority.intersection(cases):
             priority.add(name)
         jobs.append(dict(name=name, device=device, cases=cases))
-    if specs:
-        jobs.append(dict(name="browser", specs=sorted(specs)))
+    if specs or journeys:
+        browser = dict(name="browser", specs=sorted(specs))
+        if journeys:
+            browser["journeys"] = sorted(journeys)
+        jobs.append(browser)
         # The full spec runner also verifies these exact named journeys.
         for file, shortcut in (("entry.spec.ts", "entry"), ("service.spec.ts", "visit")):
             if file in specs:
@@ -152,9 +209,17 @@ def plan(paths, base=None):
 
 def commands(job, ios_runner):
     name = job["name"]
+    if name == "android-jvm":
+        return [["scripts/test.sh", "android", "--tests", job["suite"]]]
     if name == "browser":
-        return [["npm", "--prefix", "apps/web", "run", "build"],
-                ["npm", "--prefix", "apps/web", "run", "test:smoke", "--", "files", *job["specs"]]]
+        if not job.get("journeys") and not job["specs"]:
+            raise ValueError("No browser checks selected")
+        steps = [["npm", "--prefix", "apps/web", "run", "build"]]
+        if job.get("journeys"):
+            steps.append([*JOURNEY_RUNNER, *job["journeys"]])
+        if job["specs"]:
+            steps.append(["npm", "--prefix", "apps/web", "run", "test:smoke", "--", "files", *job["specs"]])
+        return steps
     if name.startswith("ios-"):
         if not ios_runner:
             return []
@@ -238,12 +303,17 @@ def run_command(cmd, job, changed, revision=None, source=None):
     # Keep focused Rust and XCTest evidence only until the command returns.
     # Other checks stream their output and handle their own reports.
     diagnose = apple or job.get("name") in focus.RUST
-    browser = job.get("name") in {"entry", "visit"} or "test:smoke" in cmd
+    named = cmd[:2] == JOURNEY_RUNNER
+    if job.get("name") == "android-jvm":
+        report = focus.REPORT.with_name("TEST-" + job["suite"] + ".xml")
+        previous = focus.report_version(report)
+    browser = named or job.get("name") in {"entry", "visit"} or "test:smoke" in cmd
     with tempfile.NamedTemporaryFile() as output, tempfile.TemporaryDirectory() as folder:
         env = os.environ.copy()
         env.pop("HF_VERIFY_PLAYWRIGHT", None)
         playwright = Path(folder) / "cases.json"
-        if browser and revision and os.getenv("HF_VERIFY_LEARN") == "1" and not os.getenv("CI"):
+        observe = revision and os.getenv("HF_VERIFY_LEARN") == "1"
+        if browser and (named or observe) and not os.getenv("CI"):
             env["HF_VERIFY_PLAYWRIGHT"] = str(playwright)
         if apple:
             env["HF_WATCH_HEAD"] = focus.resolve("HEAD")
@@ -275,6 +345,17 @@ def run_command(cmd, job, changed, revision=None, source=None):
             if child.returncode == 0 and count != [str(len(job["cases"]))]:
                 print("Missing or incomplete focused iOS receipt.", flush=True)
                 return "incomplete"
+        if job.get("name") == "android-jvm" and child.returncode == 0 and not jvm_passed(report, previous, job):
+            print("Missing, stale or incomplete Android results for", job["suite"], flush=True)
+            return "incomplete"
+        if named:
+            job = dict(job, specs=[title.split(" › ")[0] for title in job["journeys"]])
+            if child.returncode and playwright.is_file():
+                try:
+                    for row in learn.inspect(playwright):
+                        print(json.dumps(dict(row, replay=learn.replay_commands(row))), flush=True)
+                except (OSError, ValueError, KeyError, AttributeError, TypeError):
+                    print("No usable browser report. See the failing command above.", flush=True)
         if diagnose or playwright.is_file():
             local_learning(Path(output.name) if diagnose else playwright, job, child.returncode, revision, changed, source)
         if changed():
@@ -320,15 +401,14 @@ def execute(report, ios_runner, changed, *, revision=None, watch=False, observed
                 pending.append(name)
                 print(f"Pending {name}. No simulator available.", flush=True)
                 break
-            if result != "passed":
-                if recorder and name != "guards" and observed is not None and cmd == commands_for_job[-1]:
+            if observed is not None and name != "guards" and (
+                    cmd == commands_for_job[-1] or cmd[:2] == JOURNEY_RUNNER):
+                if recorder:
                     recorder.feedback(time.monotonic() - observed, result, watch=watch)
+                observed = None
+            if result != "passed":
                 print(f"{name} {result} after {time.monotonic() - start:.2f}s.", flush=True)
                 return result
-        else:
-            if recorder and name != "guards" and observed is not None:
-                recorder.feedback(time.monotonic() - observed, "passed", watch=watch)
-                observed = None
     if report["unmapped"]:
         print("No focused mapping. Broader checks still needed for", *map(repr, report["unmapped"]), flush=True)
     if pending or report["unmapped"] or not report["jobs"]:
@@ -430,7 +510,12 @@ def loop(args, base, requested, folder=None):
         def changed():
             return snapshot(base) != version
 
+        active_job = None
+
         def notify(state, job=None):
+            nonlocal active_job
+            if state == "running":
+                active_job = job
             if folder:
                 publish(folder, base, version, state, job, len(report["unmapped"]))
 
@@ -440,7 +525,7 @@ def loop(args, base, requested, folder=None):
             result = "superseded"
         if recorder := metrics():
             recorder.finished(result, watch=args.watch)
-        notify(result)
+        notify(result, active_job if result == "failed" else None)
         print(f"Verification {result} for {revision[:12]}", flush=True)
         if not args.watch:
             return {"passed": 0, "failed": 1, "incomplete": 2, "superseded": 3}[result]

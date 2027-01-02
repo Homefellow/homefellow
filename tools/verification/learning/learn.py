@@ -356,8 +356,17 @@ def observe(log, *, runner, exit_code, revision, source=None, expected=(), curre
         outcomes = results(path, strict=True, runner=runner, success=exit_code == 0)
         wanted = set(expected)
         if runner == "playwright" and wanted and all(s.endswith(".spec.ts") for s in wanted):
-            covered = {Path(m[1]).name for case in outcomes if (m := WEB.fullmatch(case))}
-            if covered != {Path(s).name for s in wanted}:
+            engines = defaultdict(set)
+            for case in outcomes:
+                match = WEB.fullmatch(case)
+                if not match:
+                    raise ValueError
+                engines[Path(match[1]).name, match[3]].add(match[2])
+            if {file for file, _ in engines} != {Path(s).name for s in wanted}:
+                raise ValueError
+            # Keep failures even if the other engine never finished. A
+            # spec-level repair needs the same cases in both browsers.
+            if not exit_code and any(pair != {"chromium", "webkit"} for pair in engines.values()):
                 raise ValueError
         elif wanted and set(outcomes) != wanted:
             raise ValueError
