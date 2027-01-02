@@ -60,7 +60,8 @@ and missed failures without dropping a single job.
 - For Android JVM edits, look for a matching JUnit class in the same
   package. For example, editing `family/Undo.kt` or its `UndoTest.kt`
   runs the whole class once. Each method must appear in a fresh Gradle
-  report. These checks cover JVM behavior. Installed UI still needs a device.
+  report. Confirm the tests exercise the changed behavior. A matching
+  class name alone is only a suggestion. Installed UI still needs a device.
 - A [mapped web UI edit](journeys.json) first runs a specific interaction on
   Chromium and WebKit. This gives early feedback while retaining the full
   specs for changed tests, existing mappings and reviewed failures. A
@@ -69,6 +70,11 @@ and missed failures without dropping a single job.
   repository root with web dependencies installed. That command only
   checks names. Use `scripts/test.sh verify --path apps/web/ui/labControls.tsx`
   to build and exercise a selection.
+- When adding a mapping, check that the interaction actually reaches the
+  edited component and asserts what the person should see. For example,
+  exercise cropping and the saved picture for a photo fitting edit. A test
+  that chooses a painted portrait can pass without ever opening the cropper.
+  Try breaking the behavior in a disposable copy to check the selection.
 - A changed browser spec runs on Chromium and WebKit after a fresh
   [web build](../../apps/web/README.md#run-it). A changed iOS test file
   selects its XCTest methods. Only edits confined to recognized method
