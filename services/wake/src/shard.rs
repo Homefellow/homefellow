@@ -486,7 +486,9 @@ impl Core {
         }
         let Some(address) = row.push() else { return };
         let outcome = push::deliver(&self.env, config, &address).await;
-        if apns::breaker(&setting.ns, |b| b.note(&outcome, now, config)) {
+        // Time spent waiting for Apple must not consume the pause or retry delay.
+        let answered_at = store::now().max(now);
+        if apns::breaker(&setting.ns, |b| b.note(&outcome, answered_at, config)) {
             // At most once per pause per copy, and never with an address in it.
             console_log!(
                 "alert: sending paused for {} s: apple answered {}",
@@ -531,9 +533,8 @@ impl Core {
                         .retried
                         .set(self.counts.retried.get().saturating_add(1));
                     metrics::emit_ring(&self.env, now, &row.platform, "retried");
-                    let paused = apns::breaker(&setting.ns, |b| b.paused(now)).unwrap_or(0);
-                    // From when Apple answered, not from the ring.
-                    let at = store::now().max(now).saturating_add(delay).max(paused);
+                    let paused = apns::breaker(&setting.ns, |b| b.paused(answered_at)).unwrap_or(0);
+                    let at = answered_at.saturating_add(delay).max(paused);
                     self.hold(&row.wake, at, Some(row.tries().saturating_add(1)))
                         .await;
                 }

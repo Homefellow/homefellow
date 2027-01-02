@@ -1,3 +1,8 @@
+.sheetBody:has(.cardOrder) {
+  /* Anchoring to the help text below the list scrolls the handle away
+     from the finger when the tap reveals its arrows. */
+  overflow-anchor: none;
+}
 .cardOrder.card {
   padding: 0;
   overflow-anchor: none;
